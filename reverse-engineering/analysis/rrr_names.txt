@@ -512,6 +512,8 @@
 0x27837 fg_button            # CONFIRMED: Fastgraph 4.03 FG32.LIB BUTTON.ASM, links as itself here (link Q4)
 0x2784e fg_getxjoy           # CONFIRMED: Fastgraph 4.03 FG32.LIB GETXJOY.ASM, links as itself here (link Q4)
 0x278a4 fg_getyjoy           # CONFIRMED: Fastgraph 4.03 FG32.LIB GETYJOY.ASM, links as itself here (link Q4)
+0x3211f fg_setdacs           # CONFIRMED: Fastgraph 4.03 FG32.LIB SETDACS.ASM (public _fg_setdacs, cdecl, rrr_libmap row libmatch): returns unless the video mode >= 13, waits on 0x3da bit 3, then cli/mov dl,0xc8 and 3 outsb per colour from [ebp+0x10] to 0x3c8/9/a, ecx = [ebp+0xc] colours from [ebp+8]; WINLIB pal.c calls it (0, n, rgb)
+0x368c2 fg_getdacs           # CONFIRMED: Fastgraph 4.03 FG32.LIB GETDACS.ASM (public _fg_getdacs, cdecl, rrr_libmap row libmatch): same shape, index write to 0xc7 then 3 insb per colour from 0x3c7/8/9; WINLIB GET_VGA_PALETTE calls it (0, n, rgb)
 0x57b18 racer_top_speeds    # CONFIRMED (code): int[] read as [map_no] into stats[].top_speed (+0x2c,
                            #   0x6fbec BULL, 0x6fc4c MUIS) by init_objects 0x148db; nothing in
                            #   RRR.EXE writes it, so it is filled by another program or loader.

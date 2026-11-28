@@ -69,8 +69,11 @@ game's own C. vbatch.py, psweep.py, inplace.py, splitprobe.py and mkscratch.sh f
 
 - the options are the game's (`-3r -s -ox`); a library module includes the real Watcom headers
   (`<conio.h>`, `<time.h>`, ...), not `rrr.h`, and its module name must not clash with a `src/*.c` one;
-- upper-case names without `_` (`SPEAKERON`, `KEYISPRESSED`, `INIT_FXS`, ...) are `__pascal`:
-  arguments pushed left to right, `ret N` in the callee; lower-case `name_` are register calls;
+- upper-case names without `_` (`SPEAKERON`, `KEYISPRESSED`, `INIT_FXS`, ...) are `__pascal`: arguments
+  pushed left to right, `ret N` in the callee, so at entry [esp+4] is the rightmost and [esp+8] the
+  leftmost parameter; a param pushed straight on for another call (`push dword [esp+8]`) is an `int`,
+  one read through `movsx` is a `short` with an `int` copy (SET_VGA_PALETTE 0x32293 vs
+  GET_VGA_PALETTE 0x3227c, CONFIRMED 2026-11-29); lower-case `name_` are register calls;
 - `inp`/`outp` are the conio intrinsics (`sub eax,eax; in al,dx`), `& ~2` gives the byte `and al,0xfd`;
 - LIKELY (one case so far, CALCNOTEFREQ): a short parameter the game loads with `movsx` into a 32-bit
   register is an `int` copy of it (`int note = nt;`), and the copies' declaration order picks their

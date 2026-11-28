@@ -455,6 +455,20 @@ Rules for the agent:
   line, or has a `src/nearmiss.txt` line naming its rows and the variants tried; `PROGRESS.md`
   regenerated (its "Davilex library functions in src/lib/" section lists them).
 
+  - 2026-11-29 (overnight): group 1 item 1 done - new `src/lib/pal.c` (WINLIB pal.c, 0x32241-0x322a4,
+    all three functions, address order): GET_VGA_PALETTE 0x3227c and SET_VGA_PALETTE 0x32293 MATCH,
+    RESET_VGA_PALETTE 0x32241 a 3-row near miss with its `src/nearmiss.txt` line (the game keeps a
+    dword register copy of the count param and takes its `int` copy from that register; every spelling
+    that keeps the copy also renames the two param registers - 23 variants, .work/pi/RESET_VGA_PALETTE,
+    floor 3 rows). `src/check.sh 2>&1 | grep -c ' MATCH at'` = 138, `grep -c WRONG` = 0, `DATA: 9677 of
+    9677`; `src/matched.baseline` 136 -> 138. New names in `rrr_names.txt`: fg_setdacs 0x3211f and
+    fg_getdacs 0x368c2 (Fastgraph 4.03 SETDACS.ASM/GETDACS.ASM, publics `_fg_setdacs`/`_fg_getdacs` in
+    .work/exp/dmods/fg32_*_ASM.OBJ) - pal.c's two call fixups now count as agreeing, and the rule
+    (leftmost pascal param at [esp+8]; a param pushed raw is `int`, one read through `movsx` is a
+    `short` with an `int` copy) is in MATCHING.md section 2.
+    Next in this item's order: WINLIB fileio.c (1 function, 24 B), then filepath.c, stdlib.c,
+    rcimgret.c, rcobj.c, rcpcx.c.
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.

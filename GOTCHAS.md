@@ -192,7 +192,10 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   a `short s` merges but truncates the load.
 - **Loop shape:** `-ox` rotates loops. The game's top-tested `while` (`cmp; jg exit` at the top)
   needs `while (i <= 4 && t[g][i] == 0) i++;`; the same `for` with `i < 5` tests at the bottom
-  (`stage_is_last` 0x1ae67).
+  (`stage_is_last` 0x1ae67). The mirror case: the game's `jmp test; body; test: cmp; jl` (entry jump,
+  bottom test) needs the increment out of the header - `for (i = 0; i < count; ) pal[i++] = v;`, a
+  plain `while` gives the top test and a `do` drops the entry jump (`RESET_VGA_PALETTE` 0x32241, 7 ->
+  3 rows, src/lib/pal.c).
 - **Two calls in an if/else, not `cond ? 1 : 0`:** Watcom cross-jumps them into the game's
   `test ax,ax; je; mov eax,1; jmp; xor eax,eax` (sound_init's `/STEREO`, 13 -> 10 rows); the ternary
   gives `setne al; movzx eax,al`.

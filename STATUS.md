@@ -19,7 +19,10 @@ Short: where the project stands, and what is next. History is in git; no diary.
 ## Next
 
 0. **2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`** (rules: MATCHING.md section 2).
-   Start: `src/lib/beep.c` 7 of 7 MATCH; `src/check.sh` 136 MATCH = baseline, 0 WRONG, DATA 9677/9677.
+   Done so far: `src/lib/beep.c` 7 of 7 and `src/lib/pal.c` 2 of 3 MATCH (`RESET_VGA_PALETTE` 0x32241
+   is a 3-row near miss); `src/check.sh` 138 MATCH = baseline, 0 WRONG, DATA 9677/9677. Next module in
+   the item's order: WINLIB fileio.c (1 function, 24 B), then filepath.c, stdlib.c, rcimgret.c,
+   rcobj.c, rcpcx.c.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

@@ -1909,6 +1909,17 @@ All 32-bit programs are Watcom C, LE format, bound to DOS/4GW. Details in
 
 ## Davilex libraries rebuilt in src/lib/
 
+- CONFIRMED (2026-11-29): WINLIB pal.c is in RRR.EXE at 0x32241-0x322a4 and its palette I/O goes to
+  Fastgraph 4.03's DAC functions: `_fg_setdacs` 0x3211f (FG32.LIB SETDACS.ASM: returns unless the
+  video mode at 0x60a9e is >= 13, waits on 0x3da bit 3, cli, writes index 0xc8 then 3 `outsb` per
+  colour to 0x3c8/0x3c9/0x3ca, ecx = colour count) and `_fg_getdacs` 0x368c2 (GETDACS.ASM, same shape
+  with index 0xc7 and 3 `insb`). `src/lib/pal.c` GET_VGA_PALETTE 0x3227c and SET_VGA_PALETTE 0x32293
+  MATCH and are the game's only callers; their two call sites push the game's own palette: 0x23e6e and
+  0x234fa are `push 0x7fd38` (= `palette[256][3]`, src/rrr.h) then `push 0x100` (256), so the game's
+  palette table and the VGA DACs are kept in step through WINLIB. RESET_VGA_PALETTE 0x32241 has no
+  caller (E8 scan of the code object); it fills only `n` bytes of its 768-byte local buffer and then
+  hands the buffer to fg_setdacs as 3n DAC bytes - a Davilex bug, kept in src/lib/pal.c.
+
 - CONFIRMED (2026-11-29): Davilex's WINLIB C was compiled with the game's options. `src/lib/beep.c`
   (WINLIB beep.c, 0x26af5-0x26c17: CALCNOTEFREQ, SPEAKERON, SETLATCH, SPEAKEROFF, PLAYFREQ, PLAYNOTE,
   WAITMILLISEC) compiles with Watcom 10.5 `-3r -s -ox` to RRR.EXE's bytes, 7 of 7 MATCH, fixups agreeing
