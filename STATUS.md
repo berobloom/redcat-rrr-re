@@ -18,11 +18,8 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
-0. **Overnight pass of 2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`.** Prep (2026-11-29):
-   `src/lib/beep.c` (WINLIB beep.c 0x26af5-0x26c17) is 7 of 7 MATCH under the game's options, so
-   `src/check.sh` is 136 ` MATCH at` = `src/matched.baseline`, 0 WRONG, DATA 9677/9677; PROGRESS.md keeps
-   its headline at the game's own C (129 of 147) and lists src/lib/ in its own section. Rules in
-   MATCHING.md section 2; REKEN names for all 234 SOUNDLIB/WINLIB functions in `rrr_names.txt`.
+0. **2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`** (rules: MATCHING.md section 2).
+   Start: `src/lib/beep.c` 7 of 7 MATCH; `src/check.sh` 136 MATCH = baseline, 0 WRONG, DATA 9677/9677.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero
