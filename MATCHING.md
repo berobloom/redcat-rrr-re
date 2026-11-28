@@ -74,6 +74,9 @@ game's own C. vbatch.py, psweep.py, inplace.py, splitprobe.py and mkscratch.sh f
   leftmost parameter; a param pushed straight on for another call (`push dword [esp+8]`) is an `int`,
   one read through `movsx` is a `short` with an `int` copy (SET_VGA_PALETTE 0x32293 vs
   GET_VGA_PALETTE 0x3227c, CONFIRMED 2026-11-29); lower-case `name_` are register calls;
+- REKEN's debug-info function names keep WCC's decoration: a lower-case `name_` is written in C as
+  `name` (WCC adds the trailing `_` for a register call) and an upper-case `NAME` as `NAME` - keep the
+  C name undecorated or `objmatch.py` reports FOUND instead of MATCH (fileio.c 0x231bf);
 - `inp`/`outp` are the conio intrinsics (`sub eax,eax; in al,dx`), `& ~2` gives the byte `and al,0xfd`;
 - LIKELY (one case so far, CALCNOTEFREQ): a short parameter the game loads with `movsx` into a 32-bit
   register is an `int` copy of it (`int note = nt;`), and the copies' declaration order picks their

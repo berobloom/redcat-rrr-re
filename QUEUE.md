@@ -466,8 +466,17 @@ Rules for the agent:
     .work/exp/dmods/fg32_*_ASM.OBJ) - pal.c's two call fixups now count as agreeing, and the rule
     (leftmost pascal param at [esp+8]; a param pushed raw is `int`, one read through `movsx` is a
     `short` with an `int` copy) is in MATCHING.md section 2.
-    Next in this item's order: WINLIB fileio.c (1 function, 24 B), then filepath.c, stdlib.c,
-    rcimgret.c, rcobj.c, rcpcx.c.
+    Decision (conservative option asked for by the pass rules): pal.c holds only 3 functions, under
+    the pass's 6-function cap, so the pass continued to the item's next module, fileio.c.
+  - 2026-11-29 (overnight, same pass): `src/lib/fileio.c` - WINLIB fileio.c has exactly one `winlib`
+    row, xvga_src_fclose 0x231bf-0x231d7 (REKEN writes `xvga_src_fclose_`; the trailing `_` is WCC's
+    register-call decoration), and it MATCHes: `void xvga_src_fclose(FILE *fp) { if (fp->_handle !=
+    res_fp->_handle) fclose(fp); }` with Watcom's own FILE (`_handle` at +0x10, .work/watcom/dos/C/
+    WATCOM/H/STDIO.H). The module's rest in RRR.EXE is davilex-diff (out of scope). New names entry
+    0x7fcb0 `res_fp` (SPECULATIVE name/slot, evidence in the file and the names line).
+    `src/check.sh 2>&1 | grep -c ' MATCH at'` = 139 = baseline, WRONG = 0, DATA 9677 of 9677.
+    Next in this item's order: WINLIB filepath.c (2 functions, 257 B), then stdlib.c, rcimgret.c,
+    rcobj.c, rcpcx.c.
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per

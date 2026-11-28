@@ -1908,6 +1908,14 @@ All 32-bit programs are Watcom C, LE format, bound to DOS/4GW. Details in
   intro's is rrrintro.wav. (Frame-by-frame comparison; chat 2026-10-29, 2026-11-25)
 
 ## Davilex libraries rebuilt in src/lib/
+- CONFIRMED (2026-11-29): WINLIB fileio.c's one byte-identical function in RRR.EXE is
+  xvga_src_fclose 0x231bf-0x231d7: a Watcom register call (FILE * in EAX, `push ebx; push edx`
+  saving the argument registers it clobbers) that calls clib fclose 0x1c2ac only when
+  `fp->_handle != res_fp->_handle` - the FILE struct's `_handle` at +0x10 is Watcom 10.5's own field
+  (.work/watcom/dos/C/WATCOM/H/STDIO.H), and the whole module's globals sit in a 20-byte block at
+  0x7fca4-0x7fcb7 (which slot is which: SPECULATIVE, see src/lib/fileio.c). RRR.EXE's copy of the
+  module otherwise differs from REKEN's (rows davilex-diff 0x22ab5-0x22e32 and 0x22ec9-0x231bf).
+
 
 - CONFIRMED (2026-11-29): WINLIB pal.c is in RRR.EXE at 0x32241-0x322a4 and its palette I/O goes to
   Fastgraph 4.03's DAC functions: `_fg_setdacs` 0x3211f (FG32.LIB SETDACS.ASM: returns unless the

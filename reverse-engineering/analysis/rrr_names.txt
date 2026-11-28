@@ -514,6 +514,7 @@
 0x278a4 fg_getyjoy           # CONFIRMED: Fastgraph 4.03 FG32.LIB GETYJOY.ASM, links as itself here (link Q4)
 0x3211f fg_setdacs           # CONFIRMED: Fastgraph 4.03 FG32.LIB SETDACS.ASM (public _fg_setdacs, cdecl, rrr_libmap row libmatch): returns unless the video mode >= 13, waits on 0x3da bit 3, then cli/mov dl,0xc8 and 3 outsb per colour from [ebp+0x10] to 0x3c8/9/a, ecx = [ebp+0xc] colours from [ebp+8]; WINLIB pal.c calls it (0, n, rgb)
 0x368c2 fg_getdacs           # CONFIRMED: Fastgraph 4.03 FG32.LIB GETDACS.ASM (public _fg_getdacs, cdecl, rrr_libmap row libmatch): same shape, index write to 0xc7 then 3 insb per colour from 0x3c7/8/9; WINLIB GET_VGA_PALETTE calls it (0, n, rgb)
+0x7fcb0 res_fp             # SPECULATIVE: the FILE* global of WINLIB fileio.c (REKEN's debug info names the module's globals _file_begin_pos, _data_fp, _file_end_pos, _res_fp, _files; RRR's fileio.c code 0x22ec9-0x23226 uses a 20-byte block at 0x7fca4-0x7fcb7 read in that order, and 0x7fcb0 is the FILE* it seeks at 0x231a5 and closes at 0x231c6)
 0x57b18 racer_top_speeds    # CONFIRMED (code): int[] read as [map_no] into stats[].top_speed (+0x2c,
                            #   0x6fbec BULL, 0x6fc4c MUIS) by init_objects 0x148db; nothing in
                            #   RRR.EXE writes it, so it is filled by another program or loader.
