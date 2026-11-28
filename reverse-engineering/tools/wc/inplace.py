@@ -22,13 +22,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 def main():
     name, addr, files = sys.argv[1], sys.argv[2], sys.argv[3:]
     pat = re.compile(r'^[^\n;]*\b%s\([^;{]*\)\s*\{' % re.escape(name), re.M)
-    for mod in sorted(glob.glob(os.path.join(ROOT, 'src', '*.c'))):
+    for mod in sorted(glob.glob(os.path.join(ROOT, 'src', '*.c')) + glob.glob(os.path.join(ROOT, 'src', 'lib', '*.c'))):
         src = open(mod).read()
         m = pat.search(src)
         if m:
             break
     else:
-        sys.exit('no definition of %s in src/*.c' % name)
+        sys.exit('no definition of %s in src/*.c or src/lib/*.c' % name)
     start = src.rfind('\n', 0, m.start()) + 1
     end = src.find('/* ---- 0x', m.end())
     if end < 0:

@@ -39,14 +39,14 @@ DECL = re.compile(r'^\s*(register\s+|static\s+|const\s+|volatile\s+)*'
 
 def find_function(name):
     pat = re.compile(r'^[^\n;]*\b%s\([^;{]*\)\s*\{' % re.escape(name), re.M)
-    for mod in sorted(glob.glob(os.path.join(ROOT, 'src', '*.c'))):
+    for mod in sorted(glob.glob(os.path.join(ROOT, 'src', '*.c')) + glob.glob(os.path.join(ROOT, 'src', 'lib', '*.c'))):
         src = open(mod).read()
         m = pat.search(src)
         if m:
             start = src.rfind('\n', 0, m.start()) + 1
             end = src.find('/* ---- 0x', m.end())
             return mod, src, start, len(src) if end < 0 else end
-    sys.exit('no definition of %s in src/*.c' % name)
+    sys.exit('no definition of %s in src/*.c or src/lib/*.c' % name)
 
 
 def statement_starts(lines):

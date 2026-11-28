@@ -60,6 +60,28 @@ them against their own LIB files when we have them, do not rewrite them. Davilex
 (rctools.c, fileio.c, audio.c, ...) are C of the same compiler and are the next thing to rebuild
 after the game's own C (REKEN keeps their full paths).
 
+They live in **`src/lib/<module>.c`**, one file per REKEN debug-info module (`beep.c`, `dma6.c`,
+`rctools.c`, ...; owner, module and name of every range in `rrr_libmap.tsv`), functions in address
+order. `src/check.sh` compiles them with the same options next to `src/*.c` and counts their MATCHes
+in the same baseline; `progress.py` lists them in their own section and leaves the headline to the
+game's own C. vbatch.py, psweep.py, inplace.py, splitprobe.py and mkscratch.sh find definitions in
+`src/lib/` too. Rules found on beep.c (CONFIRMED, 7 of 7 MATCH at 0x26af5-0x26c17, 2026-11-29):
+
+- the options are the game's (`-3r -s -ox`); a library module includes the real Watcom headers
+  (`<conio.h>`, `<time.h>`, ...), not `rrr.h`, and its module name must not clash with a `src/*.c` one;
+- upper-case names without `_` (`SPEAKERON`, `KEYISPRESSED`, `INIT_FXS`, ...) are `__pascal`:
+  arguments pushed left to right, `ret N` in the callee; lower-case `name_` are register calls;
+- `inp`/`outp` are the conio intrinsics (`sub eax,eax; in al,dx`), `& ~2` gives the byte `and al,0xfd`;
+- LIKELY (one case so far, CALCNOTEFREQ): a short parameter the game loads with `movsx` into a 32-bit
+  register is an `int` copy of it (`int note = nt;`), and the copies' declaration order picks their
+  registers (`short i;` first matches, five other orders swap ECX/ESI); PLAYFREQ likewise needs its
+  quotient in an `int` before the `short` (`e = 1190000 / freq; SPEAKERON(); d = e;`);
+- names: `rrr_names.txt`'s Davilex block has REKEN's name for every SOUNDLIB/WINLIB function; 18
+  addresses already had a name from `src/` (`key_pressed` = `KEYISPRESSED`, `delay_ms` =
+  `WAITMILLISEC`, `mem_images_*` = `*_ANIM_BASE`, ...), there the REKEN name is a second line
+  (objmatch.py accepts both). When a module that defines one of them is written, define it under
+  REKEN's name and rename the game-side uses in the same commit (check.sh must stay at the count).
+
 ## 3. The list of work
 
 - `reverse-engineering/analysis/rrr_names.txt`: every function and global by address,
@@ -350,6 +372,6 @@ code, not the name.
 
 - The game's own C, function by function (`PROGRESS.md`).
 - The module boundaries inside 0x10010-0x1B915, then one source file per original module.
-- Davilex's libraries, then REKEN, RRRMENU and INTRO.
+- Davilex's libraries (`src/lib/`, QUEUE Q7), then REKEN, RRRMENU and INTRO.
 - A WLINK link that reproduces `RRR.EXE`'s layout: the all-blob link is byte-identical
   (`reverse-engineering/tools/link/link.sh`); what is left is linking real objects in place of the blobs.

@@ -14,7 +14,7 @@ name, addr, tpl, n, seed = sys.argv[1:6]
 decls = [l.rstrip('\n') for l in sys.stdin if l.strip()]
 body = open(tpl).read()
 pat = re.compile(r'^[^\n;]*\b%s\([^;{]*\)\s*\{' % re.escape(name), re.M)
-for mod in sorted(glob.glob(os.path.join(ROOT, 'src', '*.c'))):
+for mod in sorted(glob.glob(os.path.join(ROOT, 'src', '*.c')) + glob.glob(os.path.join(ROOT, 'src', 'lib', '*.c'))):
     src = open(mod).read()
     m = pat.search(src)
     if m:

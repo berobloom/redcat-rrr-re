@@ -195,6 +195,11 @@ def main():
         funcs[int(addr, 16)] = (name.rstrip('_'), int(size), kind == 'MATCH at')
     if not funcs:
         sys.exit('src/check.sh printed no comparisons:\n' + chk[-2000:])
+    # src/lib/'s Davilex library modules compare past LIB_START: counted on their own (lib_rows),
+    # so the headline stays the game's own C
+    libfuncs = {a: v for a, v in funcs.items() if a >= LIB_START}
+    allfuncs = funcs
+    funcs = {a: v for a, v in funcs.items() if a < LIB_START}
 
     # the game's C functions src/rrr.c does not have: funcs.py's starts and the names file's
     # functions in the C range that fall inside none of ours
@@ -225,16 +230,19 @@ def main():
         missing[a] = named.get(a, 'fn_%x' % a)
 
     notes = nearmiss_notes()          # an unwritten function can already carry a status (ASM:)
-    al = align_all({a: n for a, (n, _, ok) in funcs.items() if not ok})
+    al = align_all({a: n for a, (n, _, ok) in allfuncs.items() if not ok})
     rows = {a: v['d'] for a, v in al.items()}
 
     libmap = os.path.join(ANALYSIS, 'rrr_libmap.tsv')
     run([PY, os.path.join(TOOLS, 'libmap.py'), '--tsv', libmap], timeout=1200)
     owners, watcom_bytes = {}, 0
+    libfn = {}                        # soundlib/winlib start -> (owner, module), from REKEN's debug info
     for line in open(libmap):
         if line.startswith('0x'):
             f = line.rstrip('\n').split('\t')
             owners[f[3]] = owners.get(f[3], 0) + int(f[2])
+            if f[3] in ('soundlib', 'winlib'):
+                libfn[int(f[0], 16)] = (f[3], f[5].rsplit(' ', 1)[0].split('\\')[-1])
             if f[4] == 'libmatch' and f[3] in ('clib', 'math', 'emu', 'startup'):
                 watcom_bytes += int(f[2])
 
@@ -256,7 +264,18 @@ def main():
     def num(x):
         return '{:,}'.format(x)
 
-    c_bytes = sum(sz for _, (_, sz, ok) in funcs.items() if ok)
+    c_bytes = sum(sz for _, (_, sz, ok) in allfuncs.items() if ok)
+
+    def lib_label(a):
+        o, m = libfn.get(a, ('davilex-diff', '?'))
+        return '%s %s' % ({'soundlib': 'SOUNDLIB', 'winlib': 'WINLIB'}.get(o, 'Davilex'), m)
+    libl = sorted((a, n, 'match' if ok else 'near') for a, (n, _, ok) in libfuncs.items())
+
+    def lib_status(owner):
+        ks = [a for a, (o, _) in libfn.items() if o == owner]
+        m_ = sum(1 for a in ks if a in libfuncs and libfuncs[a][2])
+        n_ = sum(1 for a in ks if a in libfuncs and not libfuncs[a][2])
+        return '; in `src/lib/`: %d of %d functions byte-identical, %d near misses' % (m_, len(ks), n_)
     whole = CODE_END - C_START
     overall = c_bytes + watcom_bytes
 
@@ -308,6 +327,8 @@ def main():
         ('unknown', 'Not identified yet', 'nothing matched'),
     ]
     for k, what, how in LIBROWS:
+        if k in ('soundlib', 'winlib'):
+            how += lib_status(k)
         w('| %s | inside 0x%05X-0x%05X | %s bytes, %s |' % (what, LIB_START, CODE_END - 1, num(owners.get(k, 0)), how))
     w('')
     w('## The game\'s own C by subsystem')
@@ -341,11 +362,28 @@ def main():
             st = 'near miss, %s instructions differ' % rows[a] if rows.get(a) is not None else 'near miss'
         w('| 0x%05X | `%s` | %s | %s |' % (a, n, sub_of.get(n, 'unsorted'), st))
     w('')
+    if libl:
+        w('## Davilex library functions in src/lib/')
+        w('')
+        w('SOUNDLIB and WINLIB modules (one `src/lib/<module>.c` per REKEN debug-info module), not counted in')
+        w('the headline above. Names and modules from REKEN.EXE\'s debug info (`rrr_libmap.tsv`).')
+        w('')
+        w('| Address | Function | Module | Status |')
+        w('|---|---|---|---|')
+        for a, n, s in libl:
+            st = 'byte-identical' if s == 'match' else (
+                'near miss, %s instructions differ' % rows[a] if rows.get(a) is not None else 'near miss')
+            w('| 0x%05X | `%s` | %s | %s |' % (a, n, lib_label(a), st))
+        w('')
     open(out, 'w').write('\n'.join(L))
-    write_html(os.path.join(ROOT, 'docs', 'RRRPROGRESS.HTML'), allf, sub_of, order, al, head, notes)
+    for a, n, _ in libl:
+        sub_of.setdefault(n, lib_label(a))
+    lorder = order + sorted({lib_label(a) for a, _, _ in libl})
+    write_html(os.path.join(ROOT, 'docs', 'RRRPROGRESS.HTML'), sorted(allf + libl), sub_of, lorder, al, head, notes)
     write_svg(os.path.join(ROOT, 'docs', 'RRRPROGRESS.SVG'), done, total)
-    print('%s: %d of %d byte-identical (%s), %d near misses, %d not written, %d assembly'
-          % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, unwritten, asm))
+    print('%s: %d of %d byte-identical (%s), %d near misses, %d not written, %d assembly; src/lib/ %d MATCH, %d near'
+          % (os.path.relpath(out, ROOT), done, total, pct(done, total), near, unwritten, asm,
+             sum(1 for x in libl if x[2] == 'match'), sum(1 for x in libl if x[2] == 'near')))
 
 
 if __name__ == '__main__':

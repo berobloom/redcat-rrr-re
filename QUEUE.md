@@ -422,6 +422,39 @@ Rules for the agent:
     blob (e.g. remove one `--obj` from args11) and the carved range no longer matches a real module
     public, moving fixup sites.
 
+- [ ] **Q7 Overnight 2026-11-29/30: Davilex's libraries in src/lib/, module by module**
+  Report: the human chose this over Q5/Q6 for the night (2026-11-29): every near miss of the game's
+  own C has had one or two rounds, while SOUNDLIB and WINLIB (234 functions, 29,227 bytes, the same
+  bytes as REKEN's copy, every name and module from REKEN's debug info) are unwritten. It sits above
+  Q5/Q6 on purpose; Q5/Q6 stay open and resume after it. Prep already done (commit "src/lib: ..."):
+  `src/lib/beep.c` 7 of 7 MATCH, the Davilex block in `rrr_names.txt`, `src/check.sh`, `progress.py`
+  and vbatch/psweep/inplace/splitprobe/mkscratch know `src/lib/`; MATCHING.md section 2 has the rules.
+  Modules, in this order (functions, bytes; `awk -F'\t' '$4=="soundlib"||$4=="winlib"'
+  reverse-engineering/analysis/rrr_libmap.tsv` lists each function's range):
+  1. WINLIB pal.c (3, 99), fileio.c (1, 24), filepath.c (2, 257), stdlib.c (6, 450), rcimgret.c
+     (4, 288), rcobj.c (4, 580), rcpcx.c (9, 667)
+  2. SOUNDLIB easy.c (1, 17), notes.c (1, 107), automato.c (5, 329), support.c (5, 465), tracker.c
+     (2, 535), player.c (8, 713), audio.c (12, 1,134), read.c (13, 1,614)
+  3. SOUNDLIB commands.c (24, 1,277: tails jump into each other's code), sndbuf.c (12, 3,055)
+  4. only if 1-3 are done: rcbutton.c (9), mouse.c (7), int9v2.c (6: an interrupt handler),
+     rcascii.c (15), rctools.c (25), dma6.c (53, 7,672: IRQ handlers)
+  Out of scope: the `davilex-diff` rows (RRR's own variants, no REKEN twin), doscalls.asm/cpy.asm,
+  Fastgraph, Smacker, clib. A module's ranges in the TSV may be split by davilex-diff rows: write only
+  the soundlib/winlib functions, in address order, and say in the file's head comment which ranges
+  of the module are not in it.
+  Rules: one `src/lib/<module>.c` per module, real Watcom headers, no `rrr.h`. Start each function
+  from `disasm.py rrr 0xADDR --func`; REKEN's copy of the same bytes is evidence too. Up to about 20
+  vbatch spellings per function, then give it a `src/nearmiss.txt` line (rows, what the rows are) and
+  go on - a whole module written with near misses beats one function polished. Commit after each
+  finished function or module with `src/matched.baseline` raised in the same commit; never let
+  `src/check.sh` lose a MATCH or gain a WRONG, and DATA must not go down. A name that `src/` already
+  uses under another name (the 18 alias lines in `rrr_names.txt`): define it under REKEN's name and
+  rename the game-side uses in the same commit. Data globals: REKEN's debug info has their names
+  (`wdbg.py .work/iso/REKEN.EXE globals`); RRR's addresses come from objmatch's segment bases.
+  Accept: every function of the modules in groups 1-3 is MATCH in `src/check.sh` with no WRONG
+  line, or has a `src/nearmiss.txt` line naming its rows and the variants tried; `PROGRESS.md`
+  regenerated (its "Davilex library functions in src/lib/" section lists them).
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.

@@ -1906,3 +1906,13 @@ All 32-bit programs are Watcom C, LE format, bound to DOS/4GW. Details in
   uses a2's own `msmacker.c` (port/src/smacker.c), which decodes all five films (rrrintro,
   wredcat/wbrutus/wsnitch, eindani2) frame-identical to ffmpeg. None of the films carries sound; the
   intro's is rrrintro.wav. (Frame-by-frame comparison; chat 2026-10-29, 2026-11-25)
+
+## Davilex libraries rebuilt in src/lib/
+
+- CONFIRMED (2026-11-29): Davilex's WINLIB C was compiled with the game's options. `src/lib/beep.c`
+  (WINLIB beep.c, 0x26af5-0x26c17: CALCNOTEFREQ, SPEAKERON, SETLATCH, SPEAKEROFF, PLAYFREQ, PLAYNOTE,
+  WAITMILLISEC) compiles with Watcom 10.5 `-3r -s -ox` to RRR.EXE's bytes, 7 of 7 MATCH, fixups agreeing
+  (`src/check.sh`); rctools.c's `set_mem_layers`/`get_mem_layers` 0x1fa08/0x1fa14 matched in a scratch
+  probe as well. The upper-case entries are `__pascal` (left-to-right pushes, `ret 4`/`ret 8`).
+  WAITMILLISEC (= the game's `delay_ms`) busy-waits on `clock() * 100` against `ms * 100 / 10 +
+  clock() * 100`, unsigned (`jb`), through the clock thunk 0x32cce.

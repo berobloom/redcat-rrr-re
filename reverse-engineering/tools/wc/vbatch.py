@@ -30,10 +30,10 @@ WC = os.path.join(ROOT, 'reverse-engineering', 'tools', 'wc')
 
 def module_of(name):
     pat = re.compile(r'^[^\n;]*\b%s\([^;{]*\)\s*\{' % re.escape(name), re.M)
-    for mod in sorted(glob.glob(os.path.join(ROOT, 'src', '*.c'))):
+    for mod in sorted(glob.glob(os.path.join(ROOT, 'src', '*.c')) + glob.glob(os.path.join(ROOT, 'src', 'lib', '*.c'))):
         if pat.search(open(mod).read()):
             return mod
-    sys.exit('no definition of %s in src/*.c' % name)
+    sys.exit('no definition of %s in src/*.c or src/lib/*.c' % name)
 
 
 def score(w, mod_upper, text, name, addr):

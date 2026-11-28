@@ -20,7 +20,7 @@ if [ $# -ge 3 ]; then cp "$3" "$out/$name.c"; else
 import glob, os, re, sys
 root, name, dst = sys.argv[1:4]
 pat = re.compile(r'^[^\n;]*\b%s\([^;{]*\)\s*\{' % re.escape(name), re.M)
-for mod in sorted(glob.glob(os.path.join(root, 'src', '*.c'))):
+for mod in sorted(glob.glob(os.path.join(root, 'src', '*.c')) + glob.glob(os.path.join(root, 'src', 'lib', '*.c'))):
     src = open(mod).read(); m = pat.search(src)
     if m:
         break
