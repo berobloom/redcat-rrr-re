@@ -273,7 +273,7 @@ int switch_anims(void)
             return -1;
         start_crash(0);
         crash0 = 0;
-        mem_images_reset();
+        RESET_ANIM_BASE();
         return 0;
     } else if (crash2) {
         free_bull_drive_anims();
@@ -282,7 +282,7 @@ int switch_anims(void)
         start_crash(2);
         crash2 = 0;
         stats[bodies[2].stats].damage = 100;
-        mem_images_reset();
+        RESET_ANIM_BASE();
         return 0;
     } else if (crash4) {
         free_muis_drive_anims();
@@ -291,7 +291,7 @@ int switch_anims(void)
         start_crash(4);
         crash4 = 0;
         stats[bodies[4].stats].damage = 100;
-        mem_images_reset();
+        RESET_ANIM_BASE();
         return 0;
     }
     return 0;

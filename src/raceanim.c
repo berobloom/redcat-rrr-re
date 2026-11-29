@@ -20,7 +20,7 @@ int init_anims(void)
         rc_error("not enough memory for animations");
     if (fn_26782(file_path(anim_img_path, "rc.img"), 0))
         rc_error("not enough memory for animation data", anim_err);
-    mem_images_reset();
+    RESET_ANIM_BASE();
     anims_inited = 1;
     return 0;
 }
@@ -32,8 +32,8 @@ int load_object_anims(void)
 #line 1891 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set(object_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(object_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -47,8 +47,8 @@ int free_object_anims(void)
 {
 #line 1906 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set(object_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(object_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -60,8 +60,8 @@ int load_object_anims_half(void)
 #line 1916 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set_half(object_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(object_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -75,8 +75,8 @@ int free_object_anims_half(void)
 {
 #line 1931 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set_half(object_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(object_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -88,8 +88,8 @@ int load_rc_drive_anims(void)
 #line 1941 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set(rc_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(rc_drive_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -103,8 +103,8 @@ int free_rc_drive_anims(void)
 {
 #line 1956 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set(rc_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(rc_drive_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -116,8 +116,8 @@ int load_rc_drive_anims_half(void)
 #line 1966 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set_half(rc_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(rc_drive_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -131,8 +131,8 @@ int free_rc_drive_anims_half(void)
 {
 #line 1981 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set_half(rc_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(rc_drive_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -144,8 +144,8 @@ int load_bull_drive_anims(void)
 #line 1991 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set(bull_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(bull_drive_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -159,8 +159,8 @@ int free_bull_drive_anims(void)
 {
 #line 2006 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set(bull_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(bull_drive_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -172,8 +172,8 @@ int load_bull_drive_anims_half(void)
 #line 2016 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set_half(bull_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(bull_drive_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -187,8 +187,8 @@ int free_bull_drive_anims_half(void)
 {
 #line 2031 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set_half(bull_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(bull_drive_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -200,8 +200,8 @@ int load_muis_drive_anims(void)
 #line 2041 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set(muis_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(muis_drive_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -215,8 +215,8 @@ int free_muis_drive_anims(void)
 {
 #line 2056 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set(muis_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(muis_drive_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -228,8 +228,8 @@ int load_muis_drive_anims_half(void)
 #line 2066 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set_half(muis_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(muis_drive_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -243,8 +243,8 @@ int free_muis_drive_anims_half(void)
 {
 #line 2081 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set_half(muis_drive_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(muis_drive_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -256,8 +256,8 @@ int load_rc_crash_anims(void)
 #line 2091 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set(rc_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(rc_crash_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -271,8 +271,8 @@ int free_rc_crash_anims(void)
 {
 #line 2106 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set(rc_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(rc_crash_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -284,8 +284,8 @@ int load_rc_crash_anims_half(void)
 #line 2116 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set_half(rc_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(rc_crash_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -299,8 +299,8 @@ int free_rc_crash_anims_half(void)
 {
 #line 2131 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set_half(rc_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(rc_crash_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -312,8 +312,8 @@ int load_bull_crash_anims(void)
 #line 2141 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set(bull_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(bull_crash_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -327,8 +327,8 @@ int free_bull_crash_anims(void)
 {
 #line 2156 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set(bull_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(bull_crash_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -340,8 +340,8 @@ int load_bull_crash_anims_half(void)
 #line 2166 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set_half(bull_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(bull_crash_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -355,8 +355,8 @@ int free_bull_crash_anims_half(void)
 {
 #line 2181 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set_half(bull_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(bull_crash_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -368,8 +368,8 @@ int load_muis_crash_anims(void)
 #line 2191 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set(muis_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(muis_crash_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -383,8 +383,8 @@ int free_muis_crash_anims(void)
 {
 #line 2206 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set(muis_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_ARRAY_TO_ANIM_BASE(muis_crash_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }
@@ -396,8 +396,8 @@ int load_muis_crash_anims_half(void)
 #line 2216 "raceanim.c"
     ANIMS_CHECK();
     disable_mem_images(mem_images);
-    mem_images_reset();
-    mem_images_add_set_half(muis_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(muis_crash_anims, anim_list);
     if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
@@ -411,8 +411,8 @@ int free_muis_crash_anims_half(void)
 {
 #line 2231 "raceanim.c"
     ANIMS_CHECK();
-    mem_images_reset();
-    mem_images_add_set_half(muis_crash_anims, anim_list);
+    RESET_ANIM_BASE();
+    ADD_DEMI_ARRAY_TO_ANIM_BASE(muis_crash_anims, anim_list);
     disable_mem_images(mem_images);
     return 0;
 }

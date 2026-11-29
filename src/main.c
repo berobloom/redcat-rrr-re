@@ -231,9 +231,9 @@ int sound_init(short argc, char **argv)
 
     for (i = 0; i < 4; i++)
         tracks[i] = -1;
-    if (has_arg("/NOSOUND", argc, argv))
+    if (check_arg_strs("/NOSOUND", argc, argv))
         return -1;
-    if (has_arg("/NS", argc, argv))
+    if (check_arg_strs("/NS", argc, argv))
         return -1;
     snd_cfg_load("sb.ins");
     if (snd_cfg_b == -1) {
@@ -255,19 +255,19 @@ int sound_init(short argc, char **argv)
     dma = sb_dmas[snd_cfg_d];
     port = sb_ports[snd_cfg_b];
     for (i = 0; i < 5; i++)
-        if (has_arg(irq_opts[i], argc, argv))
+        if (check_arg_strs(irq_opts[i], argc, argv))
             irq = sb_irqs[i];
     for (i = 0; i < 8; i++)
-        if (has_arg(port_opts[i], argc, argv))
+        if (check_arg_strs(port_opts[i], argc, argv))
             port = sb_ports[i];
     for (i = 0; i < 3; i++)
-        if (has_arg(dma_opts[i], argc, argv))
+        if (check_arg_strs(dma_opts[i], argc, argv))
             dma = sb_dmas[i];
     debug_printf("Adres:%x, IRQ:%d, DMA:%d\n", port, irq, dma);
     err = fn_1c5e4(port, irq, dma);
     if (err)
         rc_error("error setting soundblaster dsp variables {error=%d}", err);
-    if (has_arg("/STEREO", argc, argv))
+    if (check_arg_strs("/STEREO", argc, argv))
         fn_1c85b(1);
     else
         fn_1c85b(0);
@@ -278,19 +278,19 @@ int sound_init(short argc, char **argv)
         exit(0);
     }
     debug_printf("init done\n");
-    if (has_arg("/VMIN", argc, argv)) {
+    if (check_arg_strs("/VMIN", argc, argv)) {
         snd_volume = 0x33;
         debug_printf("Volume set to minimum\n");
     }
-    if (has_arg("/VLOW", argc, argv)) {
+    if (check_arg_strs("/VLOW", argc, argv)) {
         snd_volume = 0x77;
         debug_printf("Volume set to low\n");
     }
-    if (has_arg("/VNORM", argc, argv)) {
+    if (check_arg_strs("/VNORM", argc, argv)) {
         snd_volume = 0xaa;
         debug_printf("Volume set to normal\n");
     }
-    if (has_arg("/VMAX", argc, argv)) {
+    if (check_arg_strs("/VMAX", argc, argv)) {
         snd_volume = 0xff;
         debug_printf("Volume set to maximum\n");
     }
@@ -357,15 +357,15 @@ void init_game(char **argv, int argc)
     time_t t;
 
     view_size = 0;
-    if (!has_arg("/DAVILEX", argc, argv))
+    if (!check_arg_strs("/DAVILEX", argc, argv))
         goodbye();
-    if (!has_arg("/M", argc, argv))
+    if (!check_arg_strs("/M", argc, argv))
         fn_1f210(0);
-    debug_on = has_arg("/DEBUG", argc, argv) != 0;
+    debug_on = check_arg_strs("/DEBUG", argc, argv) != 0;
     cd_check(0, "intro.img");
     view_tiles_w = 19;
     view_tiles_h = 10;
-    if (has_arg("/V", argc, argv))
+    if (check_arg_strs("/V", argc, argv))
         fn_1f1fe(1);
     fn_1f204(25);
     fn_1f222(480, 640);
@@ -438,18 +438,18 @@ void init_game(char **argv, int argc)
     debug_printf("use config.\n");
     if (load_object_anims())
         rc_error("memory overflow initialising anims.");
-    mem_images_reset();
+    RESET_ANIM_BASE();
     if (load_rc_drive_anims())
         rc_error("memory overflow initialising anims.");
-    mem_images_reset();
+    RESET_ANIM_BASE();
     debug_printf("RC Drive Anims initialised ok using %ld bytes. \n", anim_bytes);
     if (load_bull_drive_anims())
         rc_error("memory overflow initialising anims.");
-    mem_images_reset();
+    RESET_ANIM_BASE();
     debug_printf("BULL Drive Anims initialised ok using %ld bytes. \n", anim_bytes);
     if (load_muis_drive_anims())
         rc_error("memory overflow initialising anims.");
-    mem_images_reset();
+    RESET_ANIM_BASE();
     debug_printf("MUIS Drive Anims initialised ok using %ld bytes. \n", anim_bytes);
     debug_printf("Direction tables initialised ok.\n");
     scroll_y = 0;
@@ -469,8 +469,8 @@ void init_game(char **argv, int argc)
     debug_printf("Searching bonus objects in map\n");
     find_bonus_objects();
     debug_printf("Bonus search returned.\n");
-    music_on = (!has_arg("/NOMUSIC", argc, argv) && (rrrio.sound & 2)) ? 1 : 0;
-    stereo = has_arg("/STEREO", argc, argv);
+    music_on = (!check_arg_strs("/NOMUSIC", argc, argv) && (rrrio.sound & 2)) ? 1 : 0;
+    stereo = check_arg_strs("/STEREO", argc, argv);
     if (sound_enabled && stage_is_first()) {
         debug_printf("Starting music.\n");
         snd_play(0, 31, 64);
@@ -674,7 +674,7 @@ int main(int argc, char **argv)
     }
     race_end(quit);
     if (quit)
-        user_exit(42);
+        DO_USER_EXIT(42);
     high_score(rrrio.names[0], rrrio.points[0]);
     if (stage_is_last()) {
         for (i = 0; i < 3; i++) {
@@ -688,7 +688,7 @@ int main(int argc, char **argv)
     } else {
         podium(quit);
     }
-    user_exit(43);
+    DO_USER_EXIT(43);
     debug_printf("do user_exit succeeded\n");
     return 43;
 }
