@@ -282,33 +282,35 @@ void release_song(song *s)
     free(s);
 }
 
-/* The four bytes at 0x438 decide the voice count: "M.K." is checked on the values as read, the other
-   three on bytes, and the file is rewound either way. CONFIRMED by the slots: the four fgetc results
-   sit in four dword slots (0x3bd8c/0x3b9df... 0x3bd8c, 0x3b99f, 0x3bdb0, 0x3bdc3) which the first
-   test reads back as bytes (0x3bdda-0x3bdee), and each is also copied to one of four byte slots
-   (0x3bd94, 0x3bda5, 0x3bdb8, 0x3bdcf) which the other three tests read (0x3bdff, 0x3be1b, 0x3be37).
-   So the source holds the four bytes twice, once as the values fgetc returned and once as characters.
-   The four tests are straight-line compare chains, not a loop over a signature table, and the
-   `fseek(f,0,0)` at 0x3bdd5 comes before them, after the fourth fgetc. */
+/* The tag at file offset 0x438 (= 1080, the tag field of a 1084-byte MOD header). CONFIRMED: seek to
+   0x438 from the start, four fgetc, seek back to 0 (0x3bd71 `mov edx,0x438`, 0x3bdd3 `mov eax,ecx` +
+   0x3bdc9 `xor edx,edx`; the library calls take EAX = stream, EDX = offset, EBX = whence), and four
+   straight-line compare chains - no loop, no signature table. The tags are the MOD family: "M.K.",
+   "M&K!", "M!K!" and "FLT4" (0x3bdda-0x3be51). It returns a SHORT: the caller tests AX, not EAX
+   (mod_read_song 0x3be97 `test ax,ax`), so a known tag means 31 voices and an unknown one 15.
+   The four locals are `char`, not `int`: every fgetc result is stored as a dword and read back as a
+   byte (0x3bd8c `mov [esp+4],eax`, 0x3bd90 `mov al,[esp+4]`, 0x3bd94 `mov [esp+0x10],al`), which is
+   what WCC386 emits when an int expression is assigned to a char lvalue - the dword slot is the
+   temporary, the byte slot is the variable. Writing them as `int` and re-testing the values costs 59
+   rows. The frame is 0x20 = four temporaries plus four char slots. */
 short check_signature(FILE *f)
 {
-    int a, b, c, d;
-    char a2, b2, c2, d2;
+    char a, b, c, d;
 
     if (fseek(f, 0x438, 0))
         return 0;
-    a = fgetc(f); a2 = (char)a;
-    b = fgetc(f); b2 = (char)b;
-    c = fgetc(f); c2 = (char)c;
-    d = fgetc(f); d2 = (char)d;
+    a = fgetc(f);
+    b = fgetc(f);
+    c = fgetc(f);
+    d = fgetc(f);
     fseek(f, 0, 0);
     if (a == 'M' && b == '.' && c == 'K' && d == '.')
         return 1;
-    if (a2 == 'M' && b2 == '&' && c2 == 'K' && d2 == '!')
+    if (a == 'M' && b == '&' && c == 'K' && d == '!')
         return 1;
-    if (a2 == 'M' && b2 == '!' && c2 == 'K' && d2 == '!')
+    if (a == 'M' && b == '!' && c == 'K' && d == '!')
         return 1;
-    if (a2 == 'F' && b2 == 'L' && c2 == 'T' && d2 == '4')
+    if (a == 'F' && b == 'L' && c == 'T' && d == '4')
         return 1;
     return 0;
 }

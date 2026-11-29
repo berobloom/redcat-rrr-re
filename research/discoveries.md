@@ -2012,3 +2012,10 @@ All 32-bit programs are Watcom C, LE format, bound to DOS/4GW. Details in
   1:0x181b2 (13 and 6 bytes, in that order), between mod_play_once_ (1:0x18113) and mod_poll_song_
   (1:0x181b8) - the same gap RRR has between its 0x2b6a5 and 0x2b6b8 rows, and the same 13 + 6 = 19
   bytes. They are out of `src/lib/player.c` (the row is not `soundlib`), like the support.c thunks.
+- CONFIRMED (2026-11-30): SOUNDLIB's MOD reader recognises the module by the four-byte tag at file
+  offset 0x438 (1080, the tag field of a 1084-byte MOD header). `check_signature` (0x3bd69) seeks
+  there, reads four bytes, rewinds, and compares them against "M.K.", "M&K!", "M!K!" and "FLT4" in
+  four straight-line compare chains; it returns a `short` (mod_read_song tests AX, 0x3be97
+  `test ax,ax`). mod_read_song 0x3be8d-0x3bea3 then uses 31 voices when `mode <= 0` or the tag is
+  known, 15 when it is not. So RRR plays 4-channel ProTracker/FastTracker-style modules and treats an
+  untagged header as the 15-invoice variant.
