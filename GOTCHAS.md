@@ -366,6 +366,27 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   where it knows the value fits. Declaring them `short` in rrr.h costs two byte-identical
   functions there for two rows here (110 -> 108).
 
+- **A byte-sized local turns a memory-byte compare into `cmp cl, byte [m]`.** WINLIB FADE_AWAY
+  0x2329e: `unsigned char to` assigned 0 once and used for the repeat loop's flag reset, both loop
+  inits, the byte test and a colour argument reproduces the game's `xor ebp,ebp` + three copies +
+  `cmp cl, byte [esp+eax]`; a literal 0 in all five places gives FADE_IN's register pattern instead
+  (9 rows) and `short to` adds a movsx (5) - but `int to` with a literal 0 in the compare scores 0
+  too, so the bytes prove only "a variable, and not short". (2026-11-29, src/lib/rcpcx.c)
+- **A two-case `switch` on a 16-bit value is `cmp,0 / jbe` then `cmp,1 / je` with both case blocks
+  behind the fall-through `ret`.** SET_PCX_PALETTE 0x234c6 -> MATCH; every if-chain spelling of the
+  same behaviour (signed or unsigned param, positive or negative test, two separate ifs) holds at
+  7-9 rows, an `int` switch value costs 3 rows and writing the cases 1 then 0 costs 7, so the case
+  order and the two `break`s are source facts. (2026-11-29)
+- **Divide in a statement of its own to land a division after an inline copy.** FADE_AWAY/FADE_IN:
+  `delay = fn_3215d(); memcpy(work, pal, 768); delay = delay / 4;` keeps the raw count in a register
+  across the copy and puts the `sar/shl/sbb/sar` after it; folding it into one initialiser puts the
+  divide first (FADE_IN 12 -> 0 rows). (2026-11-29)
+- **A callee that takes its arguments pushed needs `__cdecl` on the extern.** With the default `-3r`
+  convention WCC rotates EAX/EDX/EBX instead of pushing them: xvga_set_palette 0x23290 is 4 rows that
+  way and MATCHes as `__cdecl fg_setdacs(colour, n, rgb)`; Fastgraph STALL.ASM 0x321f4
+  (`mov ecx,[ebp+8]`, `jecxz`) is the same case, and its absence from the game's pushes is what shows
+  MEASURE/STALL take the C convention. (2026-11-29)
+
 ### Probes
 
 - **Appended copies of a big function compile differently** (sound_init: 565 bytes as a probe copy,

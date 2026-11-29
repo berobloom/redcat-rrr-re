@@ -4,8 +4,8 @@
    same bytes as REKEN's copy; names from REKEN's debug info - a lower-case `name_` is a register call
    written without the `_`, an upper-case name is __pascal, cf. FADE_AWAY's `ret 0xc` at 0x23337 and
    SET_PCX_PALETTE's `ret 4` at 0x234d6).
-   Written so far: xvga_set_palette 0x23290-0x2329e, FADE_AWAY 0x2329e-0x2333a,
-   FADE_IN 0x2333a-0x233f3, SET_PCX_PALETTE 0x234c6-0x23502.
+   All four in the first block are written and MATCH: xvga_set_palette 0x23290-0x2329e,
+   FADE_AWAY 0x2329e-0x2333a, FADE_IN 0x2333a-0x233f3, SET_PCX_PALETTE 0x234c6-0x23502.
    Not in this file: the ranges rrr_libmap.tsv gives as `unknown` (0x233f3-0x23445, 0x23502-0x23544,
    0x23595-0x2365e, 0x23ce4-0x23f2c) and as `davilex-diff` (0x23445-0x234c6, 0x2369f-0x23c7a: RRR's
    own rcpcx.c variants, which REKEN's bytes are not), plus the rest of the module
@@ -119,16 +119,25 @@ void __pascal FADE_IN(unsigned char *pal, short colours, short steps)
     } while (changed);
 }
 
-/* __pascal (one short param, `ret 4`): 0 or less fades the game's palette mirror in over 1000 steps
-   (0x234d9-0x234e8: push palette 0x7fd38, 0x100, 0x3e8 - pascal pushes left to right, so FADE_IN's
-   leftmost param is the palette), 1 installs it at once through pal.c's SET_VGA_PALETTE 0x32293
-   (0x234f0-0x234fa), anything else does nothing (0x234d6 `ret 4`). The first test is `<= 0`
-   (0x234cc `jbe` after `cmp word [esp+4],0`), so the two arms are `if (n <= 0) ... else if (n == 1)`. */
+/* __pascal (one 16-bit param, `ret 4`) and a two-case switch: case 0 fades the game's palette mirror
+   in over 1000 steps (0x234d9-0x234e8: push palette 0x7fd38, 0x100, 0x3e8 - pascal pushes left to
+   right, so FADE_IN's leftmost param is the palette), case 1 installs it at once through pal.c's
+   SET_VGA_PALETTE 0x23293 (0x234f0-0x234fa), anything else does nothing (0x234d6 `ret 4`). The switch
+   is what the bytes say, not an if-chain: WCC's compare chain for cases 0 and 1 is the game's
+   `cmp word [esp+4],0 / jbe` then `cmp word [esp+4],1 / je` with both case blocks placed after the
+   fall-through `ret 4` (0 rows, wrong=0; the if-chain spellings - `n <= 0`/`else if (n == 1)`, positive
+   or negative tests, two separate ifs, signed or unsigned - hold at 7-9 rows, .work/pi/SET_PCX_PALETTE
+   v.py/v2.py). CONFIRMED from the variants: the param is 16-bit (`int` costs 3 rows), the cases are
+   written 0 then 1 (the reverse order costs 7) and both end in `break` (without them 2 rows);
+   `short` and `unsigned short` compile the same here, so signedness is open. */
 void __pascal SET_PCX_PALETTE(short n)
 {
-    if (n > 0) {
-        if (n == 1)
-            SET_VGA_PALETTE(palette, 256);
-    } else
+    switch (n) {
+    case 0:
         FADE_IN(palette, 256, 1000);
+        break;
+    case 1:
+        SET_VGA_PALETTE(palette, 256);
+        break;
+    }
 }

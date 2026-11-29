@@ -562,6 +562,44 @@ Rules for the agent:
   at'` = 152 = baseline (150 -> 152), `grep -c WRONG` = 0, `DATA: 10074 of 10074` (data.baseline 9915
   -> 10074). Still open in this module: alloc_animations 0x25b5d and alloc_objects 0x25bbd (declared
   extern in src/lib/rcobj.c for now - the call fixup already agrees by name), then rcpcx.c.
+- 2026-11-29 (overnight, later): group 1 items 6 and 7, six functions - `src/lib/rcobj.c` is
+  **finished, all four MATCH** (`alloc_animations` 0x25b5d and `alloc_objects` 0x25bbd, first draft, no
+  variant): the count parameter is the loop bound, not the global stored first (0x25bb2
+  `cmp ax,cx` against the ECX copy, while alloc_mem_images 0x26361 reads its global back), and
+  alloc_objects keeps its return value in one local across both arms (EBX: `mov ebx,0x7d0` before
+  rc_error - legal because rc_error's varargs are pushed and EBX survives - `xor ebx,ebx` after the
+  loop, `mov eax,ebx` once at the shared exit 0x25c4f), with `alloc_object_ok` set after the loop so it
+  is inside the success arm (0x25c44, 0x600ce = REKEN's `_alloc_object_ok`, new names-file alias). Alias
+  rule applied: src/main.c now calls **alloc_objects** (was fn_25bbd, rrr.h's prototype line moved with
+  it; main.c still MATCHes). New `src/lib/rcpcx.c`, group 1 item 7, first four of its nine functions,
+  **all four MATCH**: xvga_set_palette 0x23290 (14 B, same size), FADE_AWAY 0x2329e, FADE_IN 0x2333a,
+  SET_PCX_PALETTE 0x234c6. What the bytes fixed: `fg_setdacs` must be declared `__cdecl` (the wrapper
+  pushes EAX, EDX, EBX in that order, so its own parameter order is (rgb, n, colour) like
+  SET_VGA_PALETTE's; with the default register convention WCC rotates registers instead - 4 rows) and
+  Fastgraph STALL.ASM 0x321f4 takes its count **pushed** (`extern void __cdecl fn_321f4(int)`;
+  `mov ecx,[ebp+8]`, `jecxz`); MEASURE.ASM's tick count is kept raw and divided **after** the
+  copy/memset (`delay = fn_3215d(); memcpy(...); delay = delay / 4;` - dividing in the initialiser puts
+  the divide first, 9/12 rows); FADE_AWAY's fade value is a byte-sized local used at five sites
+  (`unsigned char to`: `changed = to`, both loop inits, `work[j] != to` -> the game's `cmp cl, byte
+  [esp+eax]`, and xvga_set_palette's start colour) where a literal 0 in all five gives FADE_IN's
+  register pattern (9 rows) and `short` adds a movsx (5) - but `int to` + a literal 0 in the compare
+  also reaches 0 rows, so only "not short, and a variable" is CONFIRMED (GOTCHAS "Levers");
+  SET_PCX_PALETTE is a **two-case switch** (0 then 1, both with `break`), which is where the game's
+  `cmp word [esp+4],0 / jbe` + `cmp word [esp+4],1 / je` with both blocks after the fall-through
+  `ret 4` come from - every if-chain spelling (15 variants, .work/pi/SET_PCX_PALETTE v.py/v2.py) holds
+  at 7-9 rows; an `int` switch param costs 3 rows and the reverse case order 7, so the param is 16-bit
+  and the case order is the source's (signedness open, `short`/`unsigned short` compile the same).
+  0x3215d/0x321f4 (Fastgraph MEASURE.ASM/STALL.ASM, rrr_libmap `libmatch`) stay unnamed placeholders -
+  check.sh lists them as `unnamed`, not WRONG. rcpcx.c's `_TEXT` segment prints DISAGREES (only 4 of 9
+  functions are in the object, its addresses are not contiguous) - normal for a half-written module,
+  the same line file_path 0x218e4's CONST carries.
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = **158** = baseline (152 -> 158), `grep -c WRONG` = 0,
+  `DATA: 10111 of 10111` (no new literals in these six: rcobj.c's CONST stays 196 B identical at
+  0x53bd0); `progress.py`: 129 of 147 byte-identical, 16 near misses, `src/lib/` 29 MATCH / 2 near
+  misses. Decision for the pass rules: the 6-function cap was reached (2 rcobj + 4 rcpcx); next in
+  this item's order is rcpcx.c's remaining five (UNPACK_PCC_FILE_SCREEN 0x23544,
+  UNPACK_PCC_FILE_BUFFER2 0x2365e, UNPACK_PCC_BUFFER_BUFFER 0x2368e, save_pcx_file 0x23c7a,
+  save_gif_file 0x23cbe), then SOUNDLIB easy.c.
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
