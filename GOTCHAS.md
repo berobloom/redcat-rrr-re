@@ -229,6 +229,14 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   `if (step >= a->pattern->n) { errorvalue = -1; error = 6; return; }` and, after the body's own test,
   the same three statements again (2026-11-30, src/lib/automato.c); every positive-test form that puts
   the error statements once at the end keeps the body first (13-40 rows).
+- **A struct-pointer local hoists that field's load above the next store:** reading a nested pointer
+  field into a local at the top makes WCC move the parameter out of EAX and take the pointer in EAX
+  before any store, where the same field used inline keeps the parameter in EAX and emits the store
+  first. advance_pattern 0x355d2 MATCHes (3 -> 0 rows) with `pattern *p = a->pattern;` then
+  `a->step++; if (a->step >= p->n) a->step = 0;` - the game's 0x355d4 `mov edx,eax`, 0x355d6 `mov
+  eax,[eax+8]`, 0x355d9 `inc word [edx]` is exactly that, and EAX being the pointer is what frees it to
+  be reused as the index at 0x355e9 (2026-11-30, src/lib/automato.c). `if (++a->step >= p->n)` scores the
+  same bytes, so only the local is CONFIRMED, not the statement split.
 - **WCC 10.5/-3r packs structs at 1 byte** (no `-Zp` needed): `{ unsigned char a[129]; long b; long c; }`
   compiles to `mov dword [eax+0x81],1` / `[eax+0x85]` (probe .work/pi/probe/pack, 2026-11-30). So an
   unaligned dword field in the game's bytes is real source, not a packed pragma - use the array length to

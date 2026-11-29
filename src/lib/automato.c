@@ -2,7 +2,9 @@
    a pattern of steps and picks the sample to play. rrr_libmap.tsv's `soundlib` rows for this module in
    RRR.EXE: set_pattern 0x354cb-0x35524, clear_repeats 0x35524-0x3553a, reset_repeats 0x3553a-0x3555d,
    init_automaton 0x3555d-0x355d2 and advance_pattern 0x355d2-0x35614; all bytes equal REKEN's copy
-   (evidence reken). advance_pattern is not in this file yet, so the module is not complete.
+   (evidence reken). All five are in this file, so the module is complete. REKEN's debug info also
+   lists next_tick_ (1:0x20276) straight after advance_pattern_, but it has no `soundlib` row here -
+   the 257 bytes at 0x35614 are `unknown` in rrr_libmap.tsv - so it is not in this file.
    REKEN's debug info writes every name with a trailing `_`: these are Watcom register calls, arguments
    in EAX, EDX, EBX, ECX (MATCHING.md section 2), result in EAX.
    The two globals are REKEN's names (wdbg.py globals for REKEN.EXE): automato.c's own _errorvalue at
@@ -120,4 +122,25 @@ void init_automaton(automaton *a, char *data)
     a->f99 = 0;
     error = 0;
     set_pattern(a);
+}
+
+/* CONFIRMED (2026-11-30, .work/pi/advance_pattern/v.py): the pattern pointer is read into a local at
+   the top - `pattern *p = a->pattern;` - and WCC then copies the parameter to EDX and takes the pointer
+   in EAX (0x355d4 `mov edx,eax`, 0x355d6 `mov eax,[eax+8]`), so the pointer load sits before the
+   16-bit `inc word [edx]` of a->step and the compare re-reads step into BX (`mov bx,[edx]` 0x355dc,
+   `cmp bx,word [eax]` 0x355df); without the local the inc comes first and EAX is never freed (3 rows).
+   `if (++a->step >= p->n)` compiles to the same bytes, so the statement split is unproven. */
+void advance_pattern(automaton *a)
+{
+    pattern *p = a->pattern;
+
+    a->step++;
+    if (a->step >= p->n)
+        a->step = 0;
+    if (a->repeat[a->step]) {
+        error = 5;
+        reset_repeats(a);
+    }
+    set_pattern(a);
+    a->f2 = 0;
 }
