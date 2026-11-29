@@ -923,6 +923,41 @@ Rules for the agent:
   Remaining in this module, in address order: add_stereo_sound_fx 0x1e9a8, play_sound_fx 0x1ec03
   (src/main.c calls it sndbuf_play today - the alias line in rrr_names.txt says to rename it in the
   same commit), free_all_snds 0x1ef6d.
+- 2026-11-30 (overnight, later): **group 3 done** - sndbuf.c now has all twelve functions
+  (add_stereo_sound_fx 0x1e9a8, play_sound_fx 0x1ec03, free_all_snds 0x1ef6d added): **8 MATCH**
+  (free_all_snds joins: its `return 0` is the `xor eax,eax` at 0x1efaf, a void spelling loses 2
+  bytes) and four nearmiss lines: claim_snd_file 6 rows, add_sound_fx 637/619 B, add_stereo_sound_fx
+  688/603 B, play_sound_fx 853/874 B. Naming: `src/rrr.h` + `src/main.c:198` renamed sndbuf_play ->
+  play_sound_fx in the same commit (the alias line in rrr_names.txt); the call site's
+  `(unsigned char)vol` cast pins the third parameter to a byte type and main_ still MATCHes. Two
+  findings worth keeping: sndbuf.c's CONST is IDENTICAL at 0x51ef8 (690 B) and the eleven debug
+  strings pin **source-use order** - 'assert : %s(%d) : get_infreq_snd_buf failed' is the game's last
+  string, so that error arm has to be written as the trailing else-branch, not as the first `if`
+  (mutation: the if-first spelling makes the module's CONST DISAGREE and drops DATA by 690);
+  add_stereo_sound_fx is dead code in RRR.EXE and its parameter list cannot be settled - the frame is
+  `push esi; sub esp,0xc`, byte params at [esp], [esp+4], [esp+8], it ends `ret 4` (one stack param)
+  yet 0x1ea56 reads a sixth byte from [esp+0x14], the return-address slot, and pushes it.
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = **235**, WRONG 0, `DATA: 11582 of 11582`
+  (data.baseline 11221 -> 11582).
+  Groups 1-3 are therefore complete: every function of every listed module is written and each one is
+  MATCH or has a nearmiss line naming its rows and the spellings tried.
+- 2026-11-30 (overnight, later): **group 4 started** - new `src/lib/rcbutton.c` (WINLIB
+  rcbutton.c, 0x2dcec-0x2e66b; the 385-byte davilex-diff row 0x2de85-0x2e006 and the 0x2e541 and
+  0x2e66b gaps are out of the file and listed in its head comment). Two of nine written:
+  **INIT_BUTTON_INDEX 0x2ddf0 MATCH** (149 B) and init_mem_button 0x2dcec open at 30 rows
+  (nearmiss line, 4 spellings). Evidence: the pascal rule from MATCHING.md section 2 holds for
+  WINLIB's capitalised entry points (`ret 8` at 0x2de82, no register parameter, params at
+  [esp+0x10]/[esp+0xc]); several rc_error calls in this module pass one argument fewer than their
+  format wants because the literal ends in ".rcbutton.c" - reading the argument list off the pushes
+  and the `add esp,N` instead of off the format string is now a MATCHING.md section 2 rule and took
+  INIT_BUTTON_INDEX from 9 rows to MATCH; init_mem_button's two load calls are tested **against**
+  their own message (0x2dd57/0x2dd5a: a non-zero result prints "load mem buton #%d failed"), the
+  counter is a short in EDX incremented between the call and the test, and the button record is 0x16
+  = 22 bytes with an unread field at +0x06 (leaving it out scales every access by 0x14).
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = **236** = baseline (235 -> 236), WRONG 0,
+  `DATA: 11822 of 11822` (data.baseline 11582 -> 11822, rcbutton.c's CONST IDENTICAL at 0x54840,
+  240 B). Next in group 4's order: the other seven rcbutton.c functions, then mouse.c, int9v2.c,
+  rcascii.c, rctools.c, dma6.c.
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per

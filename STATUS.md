@@ -24,9 +24,14 @@ Short: where the project stands, and what is next. History is in git; no diary.
    WCC 10.6 const-folds the `short load = 1;` the game materialises twice), player 7/8 (setup_effect
    17 rows), audio 11/12 (mod_init_tables 1 byte), read 12/13 (fill_event 9 rows), commands 23/24
    (do_cut 1 byte: the alignment nop before set_extended's switch table) and sndbuf 7/9 written
-   (claim_snd_file 6 rows, add_sound_fx open; add_stereo_sound_fx, play_sound_fx and free_all_snds
-   still to write). Counts are MATCH/written - 234 = baseline, 0 WRONG, DATA 11221/11221. Next in
-   Q7's order: finish sndbuf.c; group 4 only once groups 1-3 are done.
+   8/12 (claim_snd_file 6 rows, add_sound_fx 637/619 B, add_stereo_sound_fx 688/603 B,
+   play_sound_fx 853/874 B). Groups 1-3 of Q7 are complete: every module listed there is written and
+   every function is MATCH or has a nearmiss line. Group 4 started: `src/lib/rcbutton.c` 1/2 written
+   (INIT_BUTTON_INDEX 0x2ddf0 MATCH, init_mem_button 0x2dcec open at 30 rows). Counts are MATCH/written
+   - 236 = baseline, 0 WRONG, DATA 11822/11822. Next in Q7's order: the other seven rcbutton.c
+   functions (0x2e006 load_index_button_, 0x2e232 free_active_buttons_, 0x2e2af SET_BUTTON,
+   0x2e369 activate_xvga_buttons_, 0x2e4af ACTIVATE_BUTTONS, 0x2e555 show_active_buttons_,
+   0x2e614 handle_buttons_), then mouse.c, int9v2.c, rcascii.c, rctools.c, dma6.c.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

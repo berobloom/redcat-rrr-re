@@ -89,6 +89,14 @@ game's own C. vbatch.py, psweep.py, inplace.py, splitprobe.py and mkscratch.sh f
   `"int 0x2f" "mov eax, ebx" value [eax]`, is what makes WCC materialise the result instead of
   testing the value register (11 -> 5 rows).
 - `inp`/`outp` are the conio intrinsics (`sub eax,eax; in al,dx`), `& ~2` gives the byte `and al,0xfd`;
+- CONFIRMED 2026-11-30 (INIT_BUTTON_INDEX 0x2ddf0 MATCHes on it): do not read a library error call's
+  argument list off its format string, read it off the pushes and the `add esp,N`. Several WINLIB
+  literals end in the module's own name ('%s(%d) : filename too big :%d is max.rcbutton.c' 0x548cb)
+  because the source put `__FILE__` inside the literal but left the `%s` in, and then passed one
+  argument too few - the game pushes fmt, line, max and cleans 0xc. Writing the call the way the
+  format seems to want (fmt, "rcbutton.c", 83, 20) adds a push and turns the `add esp` into 0x10: the
+  two calls of INIT_BUTTON_INDEX went 17 -> 9 rows with the copy-destination spelling, then 9 -> 0
+  (MATCH) once the extra argument was dropped.
 - LIKELY (one case so far, CALCNOTEFREQ): a short parameter the game loads with `movsx` into a 32-bit
   register is an `int` copy of it (`int note = nt;`), and the copies' declaration order picks their
   registers (`short i;` first matches, five other orders swap ECX/ESI); PLAYFREQ likewise needs its
