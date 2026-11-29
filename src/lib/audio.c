@@ -6,11 +6,11 @@
    0x2a2e4-0x2a331, mod_resample 0x2a331-0x2a562, mod_resample_silence 0x2a562-0x2a5d4, reset_note
    0x2a5d4-0x2a5fb, set_current_pitch 0x2a5fb-0x2a609, set_current_volume 0x2a609-0x2a621,
    setup_audio 0x2a621-0x2a6a2, close_audio 0x2a6a2-0x2a6c0.
-   In this file: the first four of those, in address order - three MATCH and mod_init_tables is a
+   In this file: the first five of those, in address order - four MATCH and mod_init_tables is a
    one-byte near miss. NOT in this file: the 11 bytes
    0x2a2ad-0x2a2b8, an `unknown` row (REKEN's debug info has mod_reset_ouput_buffer_ at 1:0x16d93 in
    that gap and its store hits audio.c's own write index at 0x60444 - see the rrr_names.txt line
-   0x2a2ad - but the row is not `soundlib`), and the eight rows after mod_set_track_onoff.
+   0x2a2ad - but the row is not `soundlib`), and the seven rows after mod_toggle_track_onoff.
    REKEN writes every function name with a trailing `_`: Watcom register calls, arguments in EAX,
    EDX, EBX, ECX (MATCHING.md section 2), result in EAX.
    The module's globals, REKEN's names (wdbg.py globals for REKEN.EXE): _step_table 2:0x27d4c,
@@ -111,4 +111,24 @@ void mod_set_track_onoff(int nr, int on)
     if (nr < 0 || nr > 4)
         rc_error(" %s(%d) : illegal mod track nr %d (0..%d)\n", "audio.c", 120, nr, 4);
     mod_track_allowedp[nr] = on;
+}
+
+/* The same guard as mod_set_track_onoff with line 129 (0x2a300 `push 0x81`), and it returns the new
+   value: 0x2a30d `cmp dword [edx*4+0x60448],0; sete al; movzx eax,al` is the `!`, spilled to a stack
+   slot (0x2a31b `mov [esp],eax`) and reloaded for the store (0x2a320 `mov edx,[esp]`) through the EDX
+   copy of the parameter, then copied to EAX at 0x2a32a for the return (GOTCHAS "Levers": WCC does not
+   touch EAX for a void function). The `push edx` at 0x2a2e4 saves that parameter copy across the
+   rc_error call; the `sub esp,4` behind it is the temporary for the element store, not a source local:
+   holding the value in an `int on;` instead costs 4 rows (it keeps it in a register, no slot, no
+   reloads). Four spellings reach 0 rows - `arr[nr] = !arr[nr]; return arr[nr];` (kept here),
+   `return arr[nr] = !arr[nr];`, `on = !arr[nr]; return arr[nr] = on;` and
+   `arr[nr] = arr[nr] ? 0 : 1; return arr[nr];` (.work/pi/mod_toggle_track_onoff v.py/v2.py, 15
+   variants, the rest 4-14 rows): what the bytes fix is the read-modify-write of the element with a
+   re-read of it in the return; which of the four it was is SPECULATIVE. */
+int mod_toggle_track_onoff(int nr)
+{
+    if (nr < 0 || nr > 4)
+        rc_error(" %s(%d) : illegal mod track nr %d (0..%d)\n", "audio.c", 129, nr, 4);
+    mod_track_allowedp[nr] = !mod_track_allowedp[nr];
+    return mod_track_allowedp[nr];
 }
