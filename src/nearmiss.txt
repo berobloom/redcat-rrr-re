@@ -19,6 +19,31 @@
    range, EBP-relative arguments re-read per row, NOP padding) - dst = trans[dst*256 + src], skips
    0xFF, trans 0x70f90. Assembly module, not C, so not a match to chase.
 
+0 0x25a9d init_animations  MATCH 2026-11-29 (QUEUE Q7, new src/lib/rcobj.c): 192 bytes, first draft, no
+   variant. The count loop is `for (i = 0; list[i].f2 != -1 && list[i].count != -1; i++) { fuse++;
+   if (fuse > 10000) rc_error(...); }` - 0x25ac7 tests the record twice with `movsx`+`cmp -1` (+2
+   first, then +0, 0x25acf/0x25ad8) and jumps back to 0x25aaa, so the `i++` rides in the header and
+   the fuse (`short fuse`, 0x25aa4 `xor edx,edx`, 0x25aaa `inc edx` with the 16-bit `cmp dx,0x2710;
+   jle`) is the body. Then `max_anim_ptr = i;` stores BX itself (0x25ae8) and the same value goes to
+   alloc_animations in EAX (0x25ae0 `movsx eax,bx`); `if (alloc_animations(i))` is tested as AX
+   (0x25af0 `test ax,ax` - a `short` return), the failure arm returns the game's 2000 (0x25b05 `mov
+   eax,0x7d0`), and the copy loop reuses the same `i`, re-reads xvga_anims from the global before each
+   of its three stores (two words and a dword, 0x25b16/0x25b24/0x25b34) and reads the list through
+   ESI, which is set once from the parameter. `init_animation_ok = 1;` last (0x25b4c), `return 0`.
+   Renamed in the same commit: src/ calls it init_animations (was fn_25a9d, the alias line 0x25a9d);
+   rrr.h's `void *list` prototype kept, so raceanim.c's init_anims 0x15c02 still MATCHes. The module's
+   CONST is 159 B IDENTICAL at 0x53bd0 (data.baseline 9915 -> 10074): the three messages in first-use
+   order, and line numbers 56 (0x25ab2 `push 0x38`) and 65 (0x25af4 `push 0x41`) are the game's.
+0 0x25a11 ALIGN_OBJECT  MATCH 2026-11-29 (QUEUE Q7, new src/lib/rcobj.c): 140 bytes, first draft, no
+   variant. `__pascal` with one `short` parameter (`ret 4` at 0x25a9a, the param read at entry
+   [esp+4] and used as CX), the bound test `obj >= num_objects` (0x25a15 `cmp cx, word [0x600c8]; jl`
+   past the error), and the x write spelled `objects[obj].x / 4 * 4` in the else arm: C's signed
+   division is what gives 0x25a63-0x25a70 `sar edx,0x1f; shl edx,2; sbb eax,edx; sar eax,2; shl
+   eax,2`, where `& ~3` or `>> 2 << 2` would be two instructions. No pointer locals are allowed - all
+   three accesses re-derive the arrays from the globals (0x25a39 and 0x25a79 both `mov [eax or
+   edx],[0x804b8]`). The two arms share their store: 0x25a59 `mov ax,[eax+4]; jmp 0x25a73` lands on
+   `mov [ebx],ax`.
+
 0 0x263ec scan_ahead  MATCH 2026-11-29 (QUEUE Q7, new src/lib/rcimgret.c): 83 bytes, 5 rows -> 0 in two
    steps, both content. (1) the loop is `for ( ; *p >= 0; )`: the empty init and increment are what
    give the game's 0x263fa `jmp test` and its bottom `cmp dword [edx],0; jge body` (0x26434); a

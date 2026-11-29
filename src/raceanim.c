@@ -16,7 +16,7 @@
 
 int init_anims(void)
 {
-    if (fn_25a9d(anim_list))
+    if (init_animations(anim_list))
         rc_error("not enough memory for animations");
     if (fn_26782(file_path(anim_img_path, "rc.img"), 0))
         rc_error("not enough memory for animation data", anim_err);

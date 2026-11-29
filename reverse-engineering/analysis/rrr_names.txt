@@ -519,6 +519,11 @@
 0x600d4 max_mem_image_ptr  # STRONGLY SUPPORTED: as xvga_mem_images; the record count alloc_mem_images 0x2631f stores (0x26321), the loops compare their 16-bit counter against (0x26365/0x263a0) and free_mem_images 0x2637c leaves at -1 (0x263b9); alias of anim_err
 0x600d6 mem_image_usage    # STRONGLY SUPPORTED: as xvga_mem_images; nothing in these four functions reads or writes it (src/ calls it anim_bytes); alias of anim_bytes
 0x600da alloc_mem_images_ok # STRONGLY SUPPORTED: as xvga_mem_images; the word alloc_mem_images sets to 1 last (0x2636e); no src/ name for this address
+0x600c8 max_object_ptr   # STRONGLY SUPPORTED: REKEN debug info names seven globals for WINLIB rcobj.c (`_object_cycle`, `_max_object_ptr`, `_max_anim_ptr`, `_init_animation_ok`, `_alloc_object_ok`, `_xvga_objects`, `_xvga_anims`) at 2:0x6fd0/0x6fd4/0x6fd6/0x6fd8/0x6fda (dword then four words) and 2:0x274d0/0x274d4 (wdbg.py globals); RRR's rcobj.c code (0x25a11-0x25c55) uses a word at 0x600c8 as the object-slot bound (ALIGN_OBJECT 0x25a15), a word at 0x600ca as the animation count (0x25ae8) and a word at 0x600cc as its ready flag (0x25b4c) - same three, same order, same sizes; alias of num_objects
+0x600ca max_anim_ptr     # STRONGLY SUPPORTED: as max_object_ptr; init_animations 0x25a9d stores the counted length there (0x25ae8) and its copy loop compares BX against it (0x25b43); no src/ name for this address
+0x600cc init_animation_ok # STRONGLY SUPPORTED: as max_object_ptr; the word init_animations sets to 1 last (0x25b4c); no src/ name for this address
+0x804b8 xvga_objects     # STRONGLY SUPPORTED: as max_object_ptr; REKEN's two record pointers are adjacent (2:0x274d0, 2:0x274d4) and so are RRR's object-slot pointer 0x804b8 (16-byte slots, ALIGN_OBJECT 0x25a39) and the animation-record pointer 0x804bc that init_animations copies into; alias of objects
+0x804bc xvga_anims       # STRONGLY SUPPORTED: as xvga_objects; the destination of init_animations' 8-byte copy loop (0x25b16 `mov ecx,[0x804bc]`); alias of animset
 0x57b18 racer_top_speeds    # CONFIRMED (code): int[] read as [map_no] into stats[].top_speed (+0x2c,
                            #   0x6fbec BULL, 0x6fc4c MUIS) by init_objects 0x148db; nothing in
                            #   RRR.EXE writes it, so it is filled by another program or loader.

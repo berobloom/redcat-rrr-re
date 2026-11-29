@@ -19,10 +19,10 @@ Short: where the project stands, and what is next. History is in git; no diary.
 ## Next
 
 0. **2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`** (rules: MATCHING.md section 2).
-   Done so far: `src/lib/beep.c` 7 of 7, `src/lib/pal.c` 2 of 3 (`RESET_VGA_PALETTE` 0x32241 a 3-row
-   near miss), `src/lib/fileio.c` 1 of 1, `src/lib/filepath.c` 1 of 2 (`is_cdrom_drive` 0x217bf 5 rows)
-   and `src/lib/stdlib.c` 6 of 6 - all 450 of its bytes, CONST identical in place at 0x51b45;
-   `src/check.sh` 146 MATCH = baseline, 0 WRONG, DATA 9790/9790. Next: rcimgret.c, rcobj.c, rcpcx.c.
+   Done so far: `beep.c` 7 of 7, `pal.c` 2 of 3 (`RESET_VGA_PALETTE` 0x32241 a 3-row near miss),
+   `fileio.c` 1 of 1, `filepath.c` 1 of 2 (`is_cdrom_drive` 0x217bf 5 rows), `stdlib.c` 6 of 6,
+   `rcimgret.c` 4 of 4, `rcobj.c` 2 of 4 (its CONST identical in place at 0x53bd0): `src/check.sh`
+   152 MATCH = baseline, 0 WRONG, DATA 10074/10074. Next: rcobj.c 0x25b5d and 0x25bbd, then rcpcx.c.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

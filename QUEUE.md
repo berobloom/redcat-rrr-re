@@ -545,6 +545,23 @@ Rules for the agent:
   = baseline (146 -> 150), `grep -c WRONG` = 0, `DATA: 9915 of 9915` (data.baseline 9790 -> 9915).
   Not in the file, and out of scope: 0x2643f-0x2698a, the davilex-diff row (load_mem_images,
   disable_mem_images). Next in this item's order: WINLIB rcobj.c, then rcpcx.c.
+- 2026-11-29 (overnight, later): group 1 item 6, first two functions - new `src/lib/rcobj.c`:
+  ALIGN_OBJECT 0x25a11 and init_animations 0x25a9d both MATCH on the first draft with no variant (the
+  pass's 6-function cap was reached: 4 in rcimgret.c + these 2). What the bytes fixed: ALIGN_OBJECT is
+  `__pascal` with a `short` param (`ret 4`, CX) and spells its x write `objects[obj].x / 4 * 4` - the
+  game's `sar/shl/sbb/sar/shl` at 0x25a63-0x25a70 is C's signed division, not `& ~3` - and uses the
+  arrays through their globals every time (no pointer local). init_animations' count loop is
+  `for (i = 0; list[i].f2 != -1 && list[i].count != -1; i++) { fuse++; if (fuse > 10000) ...; }`, its
+  `short fuse` is `inc edx` with a `cmp dx,0x2710`, alloc_animations' result is tested as AX (a short
+  return) and the failure value is 2000 (0x25b05). Alias rule applied: src/ now calls
+  **init_animations** (was fn_25a9d; rrr.h's `void *` prototype kept so raceanim.c's init_anims
+  0x15c02 still MATCHes). Names-file aliases added for the module's globals (max_object_ptr 0x600c8 =
+  num_objects, max_anim_ptr 0x600ca, init_animation_ok 0x600cc, xvga_objects 0x804b8 = objects,
+  xvga_anims 0x804bc = animset; STRONGLY SUPPORTED, REKEN's rcobj.c global list and the adjacency of
+  its two record pointers). CONST 159 B IDENTICAL at 0x53bd0. `src/check.sh 2>&1 | grep -c ' MATCH
+  at'` = 152 = baseline (150 -> 152), `grep -c WRONG` = 0, `DATA: 10074 of 10074` (data.baseline 9915
+  -> 10074). Still open in this module: alloc_animations 0x25b5d and alloc_objects 0x25bbd (declared
+  extern in src/lib/rcobj.c for now - the call fixup already agrees by name), then rcpcx.c.
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per

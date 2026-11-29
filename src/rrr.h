@@ -339,7 +339,7 @@ extern char           muis_drive_anims[];
 extern char           rc_crash_anims[];
 extern char           bull_crash_anims[];
 extern char           muis_crash_anims[];
-short fn_25a9d(void *list);
+short init_animations(void *list);   /* 0x25a9d, WINLIB rcobj.c (src/lib/rcobj.c); was fn_25a9d */
 short fn_26782(int path, int n);
 short load_mem_images(int img, int ind, void *buf);
 void disable_mem_images(void *buf);
