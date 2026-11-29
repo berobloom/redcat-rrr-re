@@ -511,3 +511,9 @@ the round-1 reading: the five ties are the allocator's.
 0 0x2a5fb set_current_pitch  MATCH 2026-11-29 (QUEUE Q7, src/lib/audio.c): first draft.
 0 0x2a621 setup_audio  MATCH 2026-11-29 (QUEUE Q7, src/lib/audio.c): first draft; CONST 208 B identical at 0x54724 with it.
 0 0x2a6a2 close_audio  MATCH 2026-11-29 (QUEUE Q7, src/lib/audio.c): first draft.
+do_cut 0x3512b (commands.c, SOUNDLIB) - 1 row, whole function otherwise byte-identical. do_cut's symbol
+  runs to 0x35182 because set_extended's 16-entry switch table sits inside it. Code and table agree;
+  only the alignment nop before the table differs, the game 2 bytes (8b c0 = mov eax,eax, table at
+  0x35142), ours 3 bytes (8d 40 00 = lea eax,[eax+0]) so our table starts 1 byte later. Tried: switch on
+  a->fb5 >> 4, (a->fb5 >> 4) & 0xf, (unsigned), (unsigned char), and a local int for the switch value -
+  all give the 3-byte pad. Same shape in the game's other switch (set_offset 0x353e1) is not affected.
