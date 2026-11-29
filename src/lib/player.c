@@ -7,8 +7,8 @@
    NOT in this file: the 19 bytes 0x2b6a5-0x2b6b8, an `unknown` row between mod_play_once and
    mod_poll_song. In REKEN that gap holds mod_toggle_suspension_ (1:0x181a5) and mod_set_suspend_
    (1:0x181b2), 13 + 6 = 19 bytes in that order (wdbg.py globals for REKEN.EXE), so those two are
-   LIKELY what RRR has there, but the row is not `soundlib` and they are out of scope. Also not here:
-   mod_get_snd_buffer_size and mod_play_song (this pass stops at six functions).
+   LIKELY what RRR has there, but the row is not `soundlib` and they are out of scope. All eight
+   `soundlib` rows of the module are in this file, so it is complete.
    REKEN writes every function name with a trailing `_`: Watcom register calls, arguments in EAX, EDX,
    EBX, ECX (MATCHING.md section 2), result in EAX.
    The module's data globals: REKEN's names, mapped by role rather than by order - RRR's layout puts
@@ -20,10 +20,10 @@
    /0x2bcec, RRR has voices, channel, VSYNC, info at 0x84ca4/0x84ca8/0x84cac/0x84cb0. `_chan` is the
    four 0x5c-byte channels at RRR 0x84b34 (0x170 bytes = REKEN's 2:0x2bb70-0x2bbce0 gap exactly) and
    `_eval` the 16 effect-handler pointers at 0x84af4 (0x40 = REKEN's 2:0x2bb30-0x2bb70).
-   Five of the six functions here MATCH: mod_init_player, adjust_sync and mod_poll_song on the first
-   draft with no variant, init_channel and mod_play_once after one vbatch batch each
-   (.work/pi/init_channel/v.py 7 variants, .work/pi/mod_play_once/v.py 11). setup_effect is a 17-row
-   near miss. */
+   Seven of the eight functions here MATCH: mod_init_player, adjust_sync, mod_poll_song,
+   mod_get_snd_buffer_size and mod_play_song on the first draft with no variant, init_channel and
+   mod_play_once after one vbatch batch each (.work/pi/init_channel/v.py 7 variants,
+   .work/pi/mod_play_once/v.py 11). setup_effect is a 17-row near miss. */
 
 /* The three structures, sized from the displacements these functions use. WCC 10.5 -3r packs structs
    at 1 byte (probe .work/pi/probe/pack, recorded for automato.c), so the sizes below follow from the
@@ -118,6 +118,8 @@ extern void mod_reset_ouput_buffer(void);       /* 0x2a2ad, REKEN's audio.c mod_
                                        row writes 0x60444, audio.c's output-buffer index */
 extern void reset_note(channel_s *c, int volume, int pitch);   /* 0x2a5d4, audio.c */
 extern void set_current_volume(channel_s *c, int volume);      /* 0x2a609, audio.c */
+extern void init_automaton(automaton *a, char *data);          /* 0x3555d, automato.c */
+extern void debugmsg(const char *fmt, ...);                    /* 0x1f063, WINLIB rctools.c */
 
 /* CONFIRMED (2026-11-29, .work/pi/init_channel/v.py): the pitch assignment is the second statement, not
    the last - `c->ins = ins; c->pitch = ins->pitch;` and then the fifteen zero/handler stores. WCC hoists
@@ -240,4 +242,35 @@ void mod_poll_song(void)
         mod_reset_ouput_buffer();
         poller++;
     }
+}
+
+/* The `push edx`/`pop edx` at 0x2b6fa/0x2b70d is WCC's one-slot frame, not a parameter (GOTCHAS).
+   The multiply is the three-operand `imul edx, dword [VSYNC], 0x19` at 0x2b6fb and the divide the
+   signed `sar edx,0x1f` + `idiv dword [0x84d51]` at 0x2b704-0x2b707, so the result of `VSYNC * 25`
+   really is divided by the unnamed global, not shifted. */
+int mod_get_snd_buffer_size(void)
+{
+    return VSYNC * 25 / resample_divisor;
+}
+
+/* EAX = the song block, EDX = the speed (0x2b710 `mov ebx,edx`, back into EDX for adjust_sync at
+   0x2b738). What the bytes fix: info = song + 0x635 and voices = song + 0x15 come first, both from
+   `lea` on the EAX parameter (0x2b712/0x2b71e), and init_automaton then gets EAX = &a, EDX = song
+   (0x2b727/0x2b729 - the parameter is copied to EDX only after the two stores). The channel loop
+   re-reads the global counter and the global voices pointer every round (0x2b773 `imul eax,
+   [0x84ca8],0x5c`, 0x2b77a `mov edx,[0x84ca4]`), has no entry test and its test after the increment
+   (0x2b790 `cmp dword [0x84ca8],4; jl 0x2b773`), which is a `do {} while` over the global. */
+void mod_play_song(char *song, int speed)
+{
+    info = song + 0x635;
+    voices = (instrument *)(song + 0x15);
+    init_automaton(&a, song);
+    adjust_sync(frequency, speed);
+    resample_number = VSYNC / resample_divisor;
+    debugmsg("resample :%d (%d)\n", resample_number, VSYNC);
+    channel = 0;
+    do {
+        init_channel(&chan[channel], voices);
+        channel++;
+    } while (channel < 4);
 }

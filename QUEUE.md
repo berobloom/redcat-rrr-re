@@ -718,6 +718,30 @@ Rules for the agent:
   extent), well under the 6-function cap - the budget went into the 44-variant sweep on the first
   one, which is over the 2x12 cap the pass allows for a library function; recorded here rather
   than polished further.
+- 2026-11-29 (overnight, later): `src/lib/player.c` **finished** - its last two `soundlib` rows,
+  **mod_get_snd_buffer_size 0x2b6fa and mod_play_song 0x2b70f, both MATCH on the first draft with no
+  variant**. mod_get_snd_buffer_size is `return VSYNC * 25 / resample_divisor;` (the three-operand
+  `imul edx,dword [0x84cac],0x19` 0x2b6fb, `mov eax,edx; sar edx,0x1f; idiv dword [0x84d51]`
+  0x2b704-0x2b707 - signed, so the divisor global is signed or at least the source divides; the
+  `push edx`/`pop edx` 0x2b6fa/0x2b70d is WCC's one-slot frame, GOTCHAS). mod_play_song (EAX = song,
+  EDX = speed: 0x2b710 `mov ebx,edx`) is `info = song + 0x635; voices = (instrument *)(song + 0x15);
+  init_automaton(&a, song); adjust_sync(frequency, speed); resample_number = VSYNC /
+  resample_divisor; debugmsg("resample :%d (%d)\n", resample_number, VSYNC); channel = 0; do {
+  init_channel(&chan[channel], voices); channel++; } while (channel < 4);` - CONFIRMED from the
+  bytes: the two `lea`s come before the `mov edx,eax; mov eax,0x84cbc` that sets up init_automaton
+  (0x2b712-0x2b729), the debugmsg args are pushed right-to-left so the quotient is the first `%d`
+  (0x2b750 `push dword [0x84cac]` last, 0x2b757 `push 0x5482c` first) and the store to
+  resample_number (0x2b75c) sits between the last push and the call, the channel loop has **no entry
+  test** and its `cmp dword [0x84ca8],4; jl` after the increment (0x2b78a-0x2b797), so it is a `do
+  {} while` over the global counter, and both the counter and `voices` are re-read from memory every
+  round (0x2b773/0x2b77a). `resample_divisor` 0x84d51 stays a placeholder (`unnamed`, not WRONG).
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = **181** = baseline (179 -> 181), `grep -c WRONG` = 0,
+  `DATA: 10409 of 10409` (data.baseline 10390 -> 10409: the one new literal "resample :%d (%d)\n"
+  19 B IDENTICAL at 0x5482c); `progress.py`: 129 of 147 byte-identical, 16 near misses, `src/lib/`
+  52 MATCH / 6 near misses. player.c's `_TEXT` still prints DISAGREES - the 19 `unknown` bytes
+  0x2b6a5-0x2b6b8 sit between two of its functions, so its rows are not contiguous (out of scope).
+  Next in this item's order: SOUNDLIB audio.c (12 rows, 1134 B), then read.c (13, 1614), then group 3
+  (commands.c, sndbuf.c).
 
 - 2026-11-29 (overnight): group 2 item 6, first six functions in address order - new
   `src/lib/player.c`: init_channel 0x2b4bf, mod_init_player 0x2b52b, setup_effect 0x2b550, adjust_sync
