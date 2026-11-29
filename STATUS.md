@@ -19,11 +19,14 @@ Short: where the project stands, and what is next. History is in git; no diary.
 ## Next
 
 0. **2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`** (rules: MATCHING.md section 2).
-   Done: beep 7/7, pal 2/3, fileio 1/1, filepath 1/2, stdlib 6/6, rcimgret 4/4, rcobj 6/6, rcpcx
-   9/9, easy 1/1, notes 1/1, automato 4/5, support 5/5, tracker 0/2, player 7/8 (setup_effect 17
-   rows), audio 11/12 (mod_init_tables 1 byte, the `je` into the tail-merged ret) and read 12/13
-   (fill_event 9 rows, scheduler interleaving). Counts are MATCH/written - 204 = baseline, 0 WRONG,
-   DATA 10749/10749. Next: commands.c (24), sndbuf.c (12).
+   Done (MATCH/written): beep 7/7, pal 2/3, fileio 1/1, filepath 1/2, stdlib 6/6, rcimgret 4/4,
+   rcobj 6/6, rcpcx 9/9, easy 1/1, notes 1/1, automato 4/5, support 5/5, tracker 0/2 (11 and 6 rows,
+   WCC 10.6 const-folds the `short load = 1;` the game materialises twice), player 7/8 (setup_effect
+   17 rows), audio 11/12 (mod_init_tables 1 byte), read 12/13 (fill_event 9 rows), commands 23/24
+   (do_cut 1 byte: the alignment nop before set_extended's switch table) and sndbuf 7/9 written
+   (claim_snd_file 6 rows, add_sound_fx open; add_stereo_sound_fx, play_sound_fx and free_all_snds
+   still to write). Counts are MATCH/written - 234 = baseline, 0 WRONG, DATA 11221/11221. Next in
+   Q7's order: finish sndbuf.c; group 4 only once groups 1-3 are done.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

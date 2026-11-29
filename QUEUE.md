@@ -905,6 +905,24 @@ Rules for the agent:
   Mutation that fails: `c->pitch = c->pitch >= 0xd60 ? 0xd60 : c->pitch` (the same test the other way)
   is 6 rows, `c->cut = c->retrig =` 2 rows, dropping the unused second parameter 3 rows.
   Next in this item's order: sndbuf.c (12 functions, 3,055 B, 0x1e3c5-0x1efb4).
+- 2026-11-30 (overnight, later): group 3 item 2 started - new `src/lib/sndbuf.c`, nine of the twelve
+  rows written (0x1e3c5-0x1e9a8), **7 MATCH**: init_buffer_snd_system, check_snd_buff,
+  get_free_snd_buff, flush_snd_buffs, get_infreq_snd_buff, get_unclaimed_file, check_sound_fx;
+  claim_snd_file 6 rows (nearmiss line, 9 spellings) and add_sound_fx open (637 B against 619,
+  12 spellings). Content in the file's head comment: the two arrays and their records
+  (snd_buff 0x10 = start/end/snd_info index/+0x0c free-slot flag, snd_info 0x24 = name[20],
+  unsigned count +0x14, claimed +0x1c, stereo +0x20), REKEN's five globals 0x7f8b4-0x7f8c4, the
+  polarity of the slot flag (get_free_snd_buff wants it SET, check_snd_buff/flush/get_infreq want it
+  clear), busy_fx returning a short (cwde at 0x1e73a), add_fx2's unsigned char vol/stereo (the stereo
+  byte is movzx'd from the int field, 0x1e7c0), and add_sound_fx's three paths with shared tails - the
+  get_infreq path never calls get_vol_fx2/set_vol_fx2 (0x1e9a3 `jmp 0x1e911`) and only the free-slot
+  path frees the old sample (0x1e96f). Mutation that fails: declaring busy_fx `int` costs flush 1 row
+  and check_sound_fx's cwde; making snd_info's count signed costs get_infreq 1 row.
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = **234** = baseline (227 -> 234), WRONG 0,
+  `DATA: 11221 of 11221` (data.baseline 10892 -> 11221: sndbuf.c's CONST 329 B IDENTICAL at 0x51ef8).
+  Remaining in this module, in address order: add_stereo_sound_fx 0x1e9a8, play_sound_fx 0x1ec03
+  (src/main.c calls it sndbuf_play today - the alias line in rrr_names.txt says to rename it in the
+  same commit), free_all_snds 0x1ef6d.
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
