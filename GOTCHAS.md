@@ -223,6 +223,16 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   function, so a register-call that ends `xor eax,eax; ret` after a shared exit really returns 0.
   fast_snd_exit 0x20cdf MATCHes as `if (rwm_sb_init_ok) exit_snd(); return 0;`; the same body declared
   `void` costs 2 rows (probe .work/pi/fast_snd_exit/v.py, 2026-11-30, src/lib/easy.c).
+- **Two identical guard bodies merge into one:** write the same statements in two `if (...) { ...; return; }
+  guards` and WCC emits them once and jumps backwards to them - which is how a game's `jge <earlier block>`
+  inside a loop can come from source with no `goto`. set_pattern 0x354cb MATCHes (40 -> 0 rows) with
+  `if (step >= a->pattern->n) { errorvalue = -1; error = 6; return; }` and, after the body's own test,
+  the same three statements again (2026-11-30, src/lib/automato.c); every positive-test form that puts
+  the error statements once at the end keeps the body first (13-40 rows).
+- **WCC 10.5/-3r packs structs at 1 byte** (no `-Zp` needed): `{ unsigned char a[129]; long b; long c; }`
+  compiles to `mov dword [eax+0x81],1` / `[eax+0x85]` (probe .work/pi/probe/pack, 2026-11-30). So an
+  unaligned dword field in the game's bytes is real source, not a packed pragma - use the array length to
+  land the next field (automato.c's `repeat[129]` puts the next dword at 0x8d).
 - **Two calls in an if/else, not `cond ? 1 : 0`:** Watcom cross-jumps them into the game's
   `test ax,ax; je; mov eax,1; jmp; xor eax,eax` (sound_init's `/STEREO`, 13 -> 10 rows); the ternary
   gives `setne al; movzx eax,al`.

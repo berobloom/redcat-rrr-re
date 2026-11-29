@@ -830,3 +830,5 @@
 0x3bd69 check_signature      # CONFIRMED: REKEN debug info, SOUNDLIB read.c (243 bytes, same bytes as REKEN)
 0x3be5c mod_read_song        # CONFIRMED: REKEN debug info, SOUNDLIB read.c (378 bytes, same bytes as REKEN)
 0x32cce clock                # STRONGLY SUPPORTED: jmp __clock 0x3696b; beep.c's WAITMILLISEC calls clock() here
+0x84df4 errorvalue           # STRONGLY SUPPORTED: REKEN's SOUNDLIB automato.c _errorvalue (its only named global, data run 2 offset 0x2bde8); set_pattern 0x354d9 writes -1 there where REKEN's byte-identical copy writes 0x6bde8, reset to -240..0 style values elsewhere
+0x84ec8 error                # STRONGLY SUPPORTED: REKEN's SOUNDLIB tracker.c _error (data run 2 offset 0x2be04); automato.c writes 6 (0x354e3), 5 (0x355f5) and 0 (0x355c1) where REKEN's copy writes 0x6be04, and tracker.c's functions 0x3b988-0x3c000 write 0/1/2/3 and test it
