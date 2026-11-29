@@ -629,6 +629,31 @@ Rules for the agent:
   function, 17 B, `fast_snd_exit` 0x20cdf already named), then notes.c, automato.c, support.c, tracker.c,
   player.c, audio.c, read.c.
 
+- 2026-11-30 (overnight, later): group 2 items 1-3 (SOUNDLIB easy.c, notes.c, automato.c), six
+  functions - the pass's cap - five MATCH, one near miss. New `src/lib/easy.c`: **fast_snd_exit**
+  0x20cdf-0x20cf0 MATCH on the first draft, `if (rwm_sb_init_ok) exit_snd(); return 0;`; the module's
+  other function is RRR's own variant (davilex-diff 0x20b80-0x20cdf, names.txt `easy_init`) and is out
+  of scope. New `src/lib/notes.c`: **find_note** 0x35460-0x354cb MATCH, 11 -> 4 -> 0 rows in two batches
+  (.work/pi/find_note v.py/v2.py) - a descending-table binary search over `pitch_table` (0x6a4f8, 84
+  dwords 3424..28, REKEN's `_pitch_table`, new names line) with `int lo, hi, mid;` declared **and**
+  initialised lo first, and the table on the left of both tolerance tests (new GOTCHAS lever: the
+  comparison's left operand is the `cmp` destination). New `src/lib/automato.c`, four of its five
+  `soundlib` rows: **set_pattern** 0x354cb MATCH (40 -> 0 in one batch: two identical error guards
+  written twice, which WCC merges into the game's single copy at 0x354d9 - second new lever),
+  **reset_repeats** 0x3553a and **init_automaton** 0x3555d MATCH on the first draft (they fix the two
+  struct layouts and the `data + 0x635` pattern offset; WCC's 1-byte struct packing CONFIRMED by probe
+  .work/pi/probe/pack), and **clear_repeats** 0x35524 a 7-row near miss (14 B vs 22: our body is the
+  game's instruction for instruction; the rows are its `push ecx`/`mov ecx,eax`/`mov eax,edx`/
+  `lea eax,[edx+ecx]` prologue and its bottom test behind an entry jmp; 24 variants, floor 7).
+  Names-file lines added for `errorvalue` 0x84df4 (REKEN's automato.c `_errorvalue`) and `error`
+  0x84ec8 (tracker.c `_error`), both STRONGLY SUPPORTED; the automato functions have no `src/` callers,
+  so no alias rename was needed. `src/check.sh 2>&1 | grep -c ' MATCH at'` = **168** = baseline (163 ->
+  168), `grep -c WRONG` = 0, `DATA: 10111 of 10111` (no new literals); `progress.py`: 129 of 147
+  byte-identical, 16 near misses, `src/lib/` 39 MATCH / 3 near misses. Next in this item's order:
+  automato.c's last row **advance_pattern** 0x355d2-0x35614 (REKEN also has `next_tick_`, not a row in
+  RRR), then SOUNDLIB support.c (5, 465 B), tracker.c (2, 535), player.c (8, 713), audio.c (12, 1134),
+  read.c (13, 1614).
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.
