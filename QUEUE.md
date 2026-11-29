@@ -742,6 +742,41 @@ Rules for the agent:
   0x2b6a5-0x2b6b8 sit between two of its functions, so its rows are not contiguous (out of scope).
   Next in this item's order: SOUNDLIB audio.c (12 rows, 1134 B), then read.c (13, 1614), then group 3
   (commands.c, sndbuf.c).
+- 2026-11-29 (overnight, later): group 2 item 7 started - new `src/lib/audio.c`, its first four
+  `soundlib` rows in address order: **three MATCH, one one-byte near miss**.
+  **create_step_table 0x2a247** 5 -> 0 rows on one content finding and one batch of 9
+  (.work/pi/create_step_table/v.py): the divisor is `0x6d208001 / (i * 2 * freq)` - `freq * 2 * i`
+  lets WCC CSE the invariant (`lea ecx,[eax+eax]` + `mov esi,ecx`, 57 bytes) while `i * 2 * freq`,
+  `2 * i * freq`, `i * freq * 2` and `freq * (2 * i)` all give the game's two `lea r,[eax+eax]`
+  (0x2a255, 0x2a25d); a local for freq*2, `freq + freq` and a hand-written induction variable stay
+  at 5. **readjust_pitch 0x2a28c** 5 -> 0 rows, also content: `for (i = 0; i < 4; i++) c[i].step =
+  step_table[c[i].pitch];` - WCC's own strength reduction emits the game's dead `mov ebx,eax`
+  (0x2a28e) + `lea ebx,[eax+0x170]` and the bottom test, where an explicit `channel_s *end` pointer
+  keeps WCC's entry test (8 variants, 3-5 rows). **mod_set_track_onoff 0x2a2b8** MATCH on the first
+  draft. **mod_init_tables 0x2a281** is a one-byte near miss with **fndiff 0 rows**: the only
+  differing byte is the `je` displacement at +8 (the game jumps forward to readjust_pitch's `ret`
+  at 0x2a2ac, we jump back to create_step_table's `ret` at 0x2a280); the tail merge itself is
+  reproduced. 15 spellings in two batches (.work/pi/mod_init_tables v.py/v2.py) leave it untouched
+  - new nearmiss.txt line, it is a layout artifact rather than a source question (SPECULATIVE).
+  What the bytes fix (CONFIRMED): the step-table division is **unsigned** (`xor edx,edx` + `div ecx`
+  0x2a265/0x2a267), the loop writes table elements 1..3573 (REKEN's store anchor is its _step_table
+  minus 4, 0x26d54, and EBX is incremented before the store) so `step_table[0] = 0;` survives, the
+  literal 0x6d208001 is reloaded inside the loop (0x2a260), and rc_error's call passes line 120
+  (0x2a2c7 `push 0x78`) and the bound 4 (0x2a2c4). New names lines for the module's globals:
+  **step_table 0x80d10** (CONFIRMED: REKEN's copy zeroes/indexes its wdbg-named _step_table 2:0x27d4c
+  where RRR's zeroes/indexes 0x80d10; 3574 dwords from REKEN's _max_buffer_size adjacency) and
+  **mod_track_allowedp 0x60448** (STRONGLY SUPPORTED: the audio.c data run 2:0x07310-0x07318 maps to
+  0x60440-0x60448 through opened/mod_stereo and output_buffer_ptr); audio.c's fixups now read
+  `5 named targets agree` with no `unnamed` for them. audio.c's CONST 51 B ("audio.c" + the two
+  `%s(%d)` messages, first copy) is IDENTICAL at 0x54724. Two new GOTCHAS "Levers" entries (factor
+  order / CSE of a loop invariant; index loop vs end pointer).
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = **184** = baseline (181 -> 184), `grep -c WRONG` = 0,
+  `DATA: 10460 of 10460` (data.baseline 10409 -> 10460); `progress.py`: 129 of 147 byte-identical,
+  16 near misses, `src/lib/` 55 MATCH / 7 near misses. Decision for the pass rules: 6 functions this
+  pass (2 in player.c + 4 in audio.c) - the cap. Next in this item's order: audio.c's remaining
+  eight rows (mod_toggle_track_onoff 0x2a2e4, mod_resample 0x2a331 (561 B), mod_resample_silence
+  0x2a562, reset_note 0x2a5d4, set_current_pitch 0x2a5fb, set_current_volume 0x2a609, setup_audio
+  0x2a621, close_audio 0x2a6a2), then read.c (13, 1614 B), then group 3 (commands.c, sndbuf.c).
 
 - 2026-11-29 (overnight): group 2 item 6, first six functions in address order - new
   `src/lib/player.c`: init_channel 0x2b4bf, mod_init_player 0x2b52b, setup_effect 0x2b550, adjust_sync

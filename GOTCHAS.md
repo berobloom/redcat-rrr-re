@@ -219,6 +219,19 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   `note >= pitch_table[mid] - 2 && note <= pitch_table[mid] + 2` gives `cmp edi,ebx; jg` (4 rows) and
   `pitch_table[mid] - 2 > note || pitch_table[mid] + 2 < note` 11. Read the game's `cmp` to pick the
   side (2026-11-30, src/lib/notes.c).
+- **The factor order decides whether WCC computes a loop invariant once:** a strength-reduced
+  induction whose invariant factor is written first lets WCC CSE the invariant and copy it for the
+  step (`lea ecx,[eax+eax]` + `mov esi,ecx`, one byte short), while writing it last makes WCC
+  materialise it twice. create_step_table 0x2a247 MATCHes with `0x6d208001 / (i * 2 * freq)`;
+  `freq * 2 * i`, a local for `freq * 2`, `freq + freq` and a hand-written induction variable are
+  all 5 rows; `2 * i * freq`, `i * freq * 2` and `freq * (2 * i)` MATCH like `i * 2 * freq`
+  (2026-11-29, src/lib/audio.c).
+- **Write a short fixed-count walk as an index loop, not as an end pointer:** readjust_pitch
+  0x2a28c MATCHes with `for (i = 0; i < 4; i++) c[i].step = step_table[c[i].pitch];` because WCC's
+  own strength reduction emits the game's dead `mov ebx,eax` (0x2a28e) + `lea ebx,[eax+0x170]`
+  (0x2a290), the pointer walk and the bottom test; spelling the end pointer in C (`channel_s *end
+  = c + 4;` with a `while` or a `do/while`, `end = c; end += 4;`, `&c[4]`) keeps WCC's entry test
+  and costs 3-5 rows (2026-11-29, src/lib/audio.c).
 - **`xor eax,eax; ret` is a `return 0;` in an `int` function:** WCC does not zero EAX for a `void`
   function, so a register-call that ends `xor eax,eax; ret` after a shared exit really returns 0.
   fast_snd_exit 0x20cdf MATCHes as `if (rwm_sb_init_ok) exit_snd(); return 0;`; the same body declared

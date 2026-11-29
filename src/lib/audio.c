@@ -1,0 +1,114 @@
+/* audio.c - Davilex SOUNDLIB (C:\PROTMOD\SOUNDLIB\wc32\mod\audio.c): the resampler - it keeps the
+   per-channel sample step and writes samples into the output buffer for the sound card module
+   (dma6.c). rrr_libmap.tsv's `soundlib` rows for this module in RRR.EXE (all byte-equal REKEN's
+   copy, evidence reken): create_step_table 0x2a247-0x2a281, mod_init_tables 0x2a281-0x2a28c,
+   readjust_pitch 0x2a28c-0x2a2ad, mod_set_track_onoff 0x2a2b8-0x2a2e4, mod_toggle_track_onoff
+   0x2a2e4-0x2a331, mod_resample 0x2a331-0x2a562, mod_resample_silence 0x2a562-0x2a5d4, reset_note
+   0x2a5d4-0x2a5fb, set_current_pitch 0x2a5fb-0x2a609, set_current_volume 0x2a609-0x2a621,
+   setup_audio 0x2a621-0x2a6a2, close_audio 0x2a6a2-0x2a6c0.
+   In this file: the first four of those, in address order - three MATCH and mod_init_tables is a
+   one-byte near miss. NOT in this file: the 11 bytes
+   0x2a2ad-0x2a2b8, an `unknown` row (REKEN's debug info has mod_reset_ouput_buffer_ at 1:0x16d93 in
+   that gap and its store hits audio.c's own write index at 0x60444 - see the rrr_names.txt line
+   0x2a2ad - but the row is not `soundlib`), and the eight rows after mod_set_track_onoff.
+   REKEN writes every function name with a trailing `_`: Watcom register calls, arguments in EAX,
+   EDX, EBX, ECX (MATCHING.md section 2), result in EAX.
+   The module's globals, REKEN's names (wdbg.py globals for REKEN.EXE): _step_table 2:0x27d4c,
+   _max_buffer_size 2:0x2b524, _buffer 2:0x2b528, _sample_freq 2:0x2b52c, _opened 2:0x07310,
+   _mod_stereo 2:0x07312, _output_buffer_ptr 2:0x07314, _mod_track_allowedp 2:0x07318. The RRR
+   addresses come from the bytes: REKEN's copy of create_step_table (disasm.py reken 0x26d2d) zeroes
+   0x67d4c, which wdbg names _step_table, where RRR's copy (0x2a247) zeroes 0x80d10, and REKEN's
+   mod_reset_ouput_buffer_ (0x26d93) zeroes 0x47314 = _output_buffer_ptr where RRR's (0x2a2ad)
+   zeroes 0x60444 - that fixes the 2:0x07310-0x07318 run on RRR's 0x60440 (opened/mod_stereo are
+   already mapped there in src/lib/tracker.c), so _mod_track_allowedp = 0x60448 (STRONGLY
+   SUPPORTED). step_table's length 3574 is REKEN's adjacency: _step_table 2:0x27d4c and
+   _max_buffer_size 2:0x2b524 differ by exactly 0x37d8 = 3574 dwords, and create_step_table writes
+   exactly 3574 entries (0x2a274 `cmp ebx,0x37d8`). */
+
+/* The channel record, as audio.c sees it: the stride is player.c's 0x5c (0x2a299 `add eax,0x5c`,
+   0x2a276 `lea ebx,[eax+0x170]` = 4 records) and the three fields audio.c touches are 0x0c, 0x14,
+   0x1c (set_current_pitch 0x2a5fb writes 0x1c then 0x0c, set_current_volume 0x2a609 writes 0x14).
+   Field names other than those the bytes fix are ours. */
+typedef struct channel_s {
+    int pad[3];                     /* 0x00-0x08 */
+    int step;                       /* 0x0c = step_table[pitch], the sample step */
+    int pad10;                      /* 0x10 */
+    int volume;                     /* 0x14, clamped 0..0x3f by set_current_volume */
+    int pad18;                      /* 0x18 */
+    int pitch;                      /* 0x1c index into step_table */
+    int rest[15];                   /* 0x20-0x58, not touched here */
+} channel_s;                        /* 0x5c */
+
+extern unsigned long step_table[3574];  /* 0x80d10, REKEN's _step_table (see the head comment) */
+extern long mod_track_allowedp[5];      /* 0x60448, REKEN's _mod_track_allowedp */
+
+extern void rc_error(char *fmt, ...);   /* 0x1be78, WINLIB rctools.c: rc_error(fmt, file, line, ...) */
+
+/* CONFIRMED (2026-11-29): the division is unsigned (0x2a265 `xor edx,edx` + 0x2a267 `div ecx`, not
+   `sar`/`idiv`), so the parameter and the table are unsigned; the dividend is the literal
+   0x6d208001 loaded at 0x2a260 inside the loop (EAX dies in `div`). Two registers are
+   strength-reduced: ECX = i*2*freq (preheader 0x2a25d `lea ecx,[eax+eax]`, step 0x2a26c `add
+   ecx,esi` with ESI = 2*freq from 0x2a255) and EBX = 4*i (0x2a258 `mov ebx,4`, 0x2a269 `add ebx,4`
+   before the store at 0x2a26e), and the loop test is `cmp ebx,0x37d8` = 4*3574 with `jne` back to
+   0x2a260 and no entry test. REKEN's anchor for the store is its _step_table minus 4 (0x26d54 `mov
+   [ebx+0x67d48],eax`, _step_table = 0x67d4c), so with EBX already incremented the first store is
+   element 1 and the last element 3573: the leading zero store survives, and REKEN's copy zeroes
+   0x67d4c = _step_table[0] itself (0x26d31). What picks the bytes is the order of the divisor's
+   factors (2026-11-29, .work/pi/create_step_table/v.py, 5 rows -> 0): `freq * 2 * i` lets WCC
+   compute freq*2 once and copy it for the induction step (`lea ecx,[eax+eax]` + `mov esi,ecx`, one
+   byte short), while `i * 2 * freq`, `2 * i * freq`, `i * freq * 2` and `freq * (2 * i)` all make
+   WCC materialise the doubled frequency twice, the game's two `lea r,[eax+eax]` at 0x2a255 and
+   0x2a25d. A local for freq*2, `freq + freq` or a hand-written induction variable do not (5 rows). */
+void create_step_table(unsigned freq)
+{
+    int i;
+
+    step_table[0] = 0;
+    for (i = 1; i < 3574; i++)
+        step_table[i] = 0x6d208001 / (i * 2 * freq);
+}
+
+/* EAX = freq, EDX = the channel array or 0. The tail `call create_step_table` (0x2a281) then
+   `test edx,edx; je 0x2a2ac` (0x2a286) then `mov eax,edx` (0x2a28a) running straight into
+   readjust_pitch at 0x2a28c is WCC's cross-function tail merge, like support.c's floadlow
+   (GOTCHAS "Levers"): the two functions must be adjacent in the object, which address order gives. */
+/* differs: 11 bytes, same size, and fndiff shows 0 instruction rows - the one byte WCC gets wrong
+   is the `je` displacement at +8 (0x2a288 `je 0x2a2ac`): the game jumps *forward* over
+   readjust_pitch's body to its `ret`, we jump *back* to create_step_table's `ret` (the same
+   instruction sequence, so the code is right and only the displacement differs). 15 spellings
+   (.work/pi/mod_init_tables v.py/v2.py) leave the byte untouched: `if (!c) return;`, `if (c != 0)`,
+   a `readjust_pitch` prototype (K&R and full) before the definition, `int`/`long freq`, `void *c`
+   and `long c` with a cast, an explicit `return;`, an `else return;`, and `int` as the return type.
+   The fall-through tail merge itself is reproduced (the call at 0x2a281, `test edx,edx` at 0x2a286,
+   `mov eax,edx` at 0x2a28a running into 0x2a28c). */
+void mod_init_tables(unsigned freq, channel_s *c)
+{
+    create_step_table(freq);
+    if (c)
+        readjust_pitch(c);
+}
+
+/* CONFIRMED (2026-11-29, .work/pi/readjust_pitch/v.py, 5 rows -> 0): it is an index loop over the
+   four records, not a pointer walk - WCC strength-reduces `c[i]` into the game's shape itself:
+   `mov ebx,eax` (0x2a28e, dead behind the next lea) + `lea ebx,[eax+0x170]` (0x2a290, the end), then
+   body, `add eax,0x5c` (0x2a299) and the bottom test `cmp eax,ebx; jne` (0x2a2a6) with no entry
+   test. Writing it with an explicit `channel_s *end = c + 4;` and a while or a do-while keeps WCC's
+   entry test and costs 3-5 rows; `while (c != end)` is 3. */
+void readjust_pitch(channel_s *c)
+{
+    int i;
+
+    for (i = 0; i < 4; i++)
+        c[i].step = step_table[c[i].pitch];
+}
+
+/* EAX = track number, EDX = on. The guard is two tests, `test eax,eax; jl` + `cmp eax,4; jle`
+   (0x2a2bb-0x2a2c2), and rc_error gets 120 (0x2a2c7 `push 0x78`) and 4 (0x2a2c4 `push 4`) with the
+   module's own file name; the store happens either way (0x2a2db `mov [ebx*4+0x60448],edx`), so it
+   is outside the guard. */
+void mod_set_track_onoff(int nr, int on)
+{
+    if (nr < 0 || nr > 4)
+        rc_error(" %s(%d) : illegal mod track nr %d (0..%d)\n", "audio.c", 120, nr, 4);
+    mod_track_allowedp[nr] = on;
+}
