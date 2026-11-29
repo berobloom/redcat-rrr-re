@@ -6,11 +6,10 @@
    0x2a2e4-0x2a331, mod_resample 0x2a331-0x2a562, mod_resample_silence 0x2a562-0x2a5d4, reset_note
    0x2a5d4-0x2a5fb, set_current_pitch 0x2a5fb-0x2a609, set_current_volume 0x2a609-0x2a621,
    setup_audio 0x2a621-0x2a6a2, close_audio 0x2a6a2-0x2a6c0.
-   In this file: the first five of those, in address order - four MATCH and mod_init_tables is a
-   one-byte near miss. NOT in this file: the 11 bytes
+   In this file: the first eleven of those, in address order. NOT in this file: the 11 bytes
    0x2a2ad-0x2a2b8, an `unknown` row (REKEN's debug info has mod_reset_ouput_buffer_ at 1:0x16d93 in
    that gap and its store hits audio.c's own write index at 0x60444 - see the rrr_names.txt line
-   0x2a2ad - but the row is not `soundlib`), and the seven rows after mod_toggle_track_onoff.
+   0x2a2ad - but the row is not `soundlib`).
    REKEN writes every function name with a trailing `_`: Watcom register calls, arguments in EAX,
    EDX, EBX, ECX (MATCHING.md section 2), result in EAX.
    The module's globals, REKEN's names (wdbg.py globals for REKEN.EXE): _step_table 2:0x27d4c,
@@ -25,22 +24,58 @@
    _max_buffer_size 2:0x2b524 differ by exactly 0x37d8 = 3574 dwords, and create_step_table writes
    exactly 3574 entries (0x2a274 `cmp ebx,0x37d8`). */
 
+/* The instrument record, as audio.c sees it: its size 0x31 is player.c's stride (0x2b55e
+   `imul edx,edx,0x31`) and the four fields here are fixed by mod_resample's displacements:
+   0x2a37c `cmp esi,[edx+0x1d]` (the sample end, against the channel position), 0x2a435
+   `cmp esi,[edx+0x21]` (the loop length, subtracted repeatedly), 0x2a3b1 `mov edx,[edx+0x29]`
+   then `movsx edx,byte [edx+...]` (the sample data, signed bytes) and 0x2a41e
+   `cmp dword [edx+0x2d],0` (the loop flag). Field names other than those are ours. */
+typedef struct instrument {
+    unsigned char pad[0x1d];
+    unsigned f1d;                   /* 0x1d sample end, in the same 8.8 scale as channel_s.pos */
+    unsigned f21;                   /* 0x21 loop length, subtracted while pos >= it */
+    signed char *data;              /* 0x29 the sample, signed 8-bit */
+    int f2d;                        /* 0x2d nonzero = play (loop), zero = the note has finished */
+    unsigned char pad31[4];         /* 0x2d-0x30 */
+} instrument;                       /* 0x31 */
+
 /* The channel record, as audio.c sees it: the stride is player.c's 0x5c (0x2a299 `add eax,0x5c`,
-   0x2a276 `lea ebx,[eax+0x170]` = 4 records) and the three fields audio.c touches are 0x0c, 0x14,
-   0x1c (set_current_pitch 0x2a5fb writes 0x1c then 0x0c, set_current_volume 0x2a609 writes 0x14).
-   Field names other than those the bytes fix are ours. */
+   0x2a276 `lea ebx,[eax+0x170]` = 4 records). The fields are fixed by the offsets: pos 0x08 and
+   state 0x04 (mod_resample 0x2a359 `mov edx,[ebx]`, 0x2a35e `cmp edx,1`, 0x2a377 `mov esi,[ebx+8]`),
+   step 0x0c (0x2a4b6 `mov edx,[eax+0xc]; add [eax+8],edx`), volume 0x14 (0x2a3bb `imul edx,
+   [eax+0x14]`, written by set_current_volume 0x2a60f/0x2a61d), 0x18 and 0x20 (reset_note 0x2a5ee
+   `mov [eax+0x18],ebx` and 0x2a5f1 `mov [eax+0x20],ecx`), pitch 0x1c (set_current_pitch 0x2a5fb
+   `mov [eax+0x1c],edx` then `mov [eax+0xc],edx`) and 0x34 (reset_note 0x2a5e7).
+   The comparisons on 0x08 are unsigned (0x2a37f `jae`, 0x2a438 `jb`, and 0x2a39b `shr edx,8` for the
+   sample index), so pos, f1d and f21 are unsigned. player.c names some of these offsets differently
+   (its own view of the same record); field names other than the offsets are ours. */
 typedef struct channel_s {
-    int pad[3];                     /* 0x00-0x08 */
+    instrument *ins;                /* 0x00 current instrument record */
+    int state;                      /* 0x04 switch in mod_resample: 1 = playing, 2 = past the end */
+    unsigned pos;                   /* 0x08 position in the sample, 8.8 */
     int step;                       /* 0x0c = step_table[pitch], the sample step */
     int pad10;                      /* 0x10 */
     int volume;                     /* 0x14, clamped 0..0x3f by set_current_volume */
-    int pad18;                      /* 0x18 */
+    int f18;                        /* 0x18 reset_note's third parameter (also its pitch argument) */
     int pitch;                      /* 0x1c index into step_table */
-    int rest[15];                   /* 0x20-0x58, not touched here */
+    int f20;                        /* 0x20 reset_note's second parameter */
+    int pad24[4];                   /* 0x24-0x33 */
+    int f34;                        /* 0x34 zeroed by reset_note */
+    int pad38[9];                   /* 0x38-0x58, not touched here */
 } channel_s;                        /* 0x5c */
 
 extern unsigned long step_table[3574];  /* 0x80d10, REKEN's _step_table (see the head comment) */
 extern long mod_track_allowedp[5];      /* 0x60448, REKEN's _mod_track_allowedp */
+extern short mod_stereo;                /* 0x60442, REKEN's audio.c _mod_stereo (word test 0x2a385) */
+extern int output_buffer_ptr;           /* 0x60444, REKEN's _output_buffer_ptr: the write index, the
+                                           global mod_reset_ouput_buffer 0x2a2ad zeroes */
+extern int max_buffer_size;             /* 0x844e8, REKEN's _max_buffer_size: the overflow bound
+                                           (0x2a53a `cmp eax,[0x844e8]`) */
+extern unsigned char *out_buffer;       /* 0x844ec, REKEN's _buffer: the output buffer itself
+                                           (0x2a4e5 `mov edx,[0x844ec]`, indexed by the write index) */
+/* REKEN's _max_buffer_size 2:0x2b524 and _buffer 2:0x2b528 map to 0x844e8/0x844ec with exactly the
+   offset its _step_table 2:0x27d4c maps to RRR's 0x80d10 (+0x58fc4), so the three are one run and
+   their names carry over (CONFIRMED for step_table, STRONGLY SUPPORTED for the other two). */
 
 extern void rc_error(char *fmt, ...);   /* 0x1be78, WINLIB rctools.c: rc_error(fmt, file, line, ...) */
 

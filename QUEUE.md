@@ -807,6 +807,46 @@ Rules for the agent:
   store with a hoisted load. Next in this item's order: player.c's last two functions
   mod_get_snd_buffer_size 0x2b6fa-0x2b70f and mod_play_song 0x2b70f-0x2b79b, then audio.c (12, 1134 B),
   read.c (13, 1614 B), then group 3 (commands.c, sndbuf.c).
+- 2026-11-30 (overnight, later): group 2 item 7, one function - `src/lib/audio.c`
+  **mod_toggle_track_onoff 0x2a2e4-0x2a331 MATCH** (4 rows -> 0, two batches / 15 spellings,
+  .work/pi/mod_toggle_track_onoff v.py/v2.py): an `int on;` local holds the `!` in a register and loses
+  the game's frame, so the shape is a read-modify-write of the element plus a re-read of it in the
+  return; four spellings give the same 77 bytes (`arr[nr] = !arr[nr]; return arr[nr];` kept, also
+  `return arr[nr] = !arr[nr];`, `on = !arr[nr]; return arr[nr] = on;`,
+  `arr[nr] = arr[nr] ? 0 : 1; return arr[nr];`) - which of them is SPECULATIVE. CONFIRMED from the
+  data: audio.c's rc_error message exists **twice** in the game's CONST, 0x5472c (mod_set_track_onoff)
+  and 0x54757 (toggle), 43 B apart, and WCC keeps one literal per call without help, so the module's
+  CONST goes 51 -> 94 B, IDENTICAL at 0x54724. `src/check.sh 2>&1 | grep -c ' MATCH at'` = **185** =
+  baseline (184 -> 185), `grep -c WRONG` = 0, `DATA: 10503 of 10503` (data.baseline 10460 -> 10503);
+  `progress.py`: 129 of 147 byte-identical, 16 near misses, `src/lib/` 56 MATCH / 7 near misses.
+  Same pass, committed with it: audio.c's two record types and three globals are now **named** from the
+  next five rows' displacements (not written as functions yet) - `instrument` 0x31 with 0x1d sample
+  end, 0x21 loop length, 0x29 `signed char *` sample, 0x2d loop flag; `channel_s` 0x5c with ins 0x00,
+  state 0x04, pos 0x08 (unsigned: 0x2a37f `jae`, 0x2a438 `jb`, 0x2a39b `shr`), step 0x0c, volume 0x14,
+  0x18, pitch 0x1c, 0x20, 0x34; and REKEN's `_max_buffer_size` 2:0x2b524 / `_buffer` 2:0x2b528 = RRR
+  **0x844e8 / 0x844ec** (STRONGLY SUPPORTED: the same +0x58fc4 offset as its `_step_table` 2:0x27d4c ->
+  0x80d10, and both are read at 0x2a53a/0x2a4e5). check.sh unchanged by that edit.
+  Handoff for the next pass (the five rows 0x2a331-0x2a621 were read this pass, disassembly only, not
+  yet in the file): **mod_resample 0x2a331** (561 B) is `for (i = 0; i < n; i++) { left = right =
+  0x8000; for (ch = c, j = 0; j < 4; j++, ch++) switch (ch->state) { case 1: if (ch->pos <
+  ins->f1d) { ACCUM; ch->pos += ch->step; break; } ch->state = 2; ch->pos -= ins->f1d; /* fall
+  through */ case 2: if (!ins->f2d) { ch->state = 0; break; } while (ch->pos >= ins->f21) ch->pos -=
+  ins->f21; ACCUM; ch->pos += ch->step; } ... }` with ACCUM = `if (mod_stereo) { if (j == 0 || j == 3)
+  { if (mod_track_allowedp[j]) left += 2 * (ins->data[ch->pos >> 8] * ch->volume); } else { if
+  (mod_track_allowedp[j]) right += 2 * (...); } } else { if (mod_track_allowedp[j]) left += ...; }`
+  (six textual copies, merged tails at 0x2a4b4 `add edi,edx` and 0x2a4b6 `pos += step`; left in EDI,
+  right in the frame slot [esp+0x14], i at [esp+0xc], n and c pushed at 0x2a339/0x2a33a; frame
+  `sub esp,0x10`, inductions EBX = ch, EBP = j, ECX = 4j). Then `if (mod_stereo) { out[ptr++] = left
+  >> 8; out[ptr++] = right >> 8; } else out[ptr++] = left >> 8;` (shr, so left/right are unsigned; the
+  index store precedes the byte store, 0x2a4eb/0x2a4f1) and after both loops `if (ptr >
+  max_buffer_size) rc_error(" %s(%d) : output buffer overflow\n", "audio.c", 0xda)`. **
+  mod_resample_silence 0x2a562** is the same output tail with 0x80 written twice (stereo) or once,
+  line 0xf0. **reset_note 0x2a5d4** is `c->pos = 0; c->state = 1; c->f34 = 0; c->f18 = p; c->f20 = v;
+  set_current_pitch(c, p);` (EAX=c, EDX=v, EBX=p; the `push ecx` is the one-slot frame).
+  **set_current_pitch 0x2a5fb** `c->pitch = pitch; c->step = step_table[pitch];`, **set_current_volume
+  0x2a609** the clamp `if (v < 0) v = 0; else if (v >= 0x40) v = 0x3f; c->volume = v;` (three stores to
+  0x14, the game's shape). No names lines yet for 0x844e8/0x844ec/0x60444 - add them with the first
+  function that reads them, or check.sh prints `unnamed`.
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
