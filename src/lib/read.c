@@ -54,7 +54,8 @@ typedef struct song_info {
     short maxpat;             /* 0x02: start -1, raised to the largest pattern number read */
     short f4;                 /* 0x04, zeroed by new_song (0x3bce2), not read here */
     unsigned char number[128];/* 0x06: the pattern table, one byte per order position */
-    struct event *pattern;    /* 0x86: the pattern buffer, malloc(0x600 * (maxpat + 1)) */
+    struct event *pattern;    /* 0x86: the pattern buffer, malloc((maxpat * 3) << 9) = 0x600 per
+                               pattern; the reader steps it 0x100 events per pattern */
 } song_info;                  /* 0x8a; song + 0x635, REKEN's player.c _info */
 
 typedef struct song {
@@ -318,9 +319,12 @@ short check_signature(FILE *f)
    the block's start with count 0x14; every fill step is followed by `cmp dword [error],0; jne`
    (0x3bec4, 0x3bee6, 0x3bf08, 0x3bf60, 0x3bf87); the 4-byte skip at 0x3bf1f only runs for 31 voices;
    the pattern buffer is maxpat * 3 * 0x200 bytes (0x3bf2d `shl eax,2`, 0x3bf30 `sub eax,ebx`, 0x3bf32
-   `shl eax,9`) with maxpat `movsx`ed from info+2, and the pattern loop keeps its own byte offset
-   (EDI += 0x600, 0x3bf62) while EBX counts; the error path closes the file, releases the song and
-   calls rc_error with the block (0x3bfb1 `push dword [esp]`, its slot from 0x3be61 `push eax`). */
+   `shl eax,9`) with maxpat `movsx`ed from info+2; the pattern loop counts patterns in EBX and steps an
+   EVENT POINTER (0x3bf62 `add edi,0x600` = 0x100 * 6), so `info.pattern` is an `event *` and one
+   pattern is 256 events. The error path closes the file, releases the song and calls rc_error with the
+   name (0x3bfc4 `push dword [esp+0x34]`, the parameter saved at 0x3be61 `push eax`); 0x3bfce pushes the
+   block but EAX is reloaded from [esp+0x30] by the call at 0x3bfd1, so the block argument is dead code
+   in the game. */
 song *mod_read_song(char *name, short mode)
 {
     FILE *f;
