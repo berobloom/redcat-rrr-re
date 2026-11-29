@@ -872,6 +872,39 @@ Rules for the agent:
   (201 -> 204 with the module's first pass; wrong 0; `DATA: 10749 of 10749`, data.baseline 10617 ->
   10749: read.c's CONST 40 B and 223 B blocks IDENTICAL in place).
   Next in this item's order: group 3, commands.c (24 functions, 1,277 B) then sndbuf.c (12, 3,055 B).
+- 2026-11-30 (overnight): group 3 item 1 written - new `src/lib/commands.c`, all 24 `soundlib` rows
+  0x34ef3-0x353f0, **23 MATCH**; **do_cut** 0x3512b is a 1-row near miss with its nearmiss.txt line
+  (whole function and set_extended's switch table inside it are byte-identical; only the alignment nop
+  before the table differs, the game 2 bytes `8b c0` at 0x35140 with the table at 0x35142, ours 3 bytes
+  `8d 40 00`; five switch spellings - plain, masked, `(unsigned)`, `(unsigned char)`, a local for the
+  switch value - all give the 3-byte pad, .work/pi/cmd7/v.py). Content found (all in the file's head
+  comment with addresses):
+  - the SOUNDLIB effect table is **16 dwords at 0x6885c-0x6889c, stride 4**, indexed by MOD effect
+    number and filled by mod_init_effects 0x353f0 (read with the TSV row's file offset, not the LE one);
+    effects 7 and 8 point at 0x35829 and 0x3578b, which are automato.c's, not commands.c's;
+  - `fb5` (automaton+0xb5, +0x1c4265 under redcat.conf) is one packed byte: upper nibble = the
+    sub-effect for set_extended, lower nibble = the parameter; set_skip decodes both as a decimal pair
+    (0x3539e `sar edx,4; imul edx,edx,0xa`) and set_arpeggio uses both as semitone offsets;
+  - every eval-table handler has prototype (automaton *, channel *): set_speed 0x35382, set_skip 0x35396
+    and set_fastskip 0x353bd start with `mov edx,[eax+0xb5]` and no scratch `push edx`; in probes WCC
+    10.6 emits that push for a one-argument function that needs EDX as a temp and stops emitting it as
+    soon as a second register argument occupies EDX (.work/pi/probe/sp/P6.C vs P7.C's q_e), and adding
+    the unused `channel_s *c` is what makes the three compile byte-identical;
+  - notes.c's pitch_table is addressed as **(pitch_table + row * 84)[note]** - `imul eax,[edx+0x10],0x150`
+    at 0x35044 then add the note then `mov eax,[eax+0x6a4f8]`; the single-index spelling gives a scaled
+    index and costs 27 rows (vbatch `row_local_inline` MATCHes);
+  - set_extended's pitch clamps are conditional assignments, not ifs (0x351ad-0x351d7: re-read, store
+    once per test), case 9 is `c->retrig = c->cut = a->fb5 & 0xf;` (one nibble, +0x50 stored first) and
+    case 14 is `a->f8d -= ((a->fb5 & 0xf) + 1) * a->f91; a->f99 |= 0x10;`;
+  - 0x34f73 is set_vibrato, not a second set_arpeggio (its do_ half is eval entry 3's do_vibrato 0x34f3b);
+    the map row's 0x34f9e boundary cuts do_vibrato's tail (`and edx,0x1f; mov [eax+0xc],edx`) into the
+    wrong symbol, so commands.c stops at 0x353f0 and the 0x354a7-0x354cc / 0x357a7-0x358c7 rows are
+    automato.c's.
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = **227** = baseline (204 -> 227), `grep -c WRONG` = 0,
+  `DATA: 10892 of 10892` (data.baseline 10749 -> 10892); progress.py: src/lib 98 MATCH / 9 near misses.
+  Mutation that fails: `c->pitch = c->pitch >= 0xd60 ? 0xd60 : c->pitch` (the same test the other way)
+  is 6 rows, `c->cut = c->retrig =` 2 rows, dropping the unused second parameter 3 rows.
+  Next in this item's order: sndbuf.c (12 functions, 3,055 B, 0x1e3c5-0x1efb4).
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
