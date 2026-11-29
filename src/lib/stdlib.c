@@ -45,3 +45,30 @@ void __pascal RESET_ANIM_BASE(void)
         anim_base[i] = -1;
     reset_anim_base_ok = 1;
 }
+
+/* The anim struct and its frames: only what the code reads is fixed - a word at +0 that counts the
+   frames and a pointer at +4 to them (ADD_ARRAY_TO_ANIM_BASE 0x1bd82 sizes the struct at 8 bytes),
+   and each frame is 4 bytes with the RC image number as a short at +2 (0x1bd0d `mov cx,
+   [eax+ecx*4+2]`). The other two slots are named by their position only. SPECULATIVE names. */
+typedef struct { short f0; short image; } anim_frame;
+typedef struct { short nframes; short f2; anim_frame *frames; } anim;
+
+void __pascal ADD_ANIM_BASE(anim *a)
+{
+    short i;
+    unsigned short j;
+    short image;
+
+    if (!reset_anim_base_ok)
+        rc_error(" %s(%d) : anim base not properly reset.", "stdlib.c", 69);
+    for (i = 0; i < a->nframes; i++) {
+        image = a->frames[i].image;
+        for (j = 0; j < anim_base_ptr; j++)
+            if (anim_base[j] == image)
+                goto seen;
+        if (anim_base_ptr + 1 >= 10000)
+            rc_error(" %s(%d) : too many mem_images ", "stdlib.c", 81);
+        anim_base[anim_base_ptr++] = image;
+    seen:;
+    }
+}
