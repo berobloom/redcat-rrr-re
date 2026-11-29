@@ -22,8 +22,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
    Done so far: `beep.c` 7 of 7, `pal.c` 2 of 3 (`RESET_VGA_PALETTE` 0x32241 a 3-row near miss),
    `fileio.c` 1 of 1, `filepath.c` 1 of 2 (`is_cdrom_drive` 0x217bf 5 rows), `stdlib.c` 6 of 6,
    `rcimgret.c` 4 of 4, `rcobj.c` **4 of 4**, `rcpcx.c` 4 of 9 (eight new MATCHes, first/second try):
-   158 = baseline, 0 WRONG, DATA 10111/10111, PROGRESS 129 of 147, `src/lib/` 29 MATCH / 2 near misses.
-   Next in Q7: rcpcx.c 0x23544 and on, then SOUNDLIB easy.c.
+   158 = baseline, 0 WRONG, DATA 10111/10111, PROGRESS 129 of 147, `src/lib/` 29/2; next rcpcx.c 0x23544 on, then easy.c.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero
