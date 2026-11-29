@@ -207,8 +207,8 @@ void fill_event(event *ev, FILE *f)
     d = checkgetc(f);
     ev->sample = c & 0xf;
     ev->param = d;
-    ev->instrument = (a & 0x10) | (c >> 4);
     ev->period = b | ((a & 0xf) << 8);
+    ev->instrument = (c >> 4) | (a & 0x10);
     ev->note = find_note(ev->period);
     if (ev->period > 0xd60) {
 #line 182 "read.c"
@@ -225,14 +225,11 @@ void fill_event(event *ev, FILE *f)
    `add esi,ebp`, 0x3bc7b `add ebp,6`), so the events of one row are dest+6i, dest+6i+0x180, ... */
 void fill_pattern(event *dest, FILE *f)
 {
-    int row, i;
+    int row, ch;
 
-    for (i = 0; i < 0x40; ) {
-        for (row = i; row < 0x600; row += 0x180) {
-            fill_event((event *)((char *)dest + row), f);
-        }
-        i++;
-    }
+    for (row = 0; row < 64; row++)
+        for (ch = 0; ch < 4; ch++)
+            fill_event(dest + ch * 64 + row, f);
 }
 
 /* The sample data, if the sample was allocated (0x3bc90 `cmp dword [eax+0x29],0; je`). */
@@ -328,9 +325,9 @@ song *mod_read_song(char *name, short mode)
 {
     FILE *f;
     song *s;
-    instrument *v;
     int nsamp, i, j;
     int off;
+    instrument *v;
 
     error = 0;
     if (!(f = fopen(name, "rb"))) {
@@ -345,13 +342,10 @@ song *mod_read_song(char *name, short mode)
     getstring(f, s->title, 0x14);
     if (error)
         goto bad;
-    v = &s->voice[1];
-    for (i = 1; i <= nsamp; ) {
+    for (i = 1, v = &s->voice[1]; i <= nsamp; v++, i++) {
         fill_sample_info(v, f);
         if (error)
             goto bad;
-        v++;
-        i++;
     }
     fill_song_info(&s->info, f);
     if (error)
@@ -366,7 +360,7 @@ song *mod_read_song(char *name, short mode)
         fill_pattern(s->info.pattern + off, f);
         if (error)
             goto bad;
-        off += 0x600;
+        off += 0x100;
         j++;
     }
     v = &s->voice[1];
