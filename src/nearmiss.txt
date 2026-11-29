@@ -19,6 +19,9 @@
    range, EBP-relative arguments re-read per row, NOP padding) - dst = trans[dst*256 + src], skips
    0xFF, trans 0x70f90. Assembly module, not C, so not a match to chase.
 
+0 0x20cdf fast_snd_exit  MATCH 2026-11-30 (QUEUE Q7, new src/lib/easy.c): 17 bytes, first draft, no variant: `if (rwm_sb_init_ok) exit_snd(); return 0;` - the `xor eax,eax; ret` at 0x20ced is a real `return 0` (a void function would not zero EAX), the test is the module's own flag 0x5ff70 = REKEN's _rwm_sb_init_ok, and exit_snd 0x1e3aa (dma6.c, unwritten) stays extern with its call fixup agreeing by name.
+0 0x35460 find_note  MATCH 2026-11-30 (QUEUE Q7, new src/lib/notes.c): 107 bytes, 11 -> 4 -> 0 rows in two batches (.work/pi/find_note v.py/v2.py): a descending-table binary search `lo = 0; hi = 83; while (lo <= hi) { mid = (lo + hi) / 2; if (pitch_table[mid] - 2 <= note && pitch_table[mid] + 2 >= note) return mid; else { if (note < pitch_table[mid]) lo = mid + 1; else hi = mid - 1; } }` with `int lo, hi, mid;` declared AND set lo first (hi in ESI, lo in ECX), and the table on the left of both comparisons. Worse: the same test as `note >= t - 2 && note <= t + 2` 4 rows (cmp operands swap), as `t - 2 > note || t + 2 < note` with `} else return mid;` 11 (and 8 with the note on the left), `!(a && b)` 8, `for (lo = 0, hi = 83; lo <= hi; )` 24.
+
 0 0x25a9d init_animations  MATCH 2026-11-29 (QUEUE Q7, new src/lib/rcobj.c): 192 bytes, first draft, no
    variant. The count loop is `for (i = 0; list[i].f2 != -1 && list[i].count != -1; i++) { fuse++;
    if (fuse > 10000) rc_error(...); }` - 0x25ac7 tests the record twice with `movsx`+`cmp -1` (+2

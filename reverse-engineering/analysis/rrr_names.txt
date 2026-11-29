@@ -377,6 +377,7 @@
 0x60044 view_tiles_w         # STRONGLY SUPPORTED: view width in tiles, 19 (discoveries.md 'HUD and camera')
 0x60048 view_tiles_h         # STRONGLY SUPPORTED: view height in tiles, 10
 0x600d6 anim_bytes           # LIKELY: long printed as 'Drive Anims initialised ok using %ld bytes'
+0x6a4f8 pitch_table          # STRONGLY SUPPORTED: REKEN's SOUNDLIB notes.c _pitch_table (its only global, data run 2 offset 0x114a8); RRR's copy is 84 descending dwords 3424..28 at 0x6a4f8 and automato.c's halving bound hi = 83 (0x35473) is its last index
 0x6cad0 v6cad0               # SPECULATIVE: buffer passed with rcs.ind / sndrcs.ind to fn_218e4
 0x6cb60 v6cb60               # SPECULATIVE: buffer passed with rcs.img / sndrcs.img to fn_218e4
 0x6fc50 stereo               # CONFIRMED (code): has_arg("/STEREO"); picks the stereo or mono music sample

@@ -18,6 +18,10 @@ extern int rwm_sb_init_ok;   /* 0x5ff70, REKEN's _rwm_sb_init_ok */
 
 extern void exit_snd(void);  /* 0x1e3aa, SOUNDLIB dma6.c */
 
+/* CONFIRMED (probe .work/pi/probe/void + vbatch .work/pi/fast_snd_exit/v.py, 2026-11-30): the return
+   type is `int` and the `return 0;` is real source - the same body as `void fast_snd_exit(void)`
+   drops the game's `xor eax,eax` at 0x20ced (2 rows). */
+
 int fast_snd_exit(void)
 {
     if (rwm_sb_init_ok)

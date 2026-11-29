@@ -211,6 +211,18 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   stays `cmp dword [m],-1`). Mirror: a short field assigned to an `int` local gives
   `movsx e*, word [m]`, keeping the local short gives `mov r16,[m]` - one row either way (ADD_DEMI's
   `image`, ADD_ANIM_BASE's 0x1bd0d).
+- **The comparison's left operand is the `cmp` destination:** WCC compares `a op b` as
+  `cmp <a's register>, <b's register>`, so two equivalent spellings of a range test differ by the
+  operand pair plus the inverted `jcc` (2 rows each). find_note 0x35460 (107 B) MATCHes with the array
+  element on the left of both tests, `pitch_table[mid] - 2 <= note && pitch_table[mid] + 2 >= note`
+  (the game 0x35498 `cmp ebx,edi; jl` with EDI = `pitch_table[mid] - 2`, EBX = note), while
+  `note >= pitch_table[mid] - 2 && note <= pitch_table[mid] + 2` gives `cmp edi,ebx; jg` (4 rows) and
+  `pitch_table[mid] - 2 > note || pitch_table[mid] + 2 < note` 11. Read the game's `cmp` to pick the
+  side (2026-11-30, src/lib/notes.c).
+- **`xor eax,eax; ret` is a `return 0;` in an `int` function:** WCC does not zero EAX for a `void`
+  function, so a register-call that ends `xor eax,eax; ret` after a shared exit really returns 0.
+  fast_snd_exit 0x20cdf MATCHes as `if (rwm_sb_init_ok) exit_snd(); return 0;`; the same body declared
+  `void` costs 2 rows (probe .work/pi/fast_snd_exit/v.py, 2026-11-30, src/lib/easy.c).
 - **Two calls in an if/else, not `cond ? 1 : 0`:** Watcom cross-jumps them into the game's
   `test ax,ax; je; mov eax,1; jmp; xor eax,eax` (sound_init's `/STEREO`, 13 -> 10 rows); the ternary
   gives `setne al; movzx eax,al`.
