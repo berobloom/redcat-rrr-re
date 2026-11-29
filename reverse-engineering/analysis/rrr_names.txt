@@ -751,6 +751,7 @@
 0x2a247 create_step_table    # CONFIRMED: REKEN debug info, SOUNDLIB audio.c (58 bytes, same bytes as REKEN)
 0x2a281 mod_init_tables      # CONFIRMED: REKEN debug info, SOUNDLIB audio.c (11 bytes, same bytes as REKEN)
 0x2a28c readjust_pitch       # CONFIRMED: REKEN debug info, SOUNDLIB audio.c (33 bytes, same bytes as REKEN)
+0x2a2ad mod_reset_ouput_buffer # CONFIRMED: REKEN debug info names it for SOUNDLIB audio.c at 1:0x16d93 (REKEN's spelling, with the `ouput` typo); rrr_libmap's 11-byte `unknown` row 0x2a2ad-0x2a2b8 is `mov dword [0x60444],0; ret` - 0x60444 is audio.c's output-buffer write index (mod_resample_silence 0x2a584/0x2a59c). player.c's mod_poll_song calls it at 0x2b6d4/0x2b6ed where REKEN's byte-identical copy calls 0x26d93
 0x2a2b8 mod_set_track_onoff  # CONFIRMED: REKEN debug info, SOUNDLIB audio.c (44 bytes, same bytes as REKEN)
 0x2a2e4 mod_toggle_track_onoff # CONFIRMED: REKEN debug info, SOUNDLIB audio.c (77 bytes, same bytes as REKEN)
 0x2a331 mod_resample         # CONFIRMED: REKEN debug info, SOUNDLIB audio.c (561 bytes, same bytes as REKEN)
@@ -787,6 +788,7 @@
 0x32241 RESET_VGA_PALETTE    # CONFIRMED: REKEN debug info, WINLIB pal.c (59 bytes, same bytes as REKEN)
 0x3227c GET_VGA_PALETTE      # CONFIRMED: REKEN debug info, WINLIB pal.c (23 bytes, same bytes as REKEN)
 0x32293 SET_VGA_PALETTE      # CONFIRMED: REKEN debug info, WINLIB pal.c (17 bytes, same bytes as REKEN)
+0x34ef2 do_nothing               # CONFIRMED: REKEN debug info lists do_nothing_ (and set_nothing_) for SOUNDLIB commands.c at 1:0x1fb54; the byte at 0x34ef2 is one `ret` (rrr_libmap's 1-byte `unknown` row before do_slide), and it is what init_channel 0x2b520 `mov dword [eax+0x58],0x34ef2` and setup_effect 0x2b5ed store as the channel's per-tick effect handler
 0x34ef3 do_slide             # CONFIRMED: REKEN debug info, SOUNDLIB commands.c (17 bytes, same bytes as REKEN)
 0x34f04 set_upslide          # CONFIRMED: REKEN debug info, SOUNDLIB commands.c (26 bytes, same bytes as REKEN)
 0x34f1e set_downslide        # CONFIRMED: REKEN debug info, SOUNDLIB commands.c (29 bytes, same bytes as REKEN)
@@ -811,12 +813,14 @@
 0x353bd set_fastskip         # CONFIRMED: REKEN debug info, SOUNDLIB commands.c (20 bytes, same bytes as REKEN)
 0x353d1 set_offset           # CONFIRMED: REKEN debug info, SOUNDLIB commands.c (13 bytes, same bytes as REKEN)
 0x353de set_volume           # CONFIRMED: REKEN debug info, SOUNDLIB commands.c (18 bytes, same bytes as REKEN)
+0x353f0 mod_init_effects         # CONFIRMED: REKEN debug info, SOUNDLIB commands.c at 1:0x20052; the 112 `unknown` bytes 0x353f0-0x35460 write 16 dwords at their EAX argument with the set_* handler addresses (0x34fbb set_arpeggio, 0x34f1e set_downslide, ... 0x353d1 set_offset, 0x353bd set_fastskip) and mod_init_player 0x2b543 passes it `_eval` 0x84af4
 0x35460 find_note            # CONFIRMED: REKEN debug info, SOUNDLIB notes.c (107 bytes, same bytes as REKEN)
 0x354cb set_pattern          # CONFIRMED: REKEN debug info, SOUNDLIB automato.c (89 bytes, same bytes as REKEN)
 0x35524 clear_repeats        # CONFIRMED: REKEN debug info, SOUNDLIB automato.c (22 bytes, same bytes as REKEN)
 0x3553a reset_repeats        # CONFIRMED: REKEN debug info, SOUNDLIB automato.c (35 bytes, same bytes as REKEN)
 0x3555d init_automaton       # CONFIRMED: REKEN debug info, SOUNDLIB automato.c (117 bytes, same bytes as REKEN)
 0x355d2 advance_pattern      # CONFIRMED: REKEN debug info, SOUNDLIB automato.c (66 bytes, same bytes as REKEN)
+0x35614 next_tick                # CONFIRMED: REKEN debug info, SOUNDLIB automato.c at 1:0x20276, straight after advance_pattern_ (1:0x201d2 = RRR 0x355d2); rrr_libmap's 257-byte `unknown` row 0x35614-0x35775. player.c's mod_play_once calls it at 0x2b689 with its automaton in EAX, where REKEN's copy calls 0x30276
 0x3a2fa play_mod_v2          # CONFIRMED: REKEN debug info, SOUNDLIB tracker.c (268 bytes, same bytes as REKEN)
 0x3a406 play_mod             # CONFIRMED: REKEN debug info, SOUNDLIB tracker.c (267 bytes, same bytes as REKEN)
 0x3b988 checkgetc            # CONFIRMED: REKEN debug info, SOUNDLIB read.c (27 bytes, same bytes as REKEN)
@@ -839,3 +843,14 @@
 0x6045c vbuffer_allowedp     # CONFIRMED: REKEN's support.c _vbuffer_allowedp (2:0x0732c, right after _lowmemcount in both executables); setvbuffersize 0x2a7e0 tests it and the 6-byte thunk at 0x2a7d4 writes it
 0x844f4 lowmemloc            # CONFIRMED: REKEN's support.c _lowmemloc (2:0x2b530 = 0x6b530 in REKEN's code, the base realfree_ 0x2734b reads); in RRR realfree reads it as 0x844f4, and the game's LE fixup target at realalloc's store 0x2a7c1 - whose displacement is the folded -4, 0x844f0 - is 0x844f4 (objmatch's own resolution)
 0x848f4 lowmemselect         # CONFIRMED: REKEN's support.c _lowmemselect (2:0x2b930 = 0x6b930, realalloc_ 0x272a7's `add edx,0x6b930`); RRR realalloc 0x2a7a4 uses `add edx,0x848f4`, exactly 0x400 after lowmemloc in both executables, so 256 two-byte elements read through movsx (0x2a853)
+0x84af4 eval                     # CONFIRMED: REKEN's SOUNDLIB player.c `_eval` (data run 2 offset 0x2bb30; REKEN's byte-identical copy calls `[ebx*4+0x6bb30]` at 0x280f4 where RRR calls `[ebx*4+0x84af4]` at 0x2b5f4) - 16 effect-handler pointers, filled by mod_init_effects 0x353f0 and indexed by the effect byte (setup_effect 0x2b5f4)
+0x84b34 chan                     # CONFIRMED: REKEN's player.c `_chan` (2:0x2bb70; REKEN's copy `mov edi,0x6bb70` 0x28124 = RRR `mov edi,0x84b34` 0x2b624) - the four 0x5c-byte channels: 0x2bb70-0x2bbce0 is 0x170 = 4*0x5c in REKEN and RRR's array runs to 0x84ca4, where its next player.c dword sits
+0x84ca4 voices                   # CONFIRMED: REKEN's player.c `_voices` (2:0x2bcec) - mod_play_song 0x2b721 stores `song + 0x15` here where REKEN's copy stores the same value to 0x6bcec (0x28221), and setup_effect indexes it with a 0x31-byte stride (0x2b55e) as the instrument table
+0x84ca8 channel                  # CONFIRMED: REKEN's player.c `_channel` (2:0x2bce0) - mod_play_song uses it as the 0..3 init loop counter over chan (`mov dword [0x84ca8],0` 0x2b766, `imul eax,[0x84ca8],0x5c` 0x2b773, `cmp dword [0x84ca8],4` 0x2b790) where REKEN's copy uses 0x6bce0
+0x84cac VSYNC                    # CONFIRMED: REKEN's player.c `_VSYNC` (2:0x2bce4) - adjust_sync 0x2b60c stores `freq*125/speed` there (REKEN 0x2810c -> 0x6bce4) and mod_get_snd_buffer_size 0x2b6fb multiplies it by 25 (REKEN 0x281fb)
+0x84cb0 info                     # CONFIRMED: REKEN's player.c `_info` (2:0x2bce8) - mod_play_song 0x2b718 stores `song + 0x635` there (REKEN 0x28218 -> 0x6bce8), the same 0x635 automato.c's init_automaton uses for a->pattern
+0x84cb4 frequency                # CONFIRMED: REKEN's player.c `_frequency` (2:0x2bcf0) - mod_init_player 0x2b538 stores its parameter (REKEN 0x28038 -> 0x6bcf0); adjust_sync reads it at 0x2b733 and tracker.c passes the output rate halved (0x3a45d)
+0x84cb8 resample_number          # CONFIRMED: REKEN's player.c `_resample_number` (2:0x2bcf4) - mod_play_song 0x2b75c stores `_VSYNC / <0x84d51>` (REKEN 0x2825c -> 0x6bcf4); mod_play_once passes it to mod_resample (0x2b693) and mod_poll_song to mod_resample_silence (0x2b6c4)
+0x84cbc a                        # CONFIRMED: REKEN's player.c `_a` (2:0x2bcf8) - the automaton object: mod_play_song 0x2b729 passes its address to init_automaton (REKEN 0x28229 -> 0x6bcf8) and mod_poll_song 0x2b6dd to mod_play_once; its fields match src/lib/automato.c's struct
+0x60460 poller                   # CONFIRMED: REKEN's player.c `_poller` (2:0x07330) - mod_poll_song 0x2b6f2 `inc dword [0x60460]` after the play loop, REKEN 0x281f2 `inc [0x47330]`; the pair with mod_suspended 0x60464 is adjacent in both executables
+0x60464 mod_suspended            # CONFIRMED: REKEN's player.c `_mod_suspended` (2:0x07334) - mod_poll_song 0x2b6b9 `cmp dword [0x60464],0` picks the silence arm (REKEN 0x281b9 reads 0x47334); REKEN's player.c also has mod_toggle_suspension_/mod_set_suspend_ exactly where RRR's 19 `unknown` bytes 0x2b6a5-0x2b6b8 sit

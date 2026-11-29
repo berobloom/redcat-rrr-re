@@ -719,6 +719,36 @@ Rules for the agent:
   one, which is over the 2x12 cap the pass allows for a library function; recorded here rather
   than polished further.
 
+- 2026-11-29 (overnight): group 2 item 6, first six functions in address order - new
+  `src/lib/player.c`: init_channel 0x2b4bf, mod_init_player 0x2b52b, setup_effect 0x2b550, adjust_sync
+  0x2b5ff, mod_play_once 0x2b613, mod_poll_song 0x2b6b8 (the pass's 6-function cap). **Five MATCH, one
+  near miss**: mod_init_player, adjust_sync and mod_poll_song on the first draft with no variant,
+  init_channel 4 -> 0 rows in one batch of 7 (.work/pi/init_channel/v.py - the pitch assignment is the
+  *second* statement, WCC hoists its load and sinks its store) and mod_play_once 10 -> 0 in one batch of
+  11 (.work/pi/mod_play_once/v.py - the second loop tests `!a->f8d`, so the setup_effect arm is the
+  fall-through and the handler arm the jump target). setup_effect 0x2b550 is a 17-row near miss, 191
+  bytes vs the game's 175, after two batches / 20 spellings (.work/pi/setup_effect v.py/v2.py):
+  `int nr = n->instrument;` with three `voices[nr]` reads and `(pitch_table + c->pitch * 84)[v]` took
+  30 -> 17; what is left is a spilled `int v = n->f3;` where the game keeps it in EAX, plus the EBP save
+  that goes with it (its src/nearmiss.txt line).
+  The module's eleven globals are now names-file entries, mapped **by role** through REKEN's
+  byte-identical copy (method, and the fact that RRR's run order differs from REKEN's by one slot, in
+  research/discoveries.md): eval 0x84af4, chan 0x84b34, voices 0x84ca4, channel 0x84ca8, VSYNC 0x84cac,
+  info 0x84cb0, frequency 0x84cb4, resample_number 0x84cb8, a 0x84cbc, poller 0x60460, mod_suspended
+  0x60464. The `idiv` divisor 0x84d51 stays unnamed - REKEN has no name for its 0x6bd8d either
+  (SPECULATIVE). Four more names lines for functions rrr_libmap calls `unknown` but REKEN names:
+  mod_reset_ouput_buffer 0x2a2ad, do_nothing 0x34ef2, mod_init_effects 0x353f0, next_tick 0x35614 - their
+  call fixups now agree by name instead of printing `unnamed`. No alias rename was needed in src/ (no
+  `fn_2b...` placeholder is called there). Not in the file: the 19 `unknown` bytes 0x2b6a5-0x2b6b8
+  (REKEN's mod_toggle_suspension_ + mod_set_suspend_, 13 + 6 in that gap, STRONGLY SUPPORTED) and this
+  module's last two rows. `src/check.sh 2>&1 | grep -c ' MATCH at'` = **179** = baseline (174 -> 179),
+  `grep -c WRONG` = 0, `DATA: 10390 of 10390` (these six add no literals); `progress.py`: 129 of 147
+  byte-identical, 16 near misses, `src/lib/` 50 MATCH / 6 near misses. Two new GOTCHAS "Levers"
+  entries: the `push reg`/`pop reg` one-slot frame (do not read it as an unused parameter) and the sunk
+  store with a hoisted load. Next in this item's order: player.c's last two functions
+  mod_get_snd_buffer_size 0x2b6fa-0x2b70f and mod_play_song 0x2b70f-0x2b79b, then audio.c (12, 1134 B),
+  read.c (13, 1614 B), then group 3 (commands.c, sndbuf.c).
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.

@@ -258,6 +258,19 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   compiles to `mov dword [eax+0x81],1` / `[eax+0x85]` (probe .work/pi/probe/pack, 2026-11-30). So an
   unaligned dword field in the game's bytes is real source, not a packed pragma - use the array length to
   land the next field (automato.c's `repeat[129]` puts the next dword at 0x8d).
+- **A one-slot frame is `push reg` / `pop reg`, not `sub esp,4`.** A function with no frame pointer
+  that needs one 4-byte slot opens with `push <reg>` and closes with `pop <reg>`, and that register is
+  then free as scratch. Do not read such a push as an unused parameter: player.c's mod_poll_song
+  0x2b6b8, mod_get_snd_buffer_size 0x2b6fa and mod_init_player 0x2b52b all start with `push edx`/`push
+  ebx,push edx` and never use the incoming EDX. `void f10(void) { int i; for (i = 0; i < 25; i++) g();
+  }` compiles to `push edx ... pop edx` (probe .work/pi/scratch/T.C, 2026-11-29); with the loop counter
+  in EDX, the push *is* its slot.
+- **A store can be sunk and its load hoisted across a straight run of stores.** init_channel 0x2b4bf
+  MATCHes (4 -> 0 rows) with the pitch assignment as the *second* statement, `c->ins = ins; c->pitch =
+  ins->pitch;`, and then the fifteen zero/handler stores: WCC emits the `movsx edx,word [edx+0x27]` at
+  +2 (EDX is the parameter register and dies there) and the `mov [eax+0x10],edx` at the very end
+  (0x2b527). Keeping the value in a local instead - `short` or `int` - puts the load first and costs
+  7-39 rows, so instruction order there is not source order (2026-11-29, src/lib/player.c).
 - **Two calls in an if/else, not `cond ? 1 : 0`:** Watcom cross-jumps them into the game's
   `test ax,ax; je; mov eax,1; jmp; xor eax,eax` (sound_init's `/STEREO`, 13 -> 10 rows); the ternary
   gives `setne al; movzx eax,al`.

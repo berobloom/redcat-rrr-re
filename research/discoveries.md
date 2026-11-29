@@ -1981,3 +1981,24 @@ All 32-bit programs are Watcom C, LE format, bound to DOS/4GW. Details in
   0x2a7d4-0x2a7da is `mov [0x6045c],eax; ret` (6 bytes) where REKEN lists allow_vbuffer_ 1:0x172d7
   (6 bytes, between realalloc_ and setvbuffersize_). Sizes, order and neighbours all agree; the bytes
   are not compared by src/check.sh because rrr_names.txt has no entry for those two ranges.
+- CONFIRMED (2026-11-29): the way to name a Davilex library module's data globals when RRR's and
+  REKEN's layouts differ - map them by role. REKEN.EXE holds the same functions byte for byte apart
+  from the data base (`.work/le/reken.json`: REKEN's object 2 starts at 0x40000, RRR's at 0x50000; the
+  code object starts at 0x10000 in both), so `disasm.py reken <0x10000 + the debug-info offset>` shows
+  which REKEN data address each instruction touches, and `wdbg.py .work/iso/REKEN.EXE globals` names
+  that address. player.c 0x2b4bf-0x2b79b was done this way: REKEN's `_eval` 2:0x2bb30 = RRR 0x84af4,
+  `_chan` 2:0x2bb70 = 0x84b34, `_voices` 2:0x2bcec = 0x84ca4, `_channel` 2:0x2bce0 = 0x84ca8,
+  `_VSYNC` 2:0x2bce4 = 0x84cac, `_info` 2:0x2bce8 = 0x84cb0, `_frequency` 2:0x2bcf0 = 0x84cb4,
+  `_resample_number` 2:0x2bcf4 = 0x84cb8, `_a` 2:0x2bcf8 = 0x84cbc, `_poller` 2:0x07330 = 0x60460,
+  `_mod_suspended` 2:0x07334 = 0x60464. The `idiv` divisor at 0x84d51 (REKEN 0x6bd8d, unaligned) has no
+  name in REKEN's debug info either, so it stays a placeholder.
+- CONFIRMED (2026-11-29): WCC's order of one module's globals is not stable between two builds of the
+  same source. REKEN's player.c run is _channel, _VSYNC, _info, _voices at 2:0x2bce0/0x2bce4/0x2bce8/
+  0x2bcec; RRR's is _voices, _channel, _VSYNC, _info at 0x84ca4/0x84ca8/0x84cac/0x84cb0 - the same two
+  anchors in front (the 0x40-byte `_eval` and the 0x170-byte `_chan` array end exactly at 0x84ca4). So
+  REKEN's adjacency order is evidence for *which* global a role belongs to, never for a RRR address.
+- STRONGLY SUPPORTED (2026-11-29): the 19-byte `unknown` row 0x2b6a5-0x2b6b8, inside the player.c
+  range, is REKEN's mod_toggle_suspension_ + mod_set_suspend_: REKEN lists them at 1:0x181a5 and
+  1:0x181b2 (13 and 6 bytes, in that order), between mod_play_once_ (1:0x18113) and mod_poll_song_
+  (1:0x181b8) - the same gap RRR has between its 0x2b6a5 and 0x2b6b8 rows, and the same 13 + 6 = 19
+  bytes. They are out of `src/lib/player.c` (the row is not `soundlib`), like the support.c thunks.
