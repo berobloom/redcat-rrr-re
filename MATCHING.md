@@ -77,6 +77,17 @@ game's own C. vbatch.py, psweep.py, inplace.py, splitprobe.py and mkscratch.sh f
 - REKEN's debug-info function names keep WCC's decoration: a lower-case `name_` is written in C as
   `name` (WCC adds the trailing `_` for a register call) and an upper-case `NAME` as `NAME` - keep the
   C name undecorated or `objmatch.py` reports FOUND instead of MATCH (fileio.c 0x231bf);
+- CONFIRMED 2026-11-29 (probe .work/pi/probe/order/Q.C, and file_path 0x218e4 MATCHes on it): a
+  **register call's argument registers are EAX, EDX, EBX, ECX** (1st..4th) and the 5th is pushed -
+  WCC sets them up in reverse (ECX, EBX, EDX, EAX). So `_splitpath(path, drive, dir, fname, ext)`
+  takes dir in EBX and fname in ECX; the reverse reading is wrong. Two more from the same probe and
+  from filepath.c: WCC lays the first declared local at the **highest** stack address (DOS
+  `_MAX_DRIVE/_MAX_DIR/_MAX_FNAME/_MAX_EXT` = 3/130/9/5 in that order reproduce filepath.c's frame
+  0x9c and its leas exactly), and an index written `(unsigned char)(c + 1)` gives
+  `inc al; movzx eax,al` where `c + 1` alone folds the +1 into the displacement (is_cdrom_drive
+  0x217bf, 17 -> 11 rows); putting a value copy in a `#pragma aux` body string, e.g.
+  `"int 0x2f" "mov eax, ebx" value [eax]`, is what makes WCC materialise the result instead of
+  testing the value register (11 -> 5 rows).
 - `inp`/`outp` are the conio intrinsics (`sub eax,eax; in al,dx`), `& ~2` gives the byte `and al,0xfd`;
 - LIKELY (one case so far, CALCNOTEFREQ): a short parameter the game loads with `movsx` into a 32-bit
   register is an `int` copy of it (`int note = nt;`), and the copies' declaration order picks their
