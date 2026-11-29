@@ -680,6 +680,44 @@ Rules for the agent:
   support.c's CONST 56 B identical in place at 0x547f4); `progress.py`: 129 of 147 byte-identical, 16
   near misses, `src/lib/` 45 MATCH / 3 near misses. Next in this item's order: SOUNDLIB tracker.c
   (2 functions, 535 B), then player.c (8, 713), audio.c (12, 1134), read.c (13, 1614).
+- 2026-11-29 (overnight, later): group 2 item 5 started - new `src/lib/tracker.c`, both `soundlib`
+  rows of SOUNDLIB tracker.c, **both written, both near misses** (play_mod_v2 0x3a2fa-0x3a406 11
+  rows, play_mod 0x3a406-0x3a511 6 rows; same size as the game's 268/267 B). REKEN's `end_all_` and
+  `stop_mod_` have no `soundlib` row in RRR.EXE (rrr_libmap gives 0x3a2ab-0x3a2f5 and
+  0x3a511-0x3a56d to unknown/clib/startup), so this module is complete at two functions.
+  What the bytes fix (CONFIRMED): the body is `if (!rwm_sb_init_ok) return 0; song =
+  mod_read_song(name, load); if (!song) return 1000; debug_printf("mod player init start");
+  opened = 1;` then the mono/stereo arms - the rate getter's value is **halved for mod_init_player
+  in both arms but passed raw to the STEREO message** (0x3a488 `call mod_init_player`, 0x3a499
+  `call fn_1d2a0; push eax`) - then `mod_play_song(song, speed)` with a local holding 50, `size =
+  mod_get_snd_buffer_size(); buf = fn_2a23b(); if (mod_stereo) size *= 2; debug_printf(...);
+  register_mod(buf, size, 64, mod_stereo); mod_poll_song(1); return 0;`, and in play_mod_v2 only
+  `size += extra;` between the message and register_mod. `int extra`, not short (0x3a2fd
+  `mov ebx,edx` with no movsx): that change alone took play_mod_v2 15 -> 11 rows. Register
+  conventions/probes: with plain prototypes WCC keeps EBX **and ECX** live across an extern
+  register call but moves values out of EDX, `#pragma aux f modify exact [eax]` is what lets EDX
+  survive one, and a varargs call already leaves EDX alone (.work/pi/probe/ecx/Q4.C..Q7.C) - so
+  fn_2a23b (audio.c's buffer getter, reads 0x844ec) carries that pragma in the file. 44 variants
+  on play_mod_v2 (v.py..v5.py, all listed in its differs note) and none of the six orders of the
+  locals, aux clobber sets or type changes moves either function below those numbers; the rows
+  are the game's homes (EBX = the parameter copy, ECX = 50, EDX = the size) versus ours (EBX = 50
+  and the size, ECX = the parameter) plus its `mov edx,1` + `movsx edx,dx` pair for the short 1 -
+  the same wall as RESET_VGA_PALETTE's 3 rows. play_mod got no variants of its own (budget).
+  CONST 223 B IDENTICAL at 0x54f0c: the two frequency messages are separate copies per function
+  (0x54f23/0x54f47 and 0x54fa0/0x54fc4, byte-identical text) while the other three are shared,
+  and our build reproduces that without help. song 0x6c374 / opened 0x6c378 (tracker.c's own
+  adjacent dwords, REKEN 2:0x12b04/0x12b08) and mod_stereo 0x60442 (audio.c, REKEN 2:0x7312, run
+  mapped through audio.c's _opened 2:0x7310 -> 0x60440) are externed under REKEN's names with no
+  names-file lines yet (STRONGLY SUPPORTED; check.sh shows no `unnamed`, no WRONG).
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = **174** = baseline (unchanged, no function reached
+  MATCH), `grep -c WRONG` = 0, `DATA: 10390 of 10390` (data.baseline 10167 -> 10390: tracker.c's
+  CONST); `progress.py`: 129 of 147 byte-identical, 16 near misses, `src/lib/` 45 MATCH / 5 near
+  misses. Next in this item's order: tracker.c is done (both rows written), so SOUNDLIB player.c
+  (8 functions, 713 B), then audio.c (12, 1134), read.c (13, 1614), then group 3.
+  Decision recorded for the pass rules: 2 functions this pass (the module's whole `soundlib`
+  extent), well under the 6-function cap - the budget went into the 44-variant sweep on the first
+  one, which is over the 2x12 cap the pass allows for a library function; recorded here rather
+  than polished further.
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per

@@ -223,6 +223,15 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   function, so a register-call that ends `xor eax,eax; ret` after a shared exit really returns 0.
   fast_snd_exit 0x20cdf MATCHes as `if (rwm_sb_init_ok) exit_snd(); return 0;`; the same body declared
   `void` costs 2 rows (probe .work/pi/fast_snd_exit/v.py, 2026-11-30, src/lib/easy.c).
+- **A Davilex accessor's parameter really is `int`, not the `short` its body tests:** WCC copies a
+  register-call parameter it must keep across calls into a callee-saved register raw (`mov ebx,edx`,
+  no `movsx`), which fixes the C type. play_mod_v2 0x3a2fa 15 -> 11 rows from `int extra` alone;
+  declaring it `short` adds a movsx and an extra home (src/lib/tracker.c, 2026-11-29). Probes for the
+  clobber sets behind such calls: with plain prototypes under `-3r` WCC keeps EBX **and ECX** live
+  across an extern register call but moves values out of EDX; `#pragma aux f modify exact [eax]` is
+  what lets EDX survive one; a varargs call (debug_printf) already leaves EDX alone
+  (.work/pi/probe/ecx/Q4.C..Q7.C).
+
 - **Two identical guard bodies merge into one:** write the same statements in two `if (...) { ...; return; }
   guards` and WCC emits them once and jumps backwards to them - which is how a game's `jge <earlier block>`
   inside a loop can come from source with no `goto`. set_pattern 0x354cb MATCHes (40 -> 0 rows) with
