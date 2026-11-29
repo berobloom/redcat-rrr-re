@@ -19,6 +19,37 @@
    range, EBP-relative arguments re-read per row, NOP padding) - dst = trans[dst*256 + src], skips
    0xFF, trans 0x70f90. Assembly module, not C, so not a match to chase.
 
+0 0x263ec scan_ahead  MATCH 2026-11-29 (QUEUE Q7, new src/lib/rcimgret.c): 83 bytes, 5 rows -> 0 in two
+   steps, both content. (1) the loop is `for ( ; *p >= 0; )`: the empty init and increment are what
+   give the game's 0x263fa `jmp test` and its bottom `cmp dword [edx],0; jge body` (0x26434); a
+   `while` keeps the test inline at the top and costs 3 rows (the same rotation that moved
+   ADD_ARRAY_TO_ANIM_BASE, GOTCHAS "Loop shape"; `do/while` with a guard is worse, 11 rows). (2) the
+   return value goes through a local: `r = i - 1; return r;` gives the game's 0x26439 `lea
+   eax,[ebx-1]`, where `return i - 1`, `return --i`, `i--; return i;`, `i -= 1`, `i = i - 1` and
+   `-1 + i` all give `mov eax,ebx; dec eax` (24 variants, .work/pi/scan_ahead/v.py, v2.py; the local
+   holder is what decides lea vs mov/dec). The body was right first time: the count global is re-read
+   inside the loop (0x263fc `movsx eax, word [0x600d4]`), the consecutiveness test is `if (prev ==
+   *p - 1 || prev == -255) {...} else break;` (0x2641f `mov eax,[edx]; dec eax; cmp ecx,eax; je`, then
+   `cmp ecx,0xffffff01`), and rc_error's three int arguments go on as *p, count, i, which disagrees
+   with the message's own wording but is the game's order (0x26407-0x26409).
+0 0x263d1 mc_compare  MATCH 2026-11-29 (QUEUE Q7, new src/lib/rcimgret.c): 27 bytes, first draft, no
+   variant: `if (*a < *b) return -1; else if (*a > *b) return 1; return 0;` with the parameters in
+   EAX/EDX (0x263d2 `mov ebx,[eax]`, 0x263d4 `cmp ebx,[edx]`, one push of EBX, three epilogues).
+   Nothing in RRR.EXE calls it (rel32 `call` scan of the code object), so the parameter types are
+   ours - only the dword signed compare and the -1/1/0 results are fixed by the bytes.
+0 0x2637c free_mem_images  MATCH 2026-11-29 (QUEUE Q7, new src/lib/rcimgret.c): 85 bytes, first draft,
+   no variant: `for (i = 0; i < max_mem_image_ptr; i++) if (xvga_mem_images[i].img) free(...);
+   if (xvga_mem_images) free(xvga_mem_images); max_mem_image_ptr = -1; xvga_mem_images = 0;` with a
+   `short i` (0x263a0 `cmp dx, word [0x600d4]`, 0x26382 `movsx eax,dx`) and the count left at -1
+   (0x263b9 `mov word [0x600d4],0xffff`). Not called anywhere in RRR.EXE.
+0 0x2631f alloc_mem_images  MATCH 2026-11-29 (QUEUE Q7, new src/lib/rcimgret.c): 93 bytes, first draft,
+   no variant: the count param (EAX, `short`) is stored in the global before `malloc(count * 12)` runs
+   and the zeroing loop reads it back from there (0x26321 then 0x26365 `cmp ax, word [0x600d4]`), the
+   malloc result is stored before it is tested (0x26330 `mov [0x600d0],eax; test eax,eax`), the failed
+   arm falls through the error call into the loop entry, and the flag store is last (0x2636e). Its
+   CONST is the module's: 125 B IDENTICAL at 0x541e0 (data.baseline 9790 -> 9915) - the OOM message
+   ends in `\n` (0x54222), which the first draft had dropped (68 of 124 bytes agreed).
+
 0 0x1be17 DO_USER_EXIT  MATCH 2026-11-29 (later, QUEUE Q7, src/lib/stdlib.c): first try, no variant: `fast_snd_exit(); UNINSTALLINT9(); disable_vb(); fn_28a88(); fn_28ac1(3); exit(code);` with `__pascal` on the definition (`ret 4`, the param read at entry [esp+4] by 0x1be35's `mov eax,[esp+4]`) and `__cdecl` on the two Fastgraph calls (0x1be2b `push 3` + `add esp,4`). CONFIRMED: RRR links the **register-convention** clib, so `exit` 0x20cf1 is a register call here - the game passes the code in EAX, and a plain `extern void exit(int)` under -3r gives exactly that (an `#include <stdlib.h>` is not needed and would say cdecl). The two Fastgraph calls keep their fn_ placeholders (rrr_libmap.tsv: 0x28a88-0x28ac1 Fastgraph MOUSEFIN.ASM, 0x28ac1-0x2935f SETMODE.ASM, both libmatch; MOUSEFIN.ASM's only code public in FG32.LIB is `_fg_mousefin`, SPECULATIVE as the identity of 0x28a88, so no names-file line). With this the module is complete: all 450 bytes of its six `winlib` rows are real C, and its CONST (80 B) is identical in place at 0x51b45.
 0 0x1bda1 ADD_DEMI_ARRAY_TO_ANIM_BASE  MATCH 2026-11-29 (later, QUEUE Q7, src/lib/stdlib.c): 118 bytes, 1 row after the first draft: the frame-image holder is `int image` (0x1bdca `movsx edi, word [eax+ecx*4+2]`), not `short image` (`mov di, word ...`, 1 row); the store back is the same slot's DI. Everything else the first draft had: `for (i = 0; set[i] != -1; )` with the `i++` inside the call argument, `short n = set[i]` hoisted before the frame loop (BX: the game reads the element as a 16-bit load `mov bx,[ebx]` at 0x1bdb8 although the terminator test is a dword compare - CONFIRMED here: WCC narrows the load of an int element to `mov r16,[m]` when only the low half is used, so a `short` local is real source), `for (j = 0; j < list[n].nframes; j++) { if (!(j & 1)) image = ...; ...image; }` with image outside the loop (it is never re-initialised per set entry), and the shared epilogue: the game's 0x1be15 `jmp 0x1bd9b` lands in ADD_ARRAY_TO_ANIM_BASE's pops, which appears once both are in one object.
 0 0x1bd71 ADD_ARRAY_TO_ANIM_BASE  MATCH 2026-11-29 (later, QUEUE Q7, src/lib/stdlib.c): 48 bytes, 13 rows -> 0 with the loop rotation alone: `for (i = 0; set[i] != -1; ) ADD_ANIM_BASE(&list[set[i++]]);` (the game's `jmp test` at 0x1bd7e + bottom `cmp dword [eax],-1; jne`, GOTCHAS "Loop shape"); `while (set[i] != -1) ...` and `while { ...; i++; }` keep a top test and 13 rows, and the rotation also fixes the two parameter registers (the game: EDI = the set at entry [esp+4], EBP = the anim list; the 13-row form had them the other way round). `for (i = 0; set[i] != -1; i++) ADD_ANIM_BASE(&list[set[i]]);` scores the same 0 rows - the post-increment before the call is the spelling of the game's 0x1bd88 `inc esi`. CONFIRMED the pascal parameter order: 0x15ca2 `push anim_list; push object_anims` into the slots the game reads as [esp+0x14]/[esp+0x10], so the list comes first and the -1-terminated set last.

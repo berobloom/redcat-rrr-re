@@ -530,6 +530,21 @@ Rules for the agent:
   GOTCHAS: the loop rotation deciding parameter registers, and WCC narrowing an int element's load
   to `mov r16,[m]` for a `short` local. Next in this item's order: WINLIB rcimgret.c (4 functions,
   288 B), then rcobj.c, rcpcx.c.
+- 2026-11-29 (overnight, later): group 1 item 5 done - new `src/lib/rcimgret.c`, all four `winlib`
+  functions MATCH: alloc_mem_images 0x2631f, free_mem_images 0x2637c and mc_compare 0x263d1 matched on
+  the first draft with no variant, scan_ahead 0x263ec took 24 spellings in two batches
+  (.work/pi/scan_ahead/v.py, v2.py) and two content findings: the loop is `for ( ; *p >= 0; )` (the
+  empty init/increment give the game's entry jmp + bottom test, GOTCHAS "Loop shape"; a `while` costs
+  3 rows) and its return value is held in a local (`r = i - 1; return r;` -> the game's `lea
+  eax,[ebx-1]`; every direct `return i - 1` form gives `mov eax,ebx; dec eax`) - new lever in GOTCHAS.
+  The module's four globals are now names-file aliases (xvga_mem_images 0x600d0,
+  max_mem_image_ptr 0x600d4, mem_image_usage 0x600d6, alloc_mem_images_ok 0x600da; REKEN's data run
+  2:0x6fdc +0xc with the same dword/word/dword/word sizes and order, STRONGLY SUPPORTED). Its CONST
+  125 B is IDENTICAL at 0x541e0 - the first draft had dropped the OOM message's trailing `\n`
+  (0x54222), which showed as 68 of 124 bytes agreeing. `src/check.sh 2>&1 | grep -c ' MATCH at'` = 150
+  = baseline (146 -> 150), `grep -c WRONG` = 0, `DATA: 9915 of 9915` (data.baseline 9790 -> 9915).
+  Not in the file, and out of scope: 0x2643f-0x2698a, the davilex-diff row (load_mem_images,
+  disable_mem_images). Next in this item's order: WINLIB rcobj.c, then rcpcx.c.
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per

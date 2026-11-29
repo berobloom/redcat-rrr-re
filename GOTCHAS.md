@@ -197,7 +197,13 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   plain `while` gives the top test and a `do` drops the entry jump (`RESET_VGA_PALETTE` 0x32241, 7 ->
   3 rows, src/lib/pal.c). Same again in WINLIB: `for (i = 0; set[i] != -1; ) f(&list[set[i++]]);`
   gives ADD_ARRAY_TO_ANIM_BASE 0x1bd71's entry jmp + bottom test **and** its EDI/EBP parameter homes;
-  the same loop as a `while` keeps a top test and swaps the two (13 rows, 2026-11-29).
+  the same loop as a `while` keeps a top test and swaps the two (13 rows, 2026-11-29). WINLIB
+  scan_ahead 0x263ec needed the same with an empty init too: `for ( ; *p >= 0; )` (5 -> 2 rows).
+- **A return value computed into a local first is a `lea`:** `r = i - 1; return r;` gives Watcom `lea
+  eax,[ebx-1]`, the game's shape at 0x26439, while `return i - 1;`, `return --i;`, `i--; return i;`,
+  `i -= 1;` and `i = i - 1;` all give `mov eax,ebx; dec eax` (scan_ahead 0x263ec, its last 2 rows,
+  2026-11-29, src/lib/rcimgret.c). Try it whenever our rows are a copy-then-modify pair where the
+  game has one `lea`.
 - **An `int` array element read into a `short` local is a 16-bit memory load:** `short n = set[i];`
   over an `int *set` compiles to `mov bx,[ebx]` at the element's own address, which is what
   ADD_DEMI_ARRAY_TO_ANIM_BASE 0x1bda1 has (CONFIRMED 2026-11-29: the value is then used as a full
