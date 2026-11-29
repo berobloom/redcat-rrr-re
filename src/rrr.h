@@ -129,7 +129,7 @@ void fn_24942(int a);
 int rrrio_load(void);
 void rrrio_save(void);                    /* 0x1ab7f */
 short fn_1f83f(int n);
-short fn_25bbd(int n);
+short alloc_objects(int n);           /* 0x25bbd, WINLIB rcobj.c (was fn_25bbd) */
 int stage_map_index(void);
 short load_map(char *name);
 short load_xvga_map_images(char *name);

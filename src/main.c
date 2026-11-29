@@ -412,7 +412,7 @@ void init_game(char **argv, int argc)
         rc_error("not enough memory for xvga sprites");
     debug_printf("Sprites alloc'd ok.\n");
     debug_printf("Alloc objects.\n");
-    if (fn_25bbd(306))
+    if (alloc_objects(306))
         rc_error("not enough memory for objects");
     debug_printf("Objects alloc'd ok.\n");
     map_no = stage_map_index();

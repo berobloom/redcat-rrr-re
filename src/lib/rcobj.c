@@ -2,11 +2,13 @@
    slots and the animation set. Four `winlib` rows in rrr_libmap.tsv, 0x25a11-0x25c55 in RRR.EXE, the
    same bytes as REKEN's copy; names from REKEN's debug info (register calls are written there with
    WCC's trailing `_`; the upper-case ones are __pascal, cf. ALIGN_OBJECT's `ret 4` at 0x25a9a).
-   Written so far: ALIGN_OBJECT 0x25a11-0x25a9d and init_animations 0x25a9d-0x25b5d. Still to write:
+   All four are written: ALIGN_OBJECT 0x25a11-0x25a9d, init_animations 0x25a9d-0x25b5d,
    alloc_animations 0x25b5d-0x25bbd and alloc_objects 0x25bbd-0x25c55. Not in this file at all:
    0x25c55-0x2631f, the row rrr_libmap.tsv calls `davilex-diff` (evidence: strings) - REKEN names four
    more rcobj.c functions (DO_OBJECT_ANIM_CYCLE_, INIT_OBJECTS_, set_object_anim_, hide_object_),
    whose RRR copies are not byte-for-byte REKEN's. */
+
+#include <stdlib.h>
 
 /* The three record types, sized by the code here: 16-byte object and sprite slots (0x25a3e/0x25a4d
    `shl edx,4`), 8-byte animation records (0x25aca `shl eax,3`, 0x25b1c `[esi+edx*8]`). Field names
@@ -48,9 +50,13 @@ extern short    num_objects;        /* 0x600c8, REKEN's max_object_ptr */
 extern short    max_anim_ptr;       /* 0x600ca */
 extern short    init_animation_ok;  /* 0x600cc */
 extern animset *xvga_anims;         /* 0x804bc */
+extern short    alloc_object_ok;    /* 0x600ce, REKEN's alloc_object_ok: the word alloc_objects
+                                       sets to 1 last (0x25c44); REKEN's rcobj.c data run puts it
+                                       right after init_animation_ok 0x600cc, same size (STRONGLY
+                                       SUPPORTED, cf. the names-file aliases) */
 
 extern void rc_error(char *fmt, ...);       /* 0x1be78, WINLIB rctools.c */
-extern short alloc_animations(short count); /* 0x25b5d, this module (not written yet) */
+short alloc_animations(short count);        /* 0x25b5d, this module */
 
 /* Copy an object's position into its sprite slot, rounding x down to a 4-byte boundary unless the
    slot's mode is 1 (0x25a52 `cmp word [ebx+8],1`), which is what the `sar/shl/sbb/sar/shl` at
@@ -102,4 +108,63 @@ short init_animations(animset *list)
     }
     init_animation_ok = 1;
     return 0;
+}
+
+/* EAX = the number of animation records. Unlike init_animations, which calls this with the length it
+   counted, the game takes its own argument: the count is kept in ECX (0x25b60 `mov ecx,eax`) and the
+   loop bound is that register (0x25bb2 `cmp ax,cx`), not the global 0x600ca it stores first (0x25b62
+   `mov word [0x600ca],ax`). malloc's size is `count * 8` - 0x25b68 `cwde` then `shl eax,3`, so the
+   parameter is a `short` - and its result is stored in xvga_anims 0x804bc before being tested
+   (0x25b71/0x25b76). Out of memory returns the game's 2000 (0x25b7a `mov eax,0x7d0`) with no message
+   at all. The zeroing loop's counter is 16-bit (0x25b8d `movsx edx,ax`) and re-reads xvga_anims from
+   the global for every store (0x25b87/0x25b98/0x25ba5); it clears +4 (the dword steps) first, then
+   +2, then +0. */
+short alloc_animations(short count)
+{
+    short i;
+
+    max_anim_ptr = count;
+    xvga_anims = malloc(count * 8);
+    if (!xvga_anims)
+        return 2000;
+    for (i = 0; i < count; i++) {
+        xvga_anims[i].steps = 0;
+        xvga_anims[i].f2 = 0;
+        xvga_anims[i].count = 0;
+    }
+    return 0;
+}
+
+/* EAX = the number of object slots. Same shape as alloc_animations - count into ECX (0x25bc0) and
+   used as the loop bound (0x25c3f `cmp dx,cx`), `cwde`/`shl eax,4` for count * 16, malloc's result
+   stored in xvga_objects 0x804b8 (0x25bd1) before the test - but here the failure path reports
+   (0x25bda-0x25beb: the game's line number 110, `push 0x6e`, then the two literals) and the return
+   value is held in a local through both arms and copied to EAX once at the shared exit
+   (0x25c4f `mov eax,ebx`): 2000 in EBX before rc_error runs (0x25be6, legal because rc_error's
+   varargs are pushed and EBX survives the call), 0 after the loop (0x25c4d `xor ebx,ebx`).
+   alloc_object_ok is set after the loop, so it is inside the success arm (0x25c44). The init loop
+   writes +2 = the counter itself (0x25c05 `mov word [ebx+eax+2],dx`, the counter's own 16-bit
+   register), then +8, +0xa, +0 = 0xffff and +0xc, re-reading the global every store. */
+short alloc_objects(short count)
+{
+    short i;
+    short r;
+
+    num_objects = count;
+    xvga_objects = malloc(count * 16);
+    if (!xvga_objects) {
+        rc_error("%s(%d) : out of memory alloc objects", "rcobj.c", 110);
+        r = 2000;
+    } else {
+        for (i = 0; i < count; i++) {
+            xvga_objects[i].sprite = i;
+            xvga_objects[i].anim = 0;
+            xvga_objects[i].frame = 0;
+            xvga_objects[i].period = -1;
+            xvga_objects[i].callback = 0;
+        }
+        alloc_object_ok = 1;
+        r = 0;
+    }
+    return r;
 }
