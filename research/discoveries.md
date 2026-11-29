@@ -226,6 +226,16 @@ All 32-bit programs are Watcom C, LE format, bound to DOS/4GW. Details in
   - STRONGLY SUPPORTED: the module order inside every run is code order, now for _DATA (26
     segments, exit 0x5ff7c ... _matherr 0x6c65c), CONST, CONST2, XI, YI, DATA32 and _BSS (nfree
     0x80d04 ... sigsy 0x84ed0); none out of order.
+  - CONFIRMED (2026-11-29, QUEUE Q7): SOUNDLIB audio.c's `_step_table` is RRR **0x80d10**, 3574
+    dwords. REKEN's copy of create_step_table (1:0x16d2d = disasm.py reken 0x26d2d) zeroes the
+    address wdbg names _step_table (2:0x27d4c) where RRR's 0x2a247 zeroes 0x80d10, and its
+    readjust_pitch indexes the same address; REKEN's `_max_buffer_size` sits exactly +0x37d8 after
+    _step_table, which is create_step_table's loop bound (0x2a274 `cmp ebx,0x37d8`), and 0x80d10
+    lies inside the _BSS run (nfree 0x80d04). STRONGLY SUPPORTED, same method: audio.c's data run
+    2:0x07310-0x07318 = RRR 0x60440-0x60448, anchored by _opened/_mod_stereo (already mapped from
+    tracker.c) and by _output_buffer_ptr, which mod_reset_ouput_buffer 0x2a2b7 zeroes (`mov
+    dword [0x60444],0`, REKEN 0x26d93 `mov [0x47314],0`); so _mod_track_allowedp = 0x60448, the
+    0..4-bounded dword array mod_set_track_onoff 0x2a2db writes.
   - CONFIRMED: the real modules' _BSS sit among the game's own BSS, in feed order. Appending them
     at the start of the _BSS run moves the game's BSS (6426 of 9909 fixups right). Placed at
     their addresses, STACK starts at 0x852d0, the 4-byte boundary after sigsy's 1024-byte _BSS,
