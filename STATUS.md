@@ -39,7 +39,10 @@ Short: where the project stands, and what is next. History is in git; no diary.
    out-of-scope davilex-diff `load_mem_button` 0x2de85 owns the 148 B of literals that hold the rest
    in place - writing that function restores the segment and would let rcbutton.c link as itself, Q4).
    Next in Q7's group-4 order: `src/lib/mouse.c` (7 functions, 687 B), int9v2.c (6, 363 B),
-   rcascii.c (15, 3,075 B), rctools.c (25, 3,503 B), dma6.c (53, 7,672 B).
+   rcascii.c (15, 3,075 B), rctools.c (25, 3,503 B), dma6.c (53, 7,672 B). mouse.c is already
+   analysed end to end (QUEUE Q7 note 2026-11-30 + open-questions.md); its one blocker is which of
+   0x6040e/0x60412 is the column - settle it through 0x293d6 -> Fastgraph MOUSEPOS 0x33d82, then write
+   the file.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

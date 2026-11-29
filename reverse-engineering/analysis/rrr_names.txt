@@ -393,7 +393,7 @@
 0x56064 scroll_step_y        # LIKELY: the same for scroll_y
 0x1b929 sprintf              # STRONGLY SUPPORTED: the matched copy_to_strbuf and screenshot call it; inside the clib sprintf module at 0x1b916 (one byte differs from 10.5 CLIB3R)
 0x1475f camera_start         # STRONGLY SUPPORTED: puts the camera on the player after init_objects, scroll clamped to the map (discoveries.md)
-0x2425d draw_frame           # LIKELY: (dst, img, x, y, w, h), w and h on the stack; start_lights' lamps; -> 0x32c78 (discoveries.md HUD)
+0x2425d draw_frame           # CONFIRMED: (dst, img, x, y, w, h), w and h on the stack; start_lights' lamps; -> 0x32c78 (discoveries.md HUD). The axis roles from its own head, 0x24271-0x2427e: `movsx eax,[0x7f95e]; imul eax,ecx; lea ecx,[ebx+eax]` - ECX scales by the screen width so it is the row, EBX is the column; 0x24294-0x242c8 then clamps EBX against the 0x80484/0x8048c pair and ECX against 0x80488/0x80490.
 0x55f93 finish_order         # CONFIRMED (code): int[3], racer numbers in finishing order
 0x55f9f finish_count         # CONFIRMED (code): racers finished so far
 0x55fa3 finish_done          # CONFIRMED (code): int[3], racer 0/2/4 already recorded

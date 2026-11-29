@@ -615,3 +615,19 @@
     0x147080 and 0x101eb8 lie outside the game's code (0x10010-0x1B915). Lesson: a pass that sees
     text no `git log --all -S` can find is misreading its own context; it should discard that text
     and go on from HEAD.
+
+## Does WINLIB mouse.c pass the mouse axes in the same order everywhere? (2026-11-30, mouse.c groundwork)
+
+`handle_buttons_` 0x2e614 (MATCH, src/lib/rcbutton.c) takes its **first** parameter (EAX) against the
+record fields +0x0a/+0x0e and its second (EDX) against +0x0c/+0x10, and SET_BUTTON 0x2e2af feeds those
+same fields to draw_frame as its x/y pair (draw_frame's own head 0x24271-0x2427e proves EBX = column,
+ECX = row). So EAX is a y there. `g_bk_mouse_get_` 0x294a6 does the opposite: it clamps its **first**
+parameter (EAX) with `screen_w - word[0x80d02]` and the second (EDX) with `screen_h - word[0x80cfc]`,
+and its caller at 0x299b4 hands it EAX = dword[0x6040e], EDX = dword[0x60412], while handle_mouse_
+0x29c06/0x29c15 compares those same two globals against word[0x80cd4]/word[0x80cd6] and builds
+handle_buttons' first argument from dword[0x6040e] + dword[0x60418]. Both cannot be right about which
+of 0x6040e/0x60412 is the column: either the background save/restore transposes a non-square sprite,
+or the button hit test does. Check 0x293d6 (xvga_get_mouse_pos_, unknown row) and what Fastgraph
+MOUSEPOS.ASM 0x33d82 does with its first cdecl pointer, then settle 0x6040e/0x60412, 0x60418/0x6041c
+and 0x80cd4/0x80cd6 once. It decides nothing for the bytes (both spellings compile) but it decides the
+names in src/lib/mouse.c and what rcbutton.c's record fields are called.

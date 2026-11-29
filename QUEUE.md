@@ -1008,6 +1008,33 @@ Rules for the agent:
   dma6.c (53); the rcbutton.c near misses (init_mem_button's push set gates six of
   load_index_button's rows) stay as recorded.
 
+- 2026-11-30: **mouse.c groundwork** (analysis only, no code landed - the session ran out here).
+  The seven rows: 0x2935f rev_blt_char_ 41 B, 0x29388 xvga_check_mouse_buttons_ 78, 0x294a6
+  g_bk_mouse_get_ 133, 0x2952b g_bk_mouse_set_ 144, 0x29854 SET_MOUSE_ON 45, 0x29881 SET_MOUSE_OFF 45,
+  0x29bb9 handle_mouse_ 201. The unknown rows inside the range (0x293d6 208 B, 0x295bb 665 B,
+  0x298ae 346, 0x29b84 53) and the davilex-diff 0x29a08 stay out of the file.
+  Shapes read off the bytes: rev_blt_char is a register-call rectangle copy `(src EAX, dst EDX, w EBX,
+  h ECX, gap on the stack)` and ends `ret 4`; both g_bk_mouse_* clamp their two parameters against
+  `screen_w - word[0x80d02]` and `screen_h - word[0x80cfc]` - get does it in 32-bit, set in 16-bit
+  through AX/DX, so set's parameters are `short` - and then call rev_blt_char / draw_frame with
+  (0x80d02, 0x80cfc) as (w, h); SET_MOUSE_ON and SET_MOUSE_OFF are `_pascal` with no parameters, three
+  lines each around word[0x80cdc] = word[0x60416] and the 0x297c1 (show) / 0x29790 (hide) pair already
+  declared in rcbutton.c; handle_mouse_ ends in the odd `test ax,ax; jne epilogue; jge epilogue;
+  jmp epilogue` (0x29c5a-0x29c61), three branches to one epilogue with the value still in AX, so the
+  source returns handle_buttons' result from three arms, and its right-button arm writes
+  keystate[1] = 1 (0x804c4).
+  REKEN's mouse.c data globals (wdbg.py globals) map onto two RRR runs: 0x80cf4 _mouse_bk_buffer,
+  0x80cf8 _mouse_on, 0x80cd4/0x80cd6 _xvga_my/_xvga_mx (REKEN's order is my then mx) and 0x80cfc with
+  0x80d02 as the size pair; 0x60424/0x60428 are the dword pair _button1/_button2 and 0x60432 is
+  _init_mouse_ok, which handle_mouse_ gates with "can't handle uninitialised mouse" (0x54703).
+  One naming question blocks the write-up and is in research/open-questions.md: the axis order of
+  0x6040e/0x60412 is opposite in handle_mouse_ (which feeds 0x6040e + 0x60418 to handle_buttons'
+  first, y parameter) and in g_bk_mouse_get_'s caller at 0x299b4 (which feeds 0x6040e as the
+  screen_w-clamped, i.e. x, parameter). Settle it through 0x293d6's call into Fastgraph MOUSEPOS.ASM
+  0x33d82 - the bytes do not care, the names in src/lib/mouse.c and rcbutton.c's field names do.
+  draw_frame 0x2425d's parameter roles are now CONFIRMED (dst, img, x in EBX, y in ECX, w, h pushed):
+  its head 0x24271-0x2427e scales ECX by screen_w and clamps EBX against 0x80484/0x8048c
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.
