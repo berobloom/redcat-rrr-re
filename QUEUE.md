@@ -654,6 +654,33 @@ Rules for the agent:
   RRR), then SOUNDLIB support.c (5, 465 B), tracker.c (2, 535), player.c (8, 713), audio.c (12, 1134),
   read.c (13, 1614).
 
+- 2026-11-30 (overnight): group 2 item 3 finished and item 4 done - six functions, the pass's cap.
+  `src/lib/automato.c` is now complete: **advance_pattern** 0x355d2-0x35614 MATCH (3 -> 0 rows, one
+  batch of 6, .work/pi/advance_pattern/v.py) - the pattern pointer is read into a local at the top,
+  `pattern *p = a->pattern;`, which is what gives the game's 0x355d4 `mov edx,eax` + 0x355d6 `mov
+  eax,[eax+8]` before the 16-bit `inc word [edx]`; `if (++a->step >= p->n)` compiles the same, so only
+  the local is CONFIRMED. New `src/lib/support.c`, all five `soundlib` rows MATCH: **fload** 0x2a6c0
+  (6 -> 0 rows, one batch of 5: locals `unsigned long n; FILE *fp; void *buf = 0;` - first declared =
+  highest slot, and the game has fp at [esp], n at [esp+4]), **floadlow** 0x2a735 (19 -> 0: the same
+  body with `realalloc`, and its tail `call realalloc; jmp 0x2a70a` into fload is WCC's cross-function
+  merge, which needs both twins to declare their locals in the same order - GOTCHAS "Levers"),
+  **realalloc** 0x2a78b, **setvbuffersize** 0x2a7da, **realfree** 0x2a833 (first draft, no variant;
+  `_IOFBF` = 0x100 fixes the setvbuf mode, and `movsx eax,word [esi+0x848f4]` fixes lowmemselect as
+  signed short). New names lines: ftell 0x29fd6, _AllocLowMem 0x2a8a4 and _FreeLowMem 0x2a8db
+  (doscalls.asm, davilex-asm rows, int 0x31 AX=0x100/0x101), and the module's four globals
+  lowmemcount 0x60458, vbuffer_allowedp 0x6045c, lowmemloc 0x844f4, lowmemselect 0x848f4 - CONFIRMED,
+  not inferred: REKEN's byte-identical copy reads its own 0x47328/0x6b530/0x6b930 for the same four
+  debug-info symbols and objmatch resolves our externs to the RRR addresses from the game's LE fixup
+  targets (which is what pins 0x844f4 against realalloc's folded -4 displacement 0x844f0 at 0x2a7c1).
+  The two `unknown` rows inside the module, 0x2a781-0x2a78b and 0x2a7d4-0x2a7da, are REKEN's
+  memalloc_/memfree_/allow_vbuffer_ thunks (STRONGLY SUPPORTED: same sizes 5+5 and 6, same order, same
+  neighbours; written up in research/discoveries.md for Q2) and are not in the file, so support.c's
+  `_TEXT` prints DISAGREES like rcpcx.c's does. `src/check.sh 2>&1 | grep -c ' MATCH at'` = **174** =
+  baseline (168 -> 174), `grep -c WRONG` = 0, `DATA: 10167 of 10167` (data.baseline 10111 -> 10167:
+  support.c's CONST 56 B identical in place at 0x547f4); `progress.py`: 129 of 147 byte-identical, 16
+  near misses, `src/lib/` 45 MATCH / 3 near misses. Next in this item's order: SOUNDLIB tracker.c
+  (2 functions, 535 B), then player.c (8, 713), audio.c (12, 1134), read.c (13, 1614).
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.

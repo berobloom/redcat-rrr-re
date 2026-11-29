@@ -1955,3 +1955,29 @@ All 32-bit programs are Watcom C, LE format, bound to DOS/4GW. Details in
   0x295bb-0x29854 between WINLIB mouse.c's g_bk_mouse_set 0x2952b and SET_MOUSE_ON 0x29854 and take no
   argument, so they hide and restore the mouse sprite around the dump (STRONGLY SUPPORTED: REKEN's
   mouse.c names `_mouse_on`; the RRR address 0x80cf8 for it is SPECULATIVE).
+
+- CONFIRMED (2026-11-30): SOUNDLIB support.c is whole in `src/lib/support.c` - all five `soundlib`
+  rows of rrr_libmap.tsv (0x2a6c0-0x2a781, 0x2a78b-0x2a7d4, 0x2a7da-0x2a8a1, 455 bytes) MATCH with no
+  WRONG fixup. Its bytes name the module's four globals and the low-memory allocator:
+  `lowmemcount` 0x60458, `vbuffer_allowedp` 0x6045c, `lowmemloc` 0x844f4 and `lowmemselect` 0x848f4
+  (all CONFIRMED, not inferred: REKEN's debug info gives the same four symbols in the same adjacency
+  at 2:0x07328/0x0732c/0x2b530/0x2b930, and REKEN's byte-identical copy of realalloc_/realfree_ reads
+  0x47328/0x6b530/0x6b930 where RRR reads 0x60458/0x844f4/0x848f4; objmatch resolves our extern
+  references to the same RRR addresses from the game's LE fixup targets, which is what pins 0x844f4
+  against the folded `-4` displacement 0x844f0 in realalloc's store at 0x2a7c1). 0x848f4 - 0x844f4 =
+  0x400 in both executables, so the tables are 256 dwords and 256 signed words, indexed 0..255 under
+  a `lowmemcount < 256` guard. realalloc 0x2a78b asks doscalls.asm's `_AllocLowMem` 0x2a8a4 (int 0x31
+  AX=0x100, selector written as a WORD through its second argument, linear address returned) for a
+  block and records it; realfree 0x2a833 scans the table for the pointer, calls `_FreeLowMem` 0x2a8db
+  (int 0x31 AX=0x101) and closes the hole with the last entry. fload 0x2a6c0 and floadlow 0x2a735 are
+  the same load (`fopen "rb"`, fseek END, ftell, fseek SET, malloc or realalloc, fread, fclose,
+  `*size = n`), and WCC merges their tail: floadlow ends `call realalloc; jmp 0x2a70a` into fload's
+  own `test eax,eax` (CONFIRMED, and the merge only happens when both functions declare their locals in
+  the same order - see GOTCHAS "Levers").
+- STRONGLY SUPPORTED (2026-11-30): two `unknown` rows inside the support.c range are REKEN's
+  support.c thunks, so rrr_libmap.tsv could give them a `soundlib`-family owner: 0x2a781-0x2a78b is
+  `jmp malloc` + `jmp free` (5 + 5 bytes) where REKEN lists memalloc_ 1:0x17284 and memfree_
+  1:0x17289 (5 bytes each, same order, between floadlow_ and realalloc_ in both executables), and
+  0x2a7d4-0x2a7da is `mov [0x6045c],eax; ret` (6 bytes) where REKEN lists allow_vbuffer_ 1:0x172d7
+  (6 bytes, between realalloc_ and setvbuffersize_). Sizes, order and neighbours all agree; the bytes
+  are not compared by src/check.sh because rrr_names.txt has no entry for those two ranges.

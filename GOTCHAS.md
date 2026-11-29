@@ -229,6 +229,14 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   `if (step >= a->pattern->n) { errorvalue = -1; error = 6; return; }` and, after the body's own test,
   the same three statements again (2026-11-30, src/lib/automato.c); every positive-test form that puts
   the error statements once at the end keeps the body first (13-40 rows).
+- **Two twin functions share a tail only if their frames match:** WCC merges the identical tail of two
+  near-duplicate functions in one object - the second ends `jmp <into the first>` - but only when both
+  give their locals the same stack slots. support.c's floadlow 0x2a735 (76 B) MATCHes with exactly
+  fload's body and `realalloc` instead of `malloc` (19 -> 0 rows) once `unsigned long n;` is declared
+  before `FILE *fp;` **in both**; with the order swapped in floadlow alone its slots swap ([esp]/[esp+4]),
+  the merge stops and the object carries a private 30-byte copy of the tail (2026-11-30,
+  src/lib/support.c). The slot pair itself follows the known rule (first declared = highest slot), so
+  `unsigned long n; FILE *fp;` puts fp at [esp] and n at [esp+4], as the game does.
 - **A struct-pointer local hoists that field's load above the next store:** reading a nested pointer
   field into a local at the top makes WCC move the parameter out of EAX and take the pointer in EAX
   before any store, where the same field used inline keeps the parameter in EAX and emits the store

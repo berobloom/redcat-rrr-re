@@ -19,10 +19,10 @@ Short: where the project stands, and what is next. History is in git; no diary.
 ## Next
 
 0. **2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`** (rules: MATCHING.md section 2).
-   Done so far: `beep.c` 7 of 7, `pal.c` 2 of 3, `fileio.c` 1 of 1, `filepath.c` 1 of 2 (5 rows),
-   `stdlib.c` 6 of 6, `rcimgret.c` 4 of 4, `rcobj.c`/`rcpcx.c` 4 of 4 / 9 of 9, `easy.c` 1 of 1,
-   `notes.c` 1 of 1, `automato.c` 4 of 5 (`clear_repeats` 0x35524 7 rows) - 168 = baseline, 0 WRONG,
-   DATA 10111/10111, PROGRESS 129 of 147, `src/lib/` 39/3; next: `advance_pattern` 0x355d2, support.c.
+   Done: `beep.c` 7/7, `pal.c` 2/3, `fileio.c` 1/1, `filepath.c` 1/2, `stdlib.c` 6/6, `rcimgret.c`
+   4/4, `rcobj.c` 6/6, `rcpcx.c` 9/9, `easy.c` 1/1, `notes.c` 1/1, `automato.c` 5/5, `support.c` 5/5 -
+   174 = baseline, 0 WRONG, DATA 10167/10167, PROGRESS 129 of 147, `src/lib/` 45 MATCH / 3 near miss;
+   next in the item's order: SOUNDLIB `tracker.c` (2 functions, 535 B), player.c, audio.c, read.c.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

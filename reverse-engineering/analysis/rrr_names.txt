@@ -163,6 +163,7 @@
 0x29e1c __filbuf             # CONFIRMED: CLIB3R.LIB module fgetc (356 bytes) found byte for byte here
 0x29e4b __fill_buffer        # CONFIRMED: CLIB3R.LIB module fgetc (356 bytes) found byte for byte here
 0x29efd __flush              # CONFIRMED: CLIB3R.LIB module flush (217 bytes) found byte for byte here
+0x29fd6 ftell                # CONFIRMED: CLIB3R.LIB module ftell (66 bytes) found byte for byte here (rrr_libmap.tsv libmatch row); fload 0x2a6ed and floadlow 0x2a762 call it
 0x2a018 _lseek               # CONFIRMED: CLIB3R.LIB module lseek (67 bytes) found byte for byte here
 0x2a018 lseek                # CONFIRMED: CLIB3R.LIB module lseek (67 bytes) found byte for byte here
 0x2a05b __close              # CONFIRMED: CLIB3R.LIB module _clse (53 bytes) found byte for byte here
@@ -764,6 +765,8 @@
 0x2a78b realalloc            # CONFIRMED: REKEN debug info, SOUNDLIB support.c (73 bytes, same bytes as REKEN)
 0x2a7da setvbuffersize       # CONFIRMED: REKEN debug info, SOUNDLIB support.c (89 bytes, same bytes as REKEN)
 0x2a833 realfree             # CONFIRMED: REKEN debug info, SOUNDLIB support.c (110 bytes, same bytes as REKEN)
+0x2a8a4 _AllocLowMem         # CONFIRMED: rrr_libmap.tsv davilex-asm row, REKEN debug info C:\PROTMOD\SOUNDLIB\...\doscalls.asm _AllocLowMem (55 bytes, int 0x31 AX=0x100, stores the selector as a word at [ebp+0xc], returns the linear address or 0); called by realalloc 0x2a7ac
+0x2a8db _FreeLowMem          # CONFIRMED: rrr_libmap.tsv davilex-asm row, REKEN debug info doscalls.asm _FreeLowMem (30 bytes, int 0x31 AX=0x101 on the selector in DX); called by realfree 0x2a85b
 0x2b4bf init_channel         # CONFIRMED: REKEN debug info, SOUNDLIB player.c (108 bytes, same bytes as REKEN)
 0x2b52b mod_init_player      # CONFIRMED: REKEN debug info, SOUNDLIB player.c (37 bytes, same bytes as REKEN)
 0x2b550 setup_effect         # CONFIRMED: REKEN debug info, SOUNDLIB player.c (175 bytes, same bytes as REKEN)
@@ -832,3 +835,7 @@
 0x32cce clock                # STRONGLY SUPPORTED: jmp __clock 0x3696b; beep.c's WAITMILLISEC calls clock() here
 0x84df4 errorvalue           # STRONGLY SUPPORTED: REKEN's SOUNDLIB automato.c _errorvalue (its only named global, data run 2 offset 0x2bde8); set_pattern 0x354d9 writes -1 there where REKEN's byte-identical copy writes 0x6bde8, reset to -240..0 style values elsewhere
 0x84ec8 error                # STRONGLY SUPPORTED: REKEN's SOUNDLIB tracker.c _error (data run 2 offset 0x2be04); automato.c writes 6 (0x354e3), 5 (0x355f5) and 0 (0x355c1) where REKEN's copy writes 0x6be04, and tracker.c's functions 0x3b988-0x3c000 write 0/1/2/3 and test it
+0x60458 lowmemcount          # CONFIRMED: REKEN's SOUNDLIB support.c _lowmemcount (2:0x07328, REKEN's data base 0x40000 so its code reads 0x47328); realalloc 0x2a790 compares it with 0x100 where REKEN's byte-identical copy reads 0x47328, and objmatch resolves our reference to 0x60458
+0x6045c vbuffer_allowedp     # CONFIRMED: REKEN's support.c _vbuffer_allowedp (2:0x0732c, right after _lowmemcount in both executables); setvbuffersize 0x2a7e0 tests it and the 6-byte thunk at 0x2a7d4 writes it
+0x844f4 lowmemloc            # CONFIRMED: REKEN's support.c _lowmemloc (2:0x2b530 = 0x6b530 in REKEN's code, the base realfree_ 0x2734b reads); in RRR realfree reads it as 0x844f4, and the game's LE fixup target at realalloc's store 0x2a7c1 - whose displacement is the folded -4, 0x844f0 - is 0x844f4 (objmatch's own resolution)
+0x848f4 lowmemselect         # CONFIRMED: REKEN's support.c _lowmemselect (2:0x2b930 = 0x6b930, realalloc_ 0x272a7's `add edx,0x6b930`); RRR realalloc 0x2a7a4 uses `add edx,0x848f4`, exactly 0x400 after lowmemloc in both executables, so 256 two-byte elements read through movsx (0x2a853)
