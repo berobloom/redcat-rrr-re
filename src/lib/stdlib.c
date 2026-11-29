@@ -72,3 +72,14 @@ void __pascal ADD_ANIM_BASE(anim *a)
     seen:;
     }
 }
+
+/* The set is a -1-terminated array of anim numbers; the list is the anim array (8-byte entries).
+   REKEN's parameter order (CONFIRMED by the pascal slots - the set is the one at entry [esp+4], and
+   by its game call sites, e.g. 0x15ca2 `push anim_list; push object_anims`). */
+void __pascal ADD_ARRAY_TO_ANIM_BASE(anim *list, int *set)
+{
+    short i;
+
+    for (i = 0; set[i] != -1; )
+        ADD_ANIM_BASE(&list[set[i++]]);
+}
