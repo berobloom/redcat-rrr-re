@@ -19,10 +19,10 @@ Short: where the project stands, and what is next. History is in git; no diary.
 ## Next
 
 0. **2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`** (rules: MATCHING.md section 2).
-   Done so far: `src/lib/beep.c` 7 of 7, `src/lib/pal.c` 2 of 3 (`RESET_VGA_PALETTE` 0x32241 is a
-   3-row near miss) and `src/lib/fileio.c` 1 of 1 MATCH; `src/check.sh` 139 MATCH = baseline, 0 WRONG,
-   DATA 9677/9677. Next module in the item's order: WINLIB filepath.c (2 functions, 257 B), then
-   stdlib.c, rcimgret.c, rcobj.c, rcpcx.c. Library rule found: write REKEN's `name_` in C as `name`.
+   Done so far: `src/lib/beep.c` 7 of 7, `src/lib/pal.c` 2 of 3 (`RESET_VGA_PALETTE` 0x32241 a 3-row
+   near miss), `src/lib/fileio.c` 1 of 1 and `src/lib/filepath.c` 1 of 2 (`file_path` 0x218e4 MATCH,
+   `is_cdrom_drive` 0x217bf 5 rows); `src/check.sh` 140 MATCH = baseline, 0 WRONG, DATA 9710/9710.
+   Next: WINLIB stdlib.c (6 functions, 450 B), rcimgret.c, rcobj.c, rcpcx.c. Rules found: REKEN's `name_` is `name` in C; a register call's four arg registers are EAX, EDX, **EBX, ECX**.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

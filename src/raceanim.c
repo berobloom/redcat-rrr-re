@@ -18,7 +18,7 @@ int init_anims(void)
 {
     if (fn_25a9d(anim_list))
         rc_error("not enough memory for animations");
-    if (fn_26782(fn_218e4(anim_img_path, "rc.img"), 0))
+    if (fn_26782(file_path(anim_img_path, "rc.img"), 0))
         rc_error("not enough memory for animation data", anim_err);
     mem_images_reset();
     anims_inited = 1;
@@ -34,7 +34,7 @@ int load_object_anims(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set(object_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -62,7 +62,7 @@ int load_object_anims_half(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set_half(object_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -90,7 +90,7 @@ int load_rc_drive_anims(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set(rc_drive_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -118,7 +118,7 @@ int load_rc_drive_anims_half(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set_half(rc_drive_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -146,7 +146,7 @@ int load_bull_drive_anims(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set(bull_drive_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -174,7 +174,7 @@ int load_bull_drive_anims_half(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set_half(bull_drive_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -202,7 +202,7 @@ int load_muis_drive_anims(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set(muis_drive_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -230,7 +230,7 @@ int load_muis_drive_anims_half(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set_half(muis_drive_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -258,7 +258,7 @@ int load_rc_crash_anims(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set(rc_crash_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -286,7 +286,7 @@ int load_rc_crash_anims_half(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set_half(rc_crash_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -314,7 +314,7 @@ int load_bull_crash_anims(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set(bull_crash_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -342,7 +342,7 @@ int load_bull_crash_anims_half(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set_half(bull_crash_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -370,7 +370,7 @@ int load_muis_crash_anims(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set(muis_crash_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }
@@ -398,7 +398,7 @@ int load_muis_crash_anims_half(void)
     disable_mem_images(mem_images);
     mem_images_reset();
     mem_images_add_set_half(muis_crash_anims, anim_list);
-    if (load_mem_images(fn_218e4(anim_img_path, "rc.img"), fn_218e4(anim_ind_path, "rc.ind"), mem_images)) {
+    if (load_mem_images(file_path(anim_img_path, "rc.img"), file_path(anim_ind_path, "rc.ind"), mem_images)) {
         disable_mem_images(mem_images);
         return 2000;
     }

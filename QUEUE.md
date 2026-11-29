@@ -477,6 +477,37 @@ Rules for the agent:
     `src/check.sh 2>&1 | grep -c ' MATCH at'` = 139 = baseline, WRONG = 0, DATA 9677 of 9677.
     Next in this item's order: WINLIB filepath.c (2 functions, 257 B), then stdlib.c, rcimgret.c,
     rcobj.c, rcpcx.c.
+  - 2026-11-29 (overnight): group 1 item 3 done - new `src/lib/filepath.c`, both `winlib` functions.
+    `file_path` 0x218e4-0x2198f MATCH (one vbatch batch of 12, .work/pi/file_path/v.py): the game
+    keeps the `fopen` result only in EAX and re-tests it, so the source shape is
+    `if (!fp) {...} else if (fp) { fclose(fp); }` - two separate `if` statements make WCC home `fp`
+    in EDI and re-load it (7 rows). Its CONST (33 B: "", "path=%s\n", "r", "failed goto path=%s\n")
+    is IDENTICAL in place at 0x52c16, so DATA 9677 -> 9710. Alias rule applied: `fn_218e4` is now
+    `file_path` in src/ (rrr.h prototype line 112 keeps its placeholder types - giving it the real
+    `char *` return makes WCC reject main.c:373-374, where fn_22ab5 takes the result as a FILE *).
+    CONFIRMED here (probe .work/pi/probe/order/Q.C, which also reproduces the frame): a register
+    call's arguments go EAX, EDX, **EBX, ECX**, then the stack - so _splitpath/_makepath take dir in
+    EBX and fname in ECX, and the locals `char drive[_MAX_DRIVE], dir[_MAX_DIR], fname[_MAX_FNAME],
+    ext[_MAX_EXT]` (STDLIB.H DOS sizes 3/130/9/5) in that order give the game's frame 0x9c and its
+    leas esp+0x98/0x90/0x84/0 exactly. `""` written twice merges to one literal (0x52bb0: `mov
+    ebx,@; mov edx,ebx`) for _makepath's drive and dir.
+    `is_cdrom_drive` 0x217bf-0x21815 is a 5-row near miss (same size, 86 B): the rows are the drive
+    number's register (the game EDI, ours ESI) and its `sub`. What moved it: 17 -> 11 rows with a
+    separate `unsigned char d` and `__IsTable[(unsigned char)(d + 1)]` (the cast is what gives
+    `mov edx,eax; inc al; movzx eax,al`; without it WCC folds the +1 into the displacement), and
+    11 -> 5 with an inline aux whose body carries the constants and the result copy,
+    `"mov eax,0x1500" "xor ebx,ebx" "int 0x2f" "mov eax,ebx" value [eax] modify [eax ecx edx edi]`.
+    Decision recorded for the pass rules: the two INT 2F calls are spelled as `#pragma aux`
+    inline auxilaries - nothing in RRR.EXE's own C range does an `int`, and the game's bytes fix
+    EAX/EBX, call, fix EAX/ECX, call, so the shape is ours (SPECULATIVE). `cd_drive` 0x7f96c and
+    `cd_directory` 0x60038 stay externs under REKEN's names with no rrr_names.txt line (check.sh
+    lists them as `unnamed` proposals, not WRONG; names added only when they help): SPECULATIVE
+    names, evidence in the file comment. Budget note: 4 vbatch rounds (48 variants) on this
+    function, over the pass's 2x12 cap, because it sat at 5 rows with 0 WRONG; it is now recorded
+    as a near miss, not polished further.
+    `src/check.sh 2>&1 | grep -c ' MATCH at'` = 140 = baseline, `grep -c WRONG` = 0,
+    `DATA: 9710 of 9710`. Next in this item's order: WINLIB stdlib.c (6 functions, 450 B), then
+    rcimgret.c, rcobj.c, rcpcx.c.
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per

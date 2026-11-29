@@ -370,8 +370,8 @@ void init_game(char **argv, int argc)
     fn_1f204(25);
     fn_1f222(480, 640);
     fn_21af9();
-    fn_22ab5(fn_218e4(v6cad0, "rcs.ind"), fn_218e4(v6cb60, "rcs.img"));
-    fn_22ec9(fn_218e4(v6cad0, "sndrcs.ind"), fn_218e4(v6cb60, "sndrcs.img"));
+    fn_22ab5(file_path(v6cad0, "rcs.ind"), file_path(v6cb60, "rcs.img"));
+    fn_22ec9(file_path(v6cad0, "sndrcs.ind"), file_path(v6cb60, "sndrcs.img"));
     time(&t);
     srand(t);
     fn_1f329(0);

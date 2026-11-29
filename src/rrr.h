@@ -109,7 +109,7 @@ void fn_1f204(int a);
 void fn_1f222(int h, int w);
 #pragma aux fn_1f222 parm routine [] modify [eax ecx edx];
 void fn_21af9(void);
-int fn_218e4(void *p, char *name);
+int file_path(void *p, char *name);   /* 0x218e4, WINLIB filepath.c; the definition is src/lib/filepath.c (char *file_path(char *, const char *)); the placeholder types here are kept: fn_22ab5 of main.c 373 takes its result as a FILE * */
 void fn_22ab5(int ind, int img);
 void fn_22ec9(int ind, int img);
 void fn_1f329(int a);
