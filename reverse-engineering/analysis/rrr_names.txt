@@ -665,7 +665,7 @@
 0x1e715 check_sound_fx       # CONFIRMED: REKEN debug info, SOUNDLIB sndbuf.c (40 bytes, same bytes as REKEN)
 0x1e73d add_sound_fx         # CONFIRMED: REKEN debug info, SOUNDLIB sndbuf.c (619 bytes, same bytes as REKEN)
 0x1e9a8 add_stereo_sound_fx  # CONFIRMED: REKEN debug info, SOUNDLIB sndbuf.c (603 bytes, same bytes as REKEN)
-0x1ec03 play_sound_fx        # CONFIRMED: REKEN debug info, SOUNDLIB sndbuf.c (874 bytes, same bytes as REKEN); alias of sndbuf_play
+0x1ec03 play_sound_fx        # CONFIRMED: REKEN debug info, SOUNDLIB sndbuf.c (874 bytes, same bytes as REKEN); src/ called it sndbuf_play until 2026-11-30, renamed when src/lib/sndbuf.c was written
 0x1ef6d free_all_snds        # CONFIRMED: REKEN debug info, SOUNDLIB sndbuf.c (71 bytes, same bytes as REKEN)
 0x1f063 debugmsg             # CONFIRMED: REKEN debug info, WINLIB rctools.c (114 bytes, same bytes as REKEN); alias of debug_printf
 0x1f0d5 ALT_X_PRESSED        # CONFIRMED: REKEN debug info, WINLIB rctools.c (125 bytes, same bytes as REKEN)

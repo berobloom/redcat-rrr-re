@@ -95,7 +95,8 @@ void fn_1d2ac(int v);
 void fn_1d329(int v);
 void fn_1d3a6(int v);
 void fn_1d4a0(int v);
-void sndbuf_play(int track, int sample, int vol);             /* 0x1ec03 */
+int play_sound_fx(int track, int sample, unsigned char vol);  /* 0x1ec03, sndbuf.c; RRR's own code
+                                                 calls it from main.c */
 void fn_1f579(void);
 void fn_1f5a0(void);
 int easy_init(int a, int n, int *handles, char **names, int last);   /* 0x20b80 */

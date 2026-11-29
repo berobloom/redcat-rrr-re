@@ -543,3 +543,32 @@ OPEN 0x1e73d add_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 637 byt
   re-reads snd_buff_ptr per access) vs `snd_buff_ptr[i]` throughout (637), the infreq path with the
   busy/volume arm removed (690 -> 637), a second `int` local in two declaration positions (265 rows
   either way), `char stereo` (same). More work scheduled; nothing applied beyond what is in src/.
+OPEN 0x1e9a8 add_stereo_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 688 bytes against the
+  game's 603, 232 instruction rows. It is the twin of add_sound_fx - same three paths, same load-failure
+  tail shared between two of them (0x1eae3 is the failure block both the free-slot path at 0x1eb0e
+  `jne` and the infreq path at 0x1edf8... see add_stereo.txt `je 0x1eae3`), and its add call is
+  add_stereo_fx 0x1cc9a at 0x1eb87 with (start, end, vol, snd_info[file].stereo movzx'd, two pushed
+  bytes). What is unknown is its parameter list, and that is what the bytes cannot settle: the frame is
+  `push esi; sub esp,0xc`, the byte parameters are spilled at [esp], [esp+4] and [esp+8] (from DL, BL,
+  CL), it returns `ret 4` - one stack parameter - yet 0x1ea56/0x1eb60 read a sixth byte from [esp+0x14]
+  and push it, which is the slot the return address occupies. The file declares six parameters (the
+  spelling WCC needs to emit two pushed arguments) and records the question as SPECULATIVE in its head
+  comment. Tried (4 spellings, .work/pi/sndbuf2 v7.py plus the edit in src/): six parameters (ret 8),
+  five (ret 4, one pushed argument short), four (compile error since `fifth` is used).
+
+OPEN 0x1ec03 play_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 853 bytes against the game's
+  874, 112 instruction rows, and the first 6 bytes already differ: the game's frame is `push ecx; push
+  esi; push edi; push ebp; sub esp,0x10` (four local slots: [esp+4] check_snd_buff's result 0x1ec81,
+  [esp+8] get_free_snd_buff's 0x1ecdf, [esp+0xc] get_infreq_snd_buff's 0x1edcf, [esp] the saved old file
+  index 0x1ee19) against our 0xc, and at 0x1ec0c the game copies the volume byte `mov cl,bl` where we
+  spill it (`mov byte ptr [esp+8],bl`) - the game reads it back as `movzx ecx,bl` (0x1ecb7) and as
+  `movzx ecx,cl` (0x1ed91, 0x1ef1b) in the same function. The game also keeps the sound index's record
+  offset in EDI across the calls, formed at 0x1ec73-0x1ec85 as `mov edi,edx; shl edi,3; add edi,edx;
+  shl edi,2` (= sample * 36 as ((s*8)+s)*4, one copy per access with `add eax,edi` onto the reloaded
+  snd_info_ptr); ours recomputes with IMUL. Everything else in the function is reproduced: both bounds
+  checks and their shared rc_error call, the track_busyp gate, the three paths, add_track_fx's seven
+  arguments with the two 0xff pushes, all eleven debug strings byte-identical and in the game's order
+  (the CONST of this module is IDENTICAL at 0x51ef8, 690 bytes, which pins the source-use order:
+  'assert : %s(%d) : get_infreq_snd_buf failed' must be the last string, hence the else-branch spelling
+  at the end of the C). Tried (4 spellings, .work/pi/sndbuf2 v8.py): the third parameter as signed
+  char / char / unsigned char (112 rows each, no change) and the sound index as unsigned (116).

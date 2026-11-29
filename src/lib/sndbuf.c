@@ -3,10 +3,10 @@
    3,055 bytes). In RRR so far: init_buffer_snd_system 0x1e3c5, check_snd_buff 0x1e4db,
    get_free_snd_buff 0x1e51b, flush_snd_buffs 0x1e551, get_infreq_snd_buff 0x1e5ab,
    get_unclaimed_file 0x1e61f, claim_snd_file 0x1e65c, check_sound_fx 0x1e715,
-   add_sound_fx 0x1e73d - 7 of those nine MATCH; claim_snd_file is 6 rows off (src/nearmiss.txt)
-   and add_sound_fx is still open. NOT IN THIS FILE YET: add_stereo_sound_fx 0x1e9a8-0x1ec03,
-   play_sound_fx 0x1ec03-0x1ef6d and free_all_snds 0x1ef6d-0x1efb4; everything after 0x1e9a8 of the
-   module's range is missing, in address order, and nothing else in the range is not ours.
+   add_sound_fx 0x1e73d, add_stereo_sound_fx 0x1e9a8, play_sound_fx 0x1ec03, free_all_snds 0x1ef6d -
+   all twelve functions of the module are written and the whole 0x1e3c5-0x1efb4 range is ours.
+   8 of the twelve MATCH; claim_snd_file is 6 rows off and add_sound_fx, add_stereo_sound_fx and
+   play_sound_fx are open (src/nearmiss.txt).
    Only play_sound_fx is called from RRR's own code (0x103c5, src/main.c:198); the other eleven are
    library-internal or unused, so their parameter lists are read from their own code.
 
@@ -60,7 +60,7 @@
 
    add_sound_fx does not match yet (src/nearmiss.txt): 637 bytes against the game's 619, and its
    first block is close. claim_snd_file is a 6-row near miss. Neither is finished.
-   play_sound_fx 0x1ec03 is what src/main.c:198 calls `sndbuf_play`; when it is written, rrr.h and
+   play_sound_fx 0x1ec03 is the only one src/ calls (src/main.c:198);
    main.c move to REKEN's name in the same commit (the alias line in rrr_names.txt). */
 
 #include <stdlib.h>     /* Watcom: malloc -> _nmalloc 0x2764c, free -> _nfree 0x2a090 */
@@ -294,5 +294,198 @@ int add_sound_fx(short file, unsigned char vol, unsigned char stereo)
         return 0x7d0;
     }
     add_fx2(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol, snd_info_ptr[file].stereo);
+    return 0;
+}
+
+extern void add_stereo_fx(char *start, char *end, unsigned char vol, unsigned char stereo,
+                          unsigned char x, unsigned char y);   /* 0x1cc9a, dma6.c */
+
+/* The stereo variant of add_sound_fx: same three paths, but its add call is add_stereo_fx (0x1eb87)
+   with two extra byte arguments, and its second parameter is tested for the busy/volume arm
+   (`cmp byte ptr [esp + 4],0` at 0x1ea06 and 0x1eb15). It is never called from RRR.EXE, and the
+   bytes leave one question open: the frame is `push esi; sub esp,0xc` with the byte parameters
+   spilled at [esp], [esp+4] and [esp+8], it returns `ret 4` (one stack parameter, at [esp+0x10]),
+   yet 0x1ea56 reads a sixth byte argument from [esp+0x14] - the slot the return address occupies -
+   and pushes it. SPECULATIVE: the source declares six parameters and the caller pushes one, which
+   the `ret 4` fits and the read does not; this is dead code in RRR, so no caller in RRR can say
+   which it is. The six-parameter spelling below is what WCC needs for the two pushed arguments; it
+   gives `ret 8`, which is the difference left in src/nearmiss.txt. */
+int add_stereo_sound_fx(short file, unsigned char vol, unsigned char stereo, unsigned char fourth,
+                        unsigned char fifth)
+{
+    int i;
+
+    if (file < 0 || file >= max_snd_info_ptr)
+        return 0xbc4;
+    if (!check_free_fx())
+        return 0;
+    i = check_snd_buff(file);
+    if (i != -1) {
+        snd_info_ptr[file].n++;
+        if (!stereo || !busy_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end)) {
+            add_stereo_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol,
+                          snd_info_ptr[file].stereo, fifth, fourth);
+            return 0;
+        }
+        if (vol > get_vol_fx2(snd_buff_ptr[i].start, vol))
+            set_vol_fx2(snd_buff_ptr[i].start, vol);
+        return 0;
+    }
+    i = get_free_snd_buff();
+    if (i != -1) {
+        snd_info_ptr[file].n++;
+        snd_buff_ptr[i].avail = 0;
+        snd_buff_ptr[i].file = file;
+        snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[file], &snd_buff_ptr[i].end, &dummy_);
+        if (!snd_buff_ptr[i].start) {
+            snd_info_ptr[file].n--;
+            snd_buff_ptr[i].avail = 1;
+            snd_buff_ptr[i].file = -1;
+            return 0x7d0;
+        }
+        if (stereo && busy_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end)) {
+            if (vol > get_vol_fx2(snd_buff_ptr[i].start, vol))
+                set_vol_fx2(snd_buff_ptr[i].start, vol);
+            return 0;
+        }
+        add_stereo_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol,
+                      snd_info_ptr[file].stereo, fifth, fourth);
+        return 0;
+    }
+    i = get_infreq_snd_buff();
+    if (i == -1)
+        return 0;
+    snd_info_ptr[file].n++;
+    snd_buff_ptr[i].avail = 0;
+    snd_buff_ptr[i].file = file;
+    free(snd_buff_ptr[i].start);
+    snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[file], &snd_buff_ptr[i].end, &dummy_);
+    if (!snd_buff_ptr[i].start) {
+        snd_info_ptr[file].n--;
+        snd_buff_ptr[i].avail = 1;
+        snd_buff_ptr[i].file = -1;
+        return 0x7d0;
+    }
+    add_stereo_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol,
+                  snd_info_ptr[file].stereo, fifth, fourth);
+    return 0;
+}
+
+extern int track_busyp(void);                     /* 0x1cd3f, dma6.c */
+extern void add_track_fx(int track, char *start, char *end, unsigned char vol, unsigned char stereo,
+                         int x, int y);           /* 0x1cd62, dma6.c */
+
+/* The only one of the twelve that RRR's own code calls: 0x103c5 from src/main.c:198, which calls it
+   sndbuf_play today; src/rrr.h and src/main.c now use REKEN's name, and the call site's
+   `(unsigned char)vol` cast is what pins the third parameter to a byte type.
+   CONFIRMED from 0x1ec03-0x1ef0c: EAX = track, EDX = the snd_info index, BL = a char volume
+   (`mov cl,bl` at 0x1ec0c, `movzx ecx,bl` 0x1ecb7, `movzx ecx,cl` 0x1ed91/0x1ef1b); track is checked
+   0..num_tracks INCLUSIVE (`cmp eax,[num_tracks]; jle` at 0x1ec12/0x1ec18, the error names
+   `track %d is outside bounds (%d max)` at line 0x1a4 = 420) while the sound index is checked
+   0..max_snd_info_ptr EXCLUSIVE (line 0x1a8 = 424); both arms share one rc_error call (0x1ec64
+   `jmp 0x1ec30`), one `mov eax,0xbc4` and one return, so the second `return 0xbc4` in the C below is
+   the merged one; track_busyp (0x1cd3f) gates everything and its true case returns straight to the
+   epilogue. add_track_fx (0x1cd62) gets (track, start, end, vol, snd_info[idx].stereo movzx'd,
+   0xff, 0xff) - the two 0xff pushes at 0x1ec96/0x1eca4 and 0x1ef01/0x1ef0b - and the third argument
+   of the debugmsg arms prints snd_buff_ptr[i].end under `%s`/`%d` labels the source got wrong
+   ('add track %d (buff%d) %s , size %d \n', 0x1edb8 and 0x1ef47).
+   CONFIRMED: the least-used path frees the old sample only after checking the slot's file field -
+   and the check is against the field AFTER the new index was stored (0x1ee0a stores, 0x1ee14
+   `cmp dword ptr [ebx+eax+8],-1; jne`), so `assert : %s(%d) : snd ptr illegal` (line 0x1d8 = 472)
+   cannot fire here; the old index is read first and saved (0x1ede5/0x1ee19 `mov [esp],ebx`) for the
+   `%d freeing %s` line. get_infreq_snd_buff returning -1 goes to 'assert : %s(%d) :
+   get_infreq_snd_buf failed' (line 0x1ec = 492) and then returns 0.
+   This function is NOT yet byte-identical (src/nearmiss.txt); the C below is the first draft. */
+int play_sound_fx(int track, int sample, unsigned char vol)
+{
+    int i;
+
+    if (track < 0 || track > num_tracks) {
+        rc_error(" %s(%d) : track %d is outside bounds (%d max)\n", "sndbuf.c", 420,
+                 track, num_tracks);
+        return 0xbc4;
+    }
+    if (sample < 0 || sample >= max_snd_info_ptr) {
+        rc_error(" %s(%d) : sound index %d is outside bounds (%d max)\n", "sndbuf.c", 424,
+                 sample, max_snd_info_ptr);
+        return 0xbc4;
+    }
+    if (track_busyp())
+        return 0;
+    i = check_snd_buff(sample);
+    if (i != -1) {
+        snd_info_ptr[sample].n++;
+        add_track_fx(track, snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol,
+                     snd_info_ptr[sample].stereo, 0xff, 0xff);
+        return 0;
+    }
+    debugmsg("play sound fx\n");
+    i = get_free_snd_buff();
+    if (i != -1) {
+        snd_info_ptr[sample].n++;
+        snd_buff_ptr[i].avail = 0;
+        snd_buff_ptr[i].file = sample;
+        snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[sample], &snd_buff_ptr[i].end, &dummy_);
+        if (!snd_buff_ptr[i].start) {
+            debugmsg("load wave file failed\n");
+            snd_info_ptr[sample].n--;
+            snd_buff_ptr[i].avail = 1;
+            snd_buff_ptr[i].file = -1;
+            return 0x7d0;
+        }
+        add_track_fx(track, snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol,
+                     snd_info_ptr[sample].stereo, 0xff, 0xff);
+        debugmsg("1:add track %d (buff%d) %s , size %d \n", track, i,
+                 snd_info_ptr[sample].name, snd_buff_ptr[i].end);
+        return 0;
+    }
+    i = get_infreq_snd_buff();
+    if (i != -1) {
+        int old = snd_buff_ptr[i].file;
+        snd_info_ptr[sample].n++;
+        snd_buff_ptr[i].avail = 0;
+        snd_buff_ptr[i].file = sample;
+        if (snd_buff_ptr[i].file == -1)
+            rc_error(" assert : %s(%d) : snd ptr illegal", "sndbuf.c", 0x1d8);
+        debugmsg("%d freeing %s\n", old, snd_info_ptr[old].name);
+        free(snd_buff_ptr[i].start);
+        debugmsg("loading %s\n", snd_info_ptr[sample].name);
+        snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[sample], &snd_buff_ptr[i].end, &dummy_);
+        if (!snd_buff_ptr[i].start) {
+            debugmsg("null returned on %s\n", snd_info_ptr[sample].name);
+            snd_info_ptr[sample].n--;
+            snd_buff_ptr[i].avail = 1;
+            snd_buff_ptr[i].file = -1;
+            return 0x7d0;
+        }
+        debugmsg("Do add track NOW\n");
+        add_track_fx(track, snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol,
+                     snd_info_ptr[sample].stereo, 0xff, 0xff);
+        debugmsg("2:add track %d (buff%d) %s , size %d \n", track, i,
+                 snd_info_ptr[sample].name, snd_buff_ptr[i].end);
+        return 0;
+    }
+    /* the strings of this module sit in the game's data object in source-use order (their CONST is
+       byte-identical at 0x51ef8), and get_infreq_snd_buf failed's is the LAST of them: the error arm
+       at 0x1ef4c is reached by the `je` at 0x1edd6, past the whole body. Writing this arm as an else
+       branch, last, is what puts the string there. */
+    rc_error("assert : %s(%d) : get_infreq_snd_buf failed", "sndbuf.c", 0x1ec);
+    return 0;
+}
+
+/* 0x1ef6d. The other half of flush_snd_buffs: slots in use get their sample freed and go back to the
+   free pool (avail = 1, file = -1). It returns 0 - `xor eax,eax` at 0x1efaf, the two bytes that a
+   void spelling loses. */
+int free_all_snds(void)
+{
+    int i;
+
+    for (i = 0; i < max_snd_buff_ptr; i++) {
+        if (!snd_buff_ptr[i].avail) {
+            free(snd_buff_ptr[i].start);
+            snd_buff_ptr[i].file = -1;
+            snd_buff_ptr[i].avail = 1;
+        }
+    }
     return 0;
 }

@@ -195,7 +195,7 @@ int snd_play(int track, int sample, int vol)
     if (tracks[track] != -1 && !snd_track_free(track))
         return 0;
     tracks[track] = sample;
-    sndbuf_play(track, sample, (unsigned char)vol);
+    play_sound_fx(track, sample, (unsigned char)vol);
     return 1;
 }
 
