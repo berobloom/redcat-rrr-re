@@ -83,3 +83,24 @@ void __pascal ADD_ARRAY_TO_ANIM_BASE(anim *list, int *set)
     for (i = 0; set[i] != -1; )
         ADD_ANIM_BASE(&list[set[i++]]);
 }
+
+/* As ADD_ARRAY_TO_ANIM_BASE, but first gives every odd frame its even neighbour's image (the game
+   loads frames[j].image only when (j & 1) == 0, 0x1bdbf `test dl,1`, and stores that register back
+   every round), so a set pages in half the images. */
+void __pascal ADD_DEMI_ARRAY_TO_ANIM_BASE(anim *list, int *set)
+{
+    short i;
+    short j;
+    short n;
+    int image;
+
+    for (i = 0; set[i] != -1; ) {
+        n = set[i];
+        for (j = 0; j < list[n].nframes; j++) {
+            if (!(j & 1))
+                image = list[n].frames[j].image;
+            list[n].frames[j].image = image;
+        }
+        ADD_ANIM_BASE(&list[set[i++]]);
+    }
+}
