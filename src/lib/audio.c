@@ -6,7 +6,7 @@
    0x2a2e4-0x2a331, mod_resample 0x2a331-0x2a562, mod_resample_silence 0x2a562-0x2a5d4, reset_note
    0x2a5d4-0x2a5fb, set_current_pitch 0x2a5fb-0x2a609, set_current_volume 0x2a609-0x2a621,
    setup_audio 0x2a621-0x2a6a2, close_audio 0x2a6a2-0x2a6c0.
-   In this file: the first eleven of those, in address order. NOT in this file: the 11 bytes
+   In this file: all twelve, in address order (11 MATCH; mod_init_tables 1 byte, see its note). NOT in this file: the 11 bytes
    0x2a2ad-0x2a2b8, an `unknown` row (REKEN's debug info has mod_reset_ouput_buffer_ at 1:0x16d93 in
    that gap and its store hits audio.c's own write index at 0x60444 - see the rrr_names.txt line
    0x2a2ad - but the row is not `soundlib`).
@@ -33,12 +33,12 @@
    then `movsx edx,byte [edx+...]` (the sample data, signed bytes) and 0x2a41e
    `cmp dword [edx+0x2d],0` (the loop flag). Field names other than those are ours. */
 typedef struct instrument {
-    unsigned char pad[0x1d];
+    unsigned char pad[0x1d];        /* Watcom packs to 1 byte: 0x1d is unaligned */
     unsigned f1d;                   /* 0x1d sample end, in the same 8.8 scale as channel_s.pos */
     unsigned f21;                   /* 0x21 loop length, subtracted while pos >= it */
+    int f25;                        /* 0x25, not touched here */
     signed char *data;              /* 0x29 the sample, signed 8-bit */
     int f2d;                        /* 0x2d nonzero = play (loop), zero = the note has finished */
-    unsigned char pad31[4];         /* 0x2d-0x30 */
 } instrument;                       /* 0x31 */
 
 /* The channel record, as audio.c sees it: the stride is player.c's 0x5c (0x2a299 `add eax,0x5c`,
@@ -178,6 +178,19 @@ int mod_toggle_track_onoff(int nr)
     return mod_track_allowedp[nr];
 }
 
+/* mod_resample 0x2a331 MATCH (2026-11-29, .work/pi/mod_resample v.py-v3.py, 151 -> 38 -> 6 -> 0 rows).
+   EAX = the four channel records, EDX = the number of output samples. What the bytes fixed:
+   - `ch = &c[j];` at the top of the body, not a `ch++` induction or `c[j]` everywhere (151 / 98 rows):
+     the game holds the record twice, EBX for the strength-reduced &c[j] and EAX = the copy (0x2a35c
+     `mov eax,ebx`), which pushes `right` out of the registers into [esp+0x14].
+   - the switch on an unsigned state (0x2a361 `jb`, 0x2a367 `jbe`), case 1 falling through into case 2.
+   - mono adds the sample unscaled (0x2a3ea-0x2a406 has no `add edx,edx`), stereo adds it twice.
+   - in case 1 only, the sample index is a local `k` set in each arm *before* the track test
+     (0x2a398-0x2a3a2, 0x2a3c3, 0x2a3ea; `k`'s home is [esp+0x10]); case 2 tests first and uses a
+     compiler temporary at [esp+8] (0x2a464). One `k` before `if (mod_stereo)` costs 29 rows.
+   - `right = left = 0x8000;` (also `left = 0x8000; right = left;`): 0x2a348 `mov edi,0x8000` then
+     0x2a355 `mov [esp+0x14],edi`; `left = right = 0x8000;` stores the immediate (6 rows).
+   - the instrument record has a field at 0x25 (data 0x29, loop flag 0x2d, end 0x31). */
 #define ACCUM \
     if (mod_stereo) { \
         if (j == 0 || j == 3) { \
@@ -189,22 +202,41 @@ int mod_toggle_track_onoff(int nr)
         } \
     } else { \
         if (mod_track_allowedp[j]) \
-            left += 2 * (ch->ins->data[ch->pos >> 8] * ch->volume); \
+            left += ch->ins->data[ch->pos >> 8] * ch->volume; \
+    }
+
+#define ACCUM1 \
+    if (mod_stereo) { \
+        if (j == 0 || j == 3) { \
+            k = ch->pos >> 8; \
+            if (mod_track_allowedp[j]) \
+                left += 2 * (ch->ins->data[k] * ch->volume); \
+        } else { \
+            k = ch->pos >> 8; \
+            if (mod_track_allowedp[j]) \
+                right += 2 * (ch->ins->data[k] * ch->volume); \
+        } \
+    } else { \
+        k = ch->pos >> 8; \
+        if (mod_track_allowedp[j]) \
+            left += ch->ins->data[k] * ch->volume; \
     }
 
 void mod_resample(channel_s *c, int n)
 {
     int i, j;
     unsigned left, right;
+    unsigned k;
     channel_s *ch;
 
     for (i = 0; i < n; i++) {
-        left = right = 0x8000;
-        for (ch = c, j = 0; j < 4; j++, ch++) {
+        right = left = 0x8000;
+        for (j = 0; j < 4; j++) {
+            ch = &c[j];
             switch (ch->state) {
             case 1:
                 if (ch->pos < ch->ins->f1d) {
-                    ACCUM
+                    ACCUM1
                     ch->pos += ch->step;
                     break;
                 }
@@ -232,14 +264,19 @@ void mod_resample(channel_s *c, int n)
         rc_error(" %s(%d) : output buffer overflow\n", "audio.c", 218);
 }
 
+/* MATCH (2026-11-29, .work/pi/mod_resample_silence/v.py): the stereo arm writes both bytes and the
+   mono arm one, the same if/else as mod_resample's tail. `if (mod_stereo) <one>; <one>;` does the same
+   thing but schedules the `inc edx` (i++) before the last store (2 rows). Line 240 (0x2a5b8). */
 void mod_resample_silence(int n)
 {
     int i;
 
     for (i = 0; i < n; i++) {
-        if (mod_stereo)
+        if (mod_stereo) {
             out_buffer[output_buffer_ptr++] = 0x80;
-        out_buffer[output_buffer_ptr++] = 0x80;
+            out_buffer[output_buffer_ptr++] = 0x80;
+        } else
+            out_buffer[output_buffer_ptr++] = 0x80;
     }
     if (output_buffer_ptr > max_buffer_size)
         rc_error(" %s(%d) : output buffer overflow\n", "audio.c", 240);
@@ -261,16 +298,19 @@ void set_current_pitch(channel_s *c, int pitch)
     c->step = step_table[pitch];
 }
 
+/* MATCH (2026-11-29, .work/pi/set_current_volume/v.py): clamp the parameter, then one store; WCC
+   splits the store into the v < 0 arm itself (0x2a60d `xor edx,edx; mov [eax+0x14],edx; ret`).
+   Storing in each arm instead gives `mov [eax+0x14],imm` (6 rows), `> 0x3f` 2 rows. */
 void set_current_volume(channel_s *c, int v)
 {
     if (v < 0)
-        c->volume = 0;
+        v = 0;
     else if (v >= 0x40)
-        c->volume = 0x3f;
-    else
-        c->volume = v;
+        v = 0x3f;
+    c->volume = v;
 }
 
+/* setup_audio, close_audio, reset_note, set_current_pitch: MATCH on the first draft (2026-11-29). */
 int setup_audio(int freq)
 {
     max_buffer_size = (mod_stereo + 1) * freq * 4;

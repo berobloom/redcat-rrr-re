@@ -498,3 +498,10 @@ the round-1 reading: the five ties are the allocator's.
    0x1285b and reloads at 0x12864) with frame 0x10 vs our 0xc, and the n/want EDI/EBP mirror
    (0x12831, 0x12a74) - open question 34. (line added 2026-11-28 for QUEUE Q6; history in QUEUE.md
    Q5 and the differs note in src/bull.c)
+0 0x2a331 mod_resample  MATCH 2026-11-29 (QUEUE Q7, src/lib/audio.c): 561 bytes, 151 -> 38 -> 6 -> 0 rows in four batches (.work/pi/mod_resample v.py-v3.py): `ch = &c[j]` in the body, mono unscaled, case 1's index local `k` set per arm before the track test, `right = left = 0x8000`; instrument has a field at 0x25 (see the note above the function).
+0 0x2a562 mod_resample_silence  MATCH 2026-11-29 (QUEUE Q7, src/lib/audio.c): 2 rows -> 0, the stereo arm writes both bytes (if/else), not `if (stereo) one; one;`.
+0 0x2a609 set_current_volume  MATCH 2026-11-29 (QUEUE Q7, src/lib/audio.c): 6 rows -> 0, clamp the parameter then one store.
+0 0x2a5d4 reset_note  MATCH 2026-11-29 (QUEUE Q7, src/lib/audio.c): first draft.
+0 0x2a5fb set_current_pitch  MATCH 2026-11-29 (QUEUE Q7, src/lib/audio.c): first draft.
+0 0x2a621 setup_audio  MATCH 2026-11-29 (QUEUE Q7, src/lib/audio.c): first draft; CONST 208 B identical at 0x54724 with it.
+0 0x2a6a2 close_audio  MATCH 2026-11-29 (QUEUE Q7, src/lib/audio.c): first draft.

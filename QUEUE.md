@@ -848,6 +848,17 @@ Rules for the agent:
   0x14, the game's shape). No names lines yet for 0x844e8/0x844ec/0x60444 - add them with the first
   function that reads them, or check.sh prints `unnamed`.
 
+- 2026-11-29 (day session): group 2 item 7 done - `src/lib/audio.c` has all twelve functions, **11
+  MATCH** (mod_init_tables stays the 1-byte `je` displacement). New MATCHes: mod_resample 0x2a331,
+  mod_resample_silence 0x2a562, reset_note 0x2a5d4, set_current_pitch 0x2a5fb, set_current_volume
+  0x2a609, setup_audio 0x2a621, close_audio 0x2a6a2 (the levers are in the notes above each function).
+  The handoff's `instrument` layout was wrong: there is a field at 0x25 (data at 0x29, the loop flag at
+  0x2d, the record ends at 0x31). Names lines for audio_opened 0x60440, mod_stereo 0x60442,
+  output_buffer_ptr 0x60444, max_buffer_size 0x844e8, out_buffer 0x844ec, sample_freq 0x844f0.
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = **192** = baseline (185 -> 192), WRONG 0, `DATA: 10617
+  of 10617` (data.baseline 10503 -> 10617: audio.c's CONST, 208 B, IDENTICAL at 0x54724).
+  Next in this item's order: read.c (13 functions, 1,614 B), then group 3 (commands.c, sndbuf.c).
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.
