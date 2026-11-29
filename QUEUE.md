@@ -858,6 +858,20 @@ Rules for the agent:
   `src/check.sh 2>&1 | grep -c ' MATCH at'` = **192** = baseline (185 -> 192), WRONG 0, `DATA: 10617
   of 10617` (data.baseline 10503 -> 10617: audio.c's CONST, 208 B, IDENTICAL at 0x54724).
   Next in this item's order: read.c (13 functions, 1,614 B), then group 3 (commands.c, sndbuf.c).
+- 2026-11-30 (overnight): group 2 item 8 done - `src/lib/read.c` has all thirteen functions, **12
+  MATCH** (fill_event 9 rows, recorded in nearmiss.txt: everything matches but WCC10.6 groups the two
+  half-byte expressions instead of interleaving them). New MATCHes: checkgetc 0x3b988, getstring
+  0x3b9a3, getushort 0x3b9c7, lread 0x3b9e7, fill_sample_info 0x3b9ff, fill_song_info 0x3bb2a,
+  fill_pattern 0x3bc45, read_sample 0x3bc8c, new_song 0x3bca7, release_song 0x3bd28, check_signature
+  0x3bd69, mod_read_song 0x3be5c. Content: the MOD tag lives at file offset 0x438 and is one of
+  "M.K.", "M&K!", "M!K!", "FLT4" (research/discoveries.md); a pattern is 4 channels x 64 events and
+  the reader walks it as `pat + ch * 64 + row`, so `song_info.pattern` is an `event *` stepped 0x100
+  per pattern; the instrument record's three count words are `unsigned short` while volume/finetune
+  are signed; the four tag bytes are `char` locals, which is why the game stores a dword then copies
+  the byte (WCC's int temporary). `src/check.sh 2>&1 | grep -c ' MATCH at'` = **204** = baseline
+  (201 -> 204 with the module's first pass; wrong 0; `DATA: 10749 of 10749`, data.baseline 10617 ->
+  10749: read.c's CONST 40 B and 223 B blocks IDENTICAL in place).
+  Next in this item's order: group 3, commands.c (24 functions, 1,277 B) then sndbuf.c (12, 3,055 B).
 
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
