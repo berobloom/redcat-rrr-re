@@ -24,6 +24,9 @@ extern int  anim_base[];          /* 0x7552c */
 
 extern void rc_error(char *fmt, ...);     /* 0x1be78, WINLIB rctools.c */
 
+/* The guard and the argument order are the game's: 0x1bc88 `test dx,dx; je` the shared epilogue,
+   and 0x1bc97/0x1bc99 put the option in EDX and argv[i] in EAX, so the option is stricmp's second
+   argument. Dropping the guard costs 2 rows and the order 7. */
 short check_arg_strs(char *opt, short argc, char **argv)
 {
     short i;
@@ -56,7 +59,7 @@ typedef struct { short nframes; short f2; anim_frame *frames; } anim;
 void __pascal ADD_ANIM_BASE(anim *a)
 {
     short i;
-    unsigned short j;
+    unsigned short j;      /* 0x1bd23 `movzx eax,dx`: an `int j` costs 15 rows, a short one 1 */
     short image;
 
     if (!reset_anim_base_ok)
@@ -80,6 +83,9 @@ void __pascal ADD_ARRAY_TO_ANIM_BASE(anim *list, int *set)
 {
     short i;
 
+    /* the empty increment is what gives the game's `jmp test` at 0x1bd7e and its bottom test; a
+       `while` here keeps a top test and costs 13 rows, and puts the two parameters in the wrong
+       registers (the game: EDI = set, EBP = list) */
     for (i = 0; set[i] != -1; )
         ADD_ANIM_BASE(&list[set[i++]]);
 }
@@ -91,8 +97,8 @@ void __pascal ADD_DEMI_ARRAY_TO_ANIM_BASE(anim *list, int *set)
 {
     short i;
     short j;
-    short n;
-    int image;
+    short n;              /* 0x1bdb8 `mov bx,[ebx]`: WCC reads the int element as a 16-bit load */
+    int image;          /* 0x1bdca `movsx edi, word [...]`: a short holder stores into DI only */
 
     for (i = 0; set[i] != -1; ) {
         n = set[i];
@@ -103,4 +109,27 @@ void __pascal ADD_DEMI_ARRAY_TO_ANIM_BASE(anim *list, int *set)
         }
         ADD_ANIM_BASE(&list[set[i++]]);
     }
+}
+
+/* The other modules' functions this one calls, under the names rrr_names.txt gives them. */
+extern void fast_snd_exit(void);      /* 0x20cdf, SOUNDLIB easy.c (a register call) */
+extern void UNINSTALLINT9(void);      /* 0x26a73, WINLIB int9v2.c */
+extern void disable_vb(void);         /* 0x1f579, WINLIB rctools.c */
+/* Placeholders: rrr_libmap.tsv says these two are Fastgraph 4.03 (libmatch, byte for byte): 0x28a88
+   MOUSEFIN.ASM, whose only code public in FG32.LIB is _fg_mousefin, and 0x28ac1 SETMODE.ASM. Both
+   are called cdecl (0x1be2b `push 3` with an `add esp,4` after). SPECULATIVE which public 0x28a88
+   is; the argument 3 is the game's, from 0x1be2b. */
+void __cdecl fn_28a88(void);
+void __cdecl fn_28ac1(int mode);
+extern void exit(int status);         /* 0x20cf1, CLIB3R.LIB module exit: a register call, so the
+                                          game passes it in EAX (0x1be35) */
+
+void __pascal DO_USER_EXIT(int code)
+{
+    fast_snd_exit();
+    UNINSTALLINT9();
+    disable_vb();
+    fn_28a88();
+    fn_28ac1(3);
+    exit(code);
 }

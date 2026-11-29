@@ -584,6 +584,9 @@
 0x1bd71 ADD_ARRAY_TO_ANIM_BASE # CONFIRMED: REKEN debug info, WINLIB stdlib.c (48 bytes, same bytes as REKEN); alias of mem_images_add_set
 0x1bda1 ADD_DEMI_ARRAY_TO_ANIM_BASE # CONFIRMED: REKEN debug info, WINLIB stdlib.c (118 bytes, same bytes as REKEN); alias of mem_images_add_set_half
 0x1be17 DO_USER_EXIT         # CONFIRMED: REKEN debug info, WINLIB stdlib.c (42 bytes, same bytes as REKEN); alias of user_exit
+0x5fe00 anim_base_ptr      # STRONGLY SUPPORTED: REKEN debug info names exactly three globals for WINLIB stdlib.c (wdbg.py globals: `_anim_base_ptr`, `_reset_anim_base_ok`, `_anim_base`) and RRR's stdlib.c code (0x1bcb7-0x1be17) touches exactly three; this is the one RESET_ANIM_BASE zeroes and ADD_ANIM_BASE counts against 10000; alias of mem_images_count
+0x5fe04 reset_anim_base_ok # STRONGLY SUPPORTED: as anim_base_ptr; the byte RESET_ANIM_BASE sets to 1 and ADD_ANIM_BASE tests, its error text being "anim base not properly reset."
+0x7552c anim_base          # STRONGLY SUPPORTED: as anim_base_ptr; the -1-terminated list itself; alias of mem_images
 0x1c5b5 DSPOut               # CONFIRMED: REKEN debug info, SOUNDLIB dma6.c (47 bytes, same bytes as REKEN)
 0x1c5e4 set_dsp_vars         # CONFIRMED: REKEN debug info, SOUNDLIB dma6.c (155 bytes, same bytes as REKEN); alias of fn_1c5e4
 0x1c67f dsp_version          # CONFIRMED: REKEN debug info, SOUNDLIB dma6.c (182 bytes, same bytes as REKEN)

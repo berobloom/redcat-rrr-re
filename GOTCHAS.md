@@ -195,7 +195,16 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   (`stage_is_last` 0x1ae67). The mirror case: the game's `jmp test; body; test: cmp; jl` (entry jump,
   bottom test) needs the increment out of the header - `for (i = 0; i < count; ) pal[i++] = v;`, a
   plain `while` gives the top test and a `do` drops the entry jump (`RESET_VGA_PALETTE` 0x32241, 7 ->
-  3 rows, src/lib/pal.c).
+  3 rows, src/lib/pal.c). Same again in WINLIB: `for (i = 0; set[i] != -1; ) f(&list[set[i++]]);`
+  gives ADD_ARRAY_TO_ANIM_BASE 0x1bd71's entry jmp + bottom test **and** its EDI/EBP parameter homes;
+  the same loop as a `while` keeps a top test and swaps the two (13 rows, 2026-11-29).
+- **An `int` array element read into a `short` local is a 16-bit memory load:** `short n = set[i];`
+  over an `int *set` compiles to `mov bx,[ebx]` at the element's own address, which is what
+  ADD_DEMI_ARRAY_TO_ANIM_BASE 0x1bda1 has (CONFIRMED 2026-11-29: the value is then used as a full
+  32-bit index, so WCC narrows the *load*, not the type, and the terminator test on the same element
+  stays `cmp dword [m],-1`). Mirror: a short field assigned to an `int` local gives
+  `movsx e*, word [m]`, keeping the local short gives `mov r16,[m]` - one row either way (ADD_DEMI's
+  `image`, ADD_ANIM_BASE's 0x1bd0d).
 - **Two calls in an if/else, not `cond ? 1 : 0`:** Watcom cross-jumps them into the game's
   `test ax,ax; je; mov eax,1; jmp; xor eax,eax` (sound_init's `/STEREO`, 13 -> 10 rows); the ternary
   gives `setne al; movzx eax,al`.

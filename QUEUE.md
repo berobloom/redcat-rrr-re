@@ -509,6 +509,28 @@ Rules for the agent:
     `DATA: 9710 of 9710`. Next in this item's order: WINLIB stdlib.c (6 functions, 450 B), then
     rcimgret.c, rcobj.c, rcpcx.c.
 
+- 2026-11-29 (overnight, later): group 1 item 4 done - new `src/lib/stdlib.c`, all six `winlib`
+  functions MATCH on the first or second try, the whole 450-byte module is real C: check_arg_strs
+  0x1bc7f (its `stricmp(argv[i], opt)` argument order and an `if (argc)` guard - 9 -> 0 rows,
+  .work/pi/check_arg_strs/v.py), RESET_ANIM_BASE 0x1bcb7 (first try), ADD_ANIM_BASE 0x1bce0 (1 row:
+  `unsigned short j` for the duplicate search), ADD_ARRAY_TO_ANIM_BASE 0x1bd71 (13 -> 0 with
+  `for (i = 0; set[i] != -1; )` + `set[i++]`: the rotation also fixes the two pascal parameter
+  registers), ADD_DEMI_ARRAY_TO_ANIM_BASE 0x1bda1 (1 row: `int image`), DO_USER_EXIT 0x1be17 (first
+  try; CONFIRMED it calls the register-convention clib `exit` with the code in EAX). Alias rule
+  applied in the same commits: src/ now calls check_arg_strs / RESET_ANIM_BASE /
+  ADD_ARRAY_TO_ANIM_BASE / ADD_DEMI_ARRAY_TO_ANIM_BASE / DO_USER_EXIT (was has_arg,
+  mem_images_reset, mem_images_add_set, mem_images_add_set_half, user_exit); rrr.h's placeholder
+  `#pragma aux` lines came along unchanged, so no call site moved. REKEN's three stdlib.c globals are
+  now names-file aliases (anim_base_ptr 0x5fe00, reset_anim_base_ok 0x5fe04, anim_base 0x7552c,
+  STRONGLY SUPPORTED mapping, one REKEN name per global the module touches); 0x28a88/0x28ac1 stay
+  `fn_` placeholders (Fastgraph MOUSEFIN/SETMODE per rrr_libmap.tsv). Its CONST (80 B: "stdlib.c"
+  and the two `%s(%d)` messages) is IDENTICAL in place at 0x51b45 and WCC puts the file-name literal
+  before the message literal, as raceanim.c does. `src/check.sh 2>&1 | grep -c ' MATCH at'` = 146 =
+  baseline, `grep -c WRONG` = 0, `DATA: 9790 of 9790` (data.baseline 9677 -> 9790). Two levers in
+  GOTCHAS: the loop rotation deciding parameter registers, and WCC narrowing an int element's load
+  to `mov r16,[m]` for a `short` local. Next in this item's order: WINLIB rcimgret.c (4 functions,
+  288 B), then rcobj.c, rcpcx.c.
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.
