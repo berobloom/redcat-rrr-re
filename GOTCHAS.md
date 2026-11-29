@@ -295,6 +295,16 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   the game's one `add edx,[esp+dx1]` shared by both corners; without the inner parentheses Watcom
   adds `dx1 + dx2` first and recomputes per corner (racer_contact 0x1404a, 58 -> 35 rows).
 
+- **The game's two loop counters are one index written as a sum:** UNPACK_PCC_FILE_SCREEN 0x23544
+  runs the row in EBX (its parameter loaded at the loop head, 0x23563, `inc ebx` 0x23582, multiplied
+  at 0x23572) while ECX counts the rounds against the global: the source is
+  `fn_233f3(screen_buf + (screen_w * (row + i) + x), src)` and WCC strength-reduces `row + i` into
+  that second register. Two explicit counters (`i++; row++;`) never get below 11 rows and swap the two
+  registers; `screen_buf + screen_w * (row + i) + x`, without the inner parentheses, is 3 rows
+  (24 variants, .work/pi/UNPACK_PCC_FILE_SCREEN v.py/v2.py). Same reduction one function later: the
+  odd `imul ebx, edi, 0` + `add ebx,[dst]` + `add ebx,edi` at 0x2366d-0x23682 is the start value of a
+  reduced `dst + stride * i` (UNPACK_PCC_FILE_BUFFER2 0x2365e, MATCH 2026-11-30).
+
 - **The order of the declaration list picks the stack slots and who keeps a register** (EBP here);
   `int hb, ha, s;` rather than `ha, hb, s;` gives racer_bounce 0x14534 the game's EBP/spill choice and
   with it the `shl/add/mov` index shape instead of a scaled index (15 rows -> 0). On a function with

@@ -1935,3 +1935,23 @@ All 32-bit programs are Watcom C, LE format, bound to DOS/4GW. Details in
   probe as well. The upper-case entries are `__pascal` (left-to-right pushes, `ret 4`/`ret 8`).
   WAITMILLISEC (= the game's `delay_ms`) busy-waits on `clock() * 100` against `ms * 100 / 10 +
   clock() * 100`, unsigned (`jb`), through the clock thunk 0x32cce.
+
+- CONFIRMED (2026-11-30): WINLIB rcpcx.c is whole in `src/lib/rcpcx.c` - all nine `winlib` rows of
+  rrr_libmap.tsv (0x23290-0x233f3, 0x234c6-0x23502, 0x23544-0x23595, 0x2365e-0x2369f, 0x23c7a-0x23ce4,
+  667 bytes) MATCH with no WRONG fixup. What its bytes fix: the module's PCC unpackers call the same
+  row-unpack helper twice, at 0x233f3 (UNPACK_PCC_FILE_SCREEN 0x23583 and the `unknown`-row function
+  at 0x23502, `ret 4`) and at 0x23445 (UNPACK_PCC_FILE_BUFFER2 0x2367c, the davilex-diff row), each
+  time with the destination in EAX and the source in EDX - a register call, so the PCC byte source is
+  their leftmost parameter and the count is their last (`ret 0xc` / `ret 0x10`). rcpcx.c's image size
+  is three adjacent dwords 0x80038/0x8003c/0x80040, the first clamped to `screen_h` and the second to
+  `screen_w` (0x23555, 0x2378f, 0x237a3); REKEN names three adjacent rcpcx.c data globals in the same
+  order (`_depth`, `_width`, `_image_bytes`, wdbg.py) - STRONGLY SUPPORTED, and UNPACK_PCC_FILE_SCREEN
+  clamps to `screen_h - 1` there (0x2355d) while the 0x23502 variant clamps to `screen_h`.
+  save_pcx_file 0x23c7a and save_gif_file 0x23cbe are the same screen dump with two Fastgraph writers:
+  `fg_makepcx` 0x20d1f (MAKEPCX.ASM) and `fg_makegif` 0x322bb (MAKEGIF.ASM, public `_fg_makegif`), both
+  __cdecl with five pushed arguments (`add esp,0x14`) in the order (0, screen_w - 1, 0, screen_h - 1,
+  name) - exactly what main.c's screenshot 0x1075a already spells - and save_pcx_file brackets its
+  call with the pair 0x29790/0x297c1 gated on the dword at 0x80cf8. Those two sit in the `unknown` row
+  0x295bb-0x29854 between WINLIB mouse.c's g_bk_mouse_set 0x2952b and SET_MOUSE_ON 0x29854 and take no
+  argument, so they hide and restore the mouse sprite around the dump (STRONGLY SUPPORTED: REKEN's
+  mouse.c names `_mouse_on`; the RRR address 0x80cf8 for it is SPECULATIVE).

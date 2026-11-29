@@ -4,13 +4,14 @@
    same bytes as REKEN's copy; names from REKEN's debug info - a lower-case `name_` is a register call
    written without the `_`, an upper-case name is __pascal, cf. FADE_AWAY's `ret 0xc` at 0x23337 and
    SET_PCX_PALETTE's `ret 4` at 0x234d6).
-   All four in the first block are written and MATCH: xvga_set_palette 0x23290-0x2329e,
-   FADE_AWAY 0x2329e-0x2333a, FADE_IN 0x2333a-0x233f3, SET_PCX_PALETTE 0x234c6-0x23502.
+   All nine `winlib` functions of the module are written and MATCH: xvga_set_palette 0x23290-0x2329e,
+   FADE_AWAY 0x2329e-0x2333a, FADE_IN 0x2333a-0x233f3, SET_PCX_PALETTE 0x234c6-0x23502,
+   UNPACK_PCC_FILE_SCREEN 0x23544-0x23595, UNPACK_PCC_FILE_BUFFER2 0x2365e-0x2368e,
+   UNPACK_PCC_BUFFER_BUFFER 0x2368e-0x2369f, save_pcx_file 0x23c7a-0x23cbe, save_gif_file
+   0x23cbe-0x23ce4.
    Not in this file: the ranges rrr_libmap.tsv gives as `unknown` (0x233f3-0x23445, 0x23502-0x23544,
    0x23595-0x2365e, 0x23ce4-0x23f2c) and as `davilex-diff` (0x23445-0x234c6, 0x2369f-0x23c7a: RRR's
-   own rcpcx.c variants, which REKEN's bytes are not), plus the rest of the module
-   (UNPACK_PCC_FILE_SCREEN 0x23544, UNPACK_PCC_FILE_BUFFER2 0x2365e, UNPACK_PCC_BUFFER_BUFFER
-   0x2368e, save_pcx_file 0x23c7a, save_gif_file 0x23cbe). */
+   own rcpcx.c variants, which REKEN's bytes are not). */
 #include <string.h>
 
 /* Fastgraph 4.03 (rrr_libmap.tsv rows `libmatch`): SETDACS.ASM at 0x3211f (pal.c names its public
@@ -22,6 +23,13 @@
 extern void __cdecl fg_setdacs(int colour, int n, void *rgb);   /* 0x3211f, __cdecl (pal.c) */
 extern int  fn_3215d(void);                             /* Fastgraph MEASURE.ASM */
 extern void __cdecl fn_321f4(int n);                            /* Fastgraph STALL.ASM */
+extern void __cdecl fg_makepcx(int x0, int x1, int y0, int y1, char *name);  /* 0x20d1f, MAKEPCX.ASM */
+extern void __cdecl fg_makegif(int x0, int x1, int y0, int y1, char *name);  /* 0x322bb, MAKEGIF.ASM */
+
+/* The game's own screen geometry (src/rrr.h 199-248): the buffer plus its two shorts. Declared
+   byte-pointed here because rcpcx.c does arithmetic on it and Watcom rejects `void *` arithmetic. */
+extern short screen_w, screen_h;                        /* 0x7f95e, 0x7f962 */
+extern unsigned char *screen_buf;                       /* 0x7f954 */
 
 /* src/rrr.h's `palette[256][3]`, the game's own DAC mirror. */
 extern unsigned char palette[768];                      /* 0x7fd38 */
@@ -140,4 +148,101 @@ void __pascal SET_PCX_PALETTE(short n)
         SET_VGA_PALETTE(palette, 256);
         break;
     }
+}
+
+/* ---- 0x23544 -------------------------------------------------------------------------------- */
+
+/* The unpack helper this and the two functions below call: destination in EAX, source in EDX, so a
+   register call (0x23583/0x23529). RRR's copy of it is the `unknown` row 0x233f3-0x23445, so it has
+   no REKEN name to borrow and keeps its placeholder. */
+extern void fn_233f3(void *dst, void *src);                   /* 0x233f3 */
+extern void fn_23445(void *dst, void *src);                   /* 0x23445, the davilex-diff row */
+
+/* The image size rcpcx.c unpacks into: three adjacent dwords at 0x80038/0x8003c/0x80040, here the
+   row count, clamped to the screen height at 0x23555-0x2355e (`if (screen_h <= depth)` - the load
+   comes before the `dec`, so the test is on screen_h itself). REKEN's debug info names exactly three
+   data globals for rcpcx.c after its palette - `_depth`, `_width`, `_image_bytes` - adjacent at
+   2:0x27028/0x2702c/0x27030 (wdbg.py globals), and the rcpcx.c block here uses three adjacent dwords
+   with the second one clamped against screen_w (0x237a3-0x237ab, in the davilex-diff variant) and the
+   third loaded from the word at 0x7fcfa (0x237b0). STRONGLY SUPPORTED mapping, same order. */
+extern int depth;                                             /* 0x80038 */
+
+/* __pascal (src, x, row): unpack PCC rows into the screen buffer at column x, starting at row.
+   The row index in the address is `row + i`: WCC strength-reduces that sum into a second counter,
+   which is why the bytes have two counters - EBX holds row+i (the param loaded at 0x23563, `inc ebx`
+   per round, 0x23572 `imul eax,ebx`) and ECX counts the rounds against the global, re-read at
+   0x23588 every round. `screen_buf + (screen_w * (row + i) + x)` with the inner parentheses is what
+   gives the game's `lea edx,[eax+edi]` + `add eax,edx` (0x23575/0x2357e); the same expression written
+   `screen_buf + screen_w * row + x` with two explicit counters is 11 rows and parenthesising it alone
+   9, `screen_buf + screen_w * (row + i) + x` 3, and no spelling of two explicit counters reaches 0
+   (24 variants, .work/pi/UNPACK_PCC_FILE_SCREEN v.py/v2.py). Its one caller is 0x23c63, inside the
+   davilex-diff row 0x2369f-0x23c7a (E8 scan of the code object). */
+void __pascal UNPACK_PCC_FILE_SCREEN(void *src, int x, int row)
+{
+    int i;
+
+    if (screen_h <= depth)
+        depth = screen_h - 1;
+    for (i = 0; i < depth; i++)
+        fn_233f3(screen_buf + (screen_w * (row + i) + x), src);
+}
+
+/* ---- 0x2365e -------------------------------------------------------------------------------- */
+
+/* __pascal (src, dst, stride, n): the same for a plain buffer. The destination address is the
+   strength-reduced `dst + stride * i`: the game takes its start value as `imul ebx, edi, 0`
+   (0x2366d, stride times the initial i) plus dst, and adds stride every round (0x23682). The two
+   middle parameters are (dst, stride) in that order: 0x23669 reads the stride at [esp+0x14] = the
+   third parameter pushed and 0x23672 the base at [esp+0x18] = the second (the reverse order is 2 rows). */
+void __pascal UNPACK_PCC_FILE_BUFFER2(void *src, char *dst, int stride, int n)
+{
+    int i;
+
+    for (i = 0; i < n; i++)
+        fn_23445(dst + stride * i, src);
+}
+
+/* ---- 0x2368e -------------------------------------------------------------------------------- */
+
+/* __pascal, four params, only the last one ([esp+4], `ret 0x10`) read: an empty counting loop over
+   n - 1, with the counter left in EAX. A stub - no E8 call to it anywhere in the code object. */
+void __pascal UNPACK_PCC_BUFFER_BUFFER(void *a, void *b, void *c, int n)
+{
+    int i;
+
+    for (i = 0; i < n - 1; i++)
+        ;
+}
+
+/* ---- 0x23c7a -------------------------------------------------------------------------------- */
+
+/* The two calls that bracket the PCX write are in the `unknown` row 0x295bb-0x29854, between
+   WINLIB mouse.c's g_bk_mouse_set 0x2952b and SET_MOUSE_ON 0x29854: they take no argument and the
+   flag gates both, so they hide and restore the mouse sprite (mouse.c is QUEUE Q7 group 4). */
+extern void fn_29790(void);                                   /* 0x29790 */
+extern void fn_297c1(void);                                   /* 0x297c1 */
+extern int mouse_on;                                          /* 0x80cf8, SPECULATIVE name */
+
+/* A register call (REKEN `save_pcx_file_`, no stack parameters read, `ret` with no byte count).
+   The five pushes at 0x23c8c-0x23ca1 are Fastgraph's, right to left, so the source order is
+   fg_makepcx(0, screen_w - 1, 0, screen_h - 1, name) exactly as main.c's screenshot 0x1075a spells
+   it, and `add esp,0x14` (20 bytes) says __cdecl. Its one caller is 0x1f139 (WINLIB, E8 scan). */
+int save_pcx_file(char *name)
+{
+    if (mouse_on)
+        fn_29790();
+    fg_makepcx(0, screen_w - 1, 0, screen_h - 1, name);
+    if (mouse_on)
+        fn_297c1();
+    return 0;
+}
+
+/* ---- 0x23cbe -------------------------------------------------------------------------------- */
+
+/* The same with Fastgraph MAKEGIF.ASM (public _fg_makegif 0x322bb, `push ebp; mov ebp,esp;
+   sub esp,0x6c`, five pushed arguments and `add esp,0x14` at our call site); no E8 call to it. */
+int save_gif_file(char *name)
+{
+    fg_makegif(0, screen_w - 1, 0, screen_h - 1, name);
+    return 0;
 }

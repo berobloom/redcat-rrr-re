@@ -601,6 +601,34 @@ Rules for the agent:
   UNPACK_PCC_FILE_BUFFER2 0x2365e, UNPACK_PCC_BUFFER_BUFFER 0x2368e, save_pcx_file 0x23c7a,
   save_gif_file 0x23cbe), then SOUNDLIB easy.c.
 
+- 2026-11-30 (overnight): group 1 item 7 **finished** - `src/lib/rcpcx.c` now holds all nine `winlib`
+  functions of WINLIB rcpcx.c and **all nine MATCH**. The five new ones: UNPACK_PCC_FILE_SCREEN 0x23544,
+  UNPACK_PCC_FILE_BUFFER2 0x2365e, UNPACK_PCC_BUFFER_BUFFER 0x2368e (a 17-byte stub: an empty loop over
+  `n - 1`, its last parameter), save_pcx_file 0x23c7a and save_gif_file 0x23cbe (register calls, REKEN
+  `name_`). Four matched on the first draft with no variant; UNPACK_PCC_FILE_SCREEN 11 -> 0 rows with one
+  content finding and 24 spellings in two batches (.work/pi/UNPACK_PCC_FILE_SCREEN v.py/v2.py): the row
+  index is a **sum inside the multiply**, `fn_233f3(screen_buf + (screen_w * (row + i) + x), src)`, and
+  WCC strength-reduces `row + i` into the game's second counter (EBX, its parameter loaded at the loop
+  head 0x23563; ECX counts the rounds against the global, re-read every round). Two explicit counters
+  never get below 11 rows and swap the registers; without the inner parentheses 3 rows (new GOTCHAS
+  lever). BUFFER2's 2 rows were its parameter order: (src, dst, stride, n) - the base is the second
+  parameter pushed ([esp+0x18] at 0x23672) and the stride the third ([esp+0x14] at 0x23669) - and its
+  odd `imul ebx,edi,0` is the reduced `dst + stride * i` at i = 0. New names: `fg_makegif` 0x322bb
+  (Fastgraph 4.03 MAKEGIF.ASM, public `_fg_makegif`, CONFIRMED) and `depth` 0x80038 (REKEN's rcpcx.c
+  `_depth`, STRONGLY SUPPORTED: first of the module's three adjacent data globals; `width` 0x8003c and
+  `image_bytes` 0x80040 named in the same names-file line, unused in src/). 0x80cf8 (`mouse_on`,
+  SPECULATIVE), 0x29790, 0x297c1 (the mouse hide/restore pair, STRONGLY SUPPORTED by their place between
+  mouse.c's g_bk_mouse_set and SET_MOUSE_ON), 0x233f3 and 0x23445 stay placeholders - check.sh lists them
+  as `unnamed`, not WRONG. rcpcx.c's `_TEXT` still prints DISAGREES: its rows are not contiguous (the
+  `unknown`/davilex-diff ranges between them), as a half-written module's data lines do.
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = **163** = baseline (158 -> 163), `grep -c WRONG` = 0,
+  `DATA: 10111 of 10111` (these five add no literals); `progress.py`: 129 of 147 byte-identical, 16 near
+  misses, `src/lib/` 34 MATCH / 2 near misses. Decision for the pass rules: five functions this pass - the
+  module is complete, so the 6-function cap was not reached; group 1 (pal, fileio, filepath, stdlib,
+  rcimgret, rcobj, rcpcx) is **done** and the next module in this item's order is SOUNDLIB easy.c (1
+  function, 17 B, `fast_snd_exit` 0x20cdf already named), then notes.c, automato.c, support.c, tracker.c,
+  player.c, audio.c, read.c.
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.
