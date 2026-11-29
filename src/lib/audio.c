@@ -24,6 +24,8 @@
    _max_buffer_size 2:0x2b524 differ by exactly 0x37d8 = 3574 dwords, and create_step_table writes
    exactly 3574 entries (0x2a274 `cmp ebx,0x37d8`). */
 
+#include <stdlib.h>
+
 /* The instrument record, as audio.c sees it: its size 0x31 is player.c's stride (0x2b55e
    `imul edx,edx,0x31`) and the four fields here are fixed by mod_resample's displacements:
    0x2a37c `cmp esi,[edx+0x1d]` (the sample end, against the channel position), 0x2a435
@@ -52,7 +54,8 @@ typedef struct instrument {
    (its own view of the same record); field names other than the offsets are ours. */
 typedef struct channel_s {
     instrument *ins;                /* 0x00 current instrument record */
-    int state;                      /* 0x04 switch in mod_resample: 1 = playing, 2 = past the end */
+    unsigned state;                 /* 0x04 switch in mod_resample: 1 = playing, 2 = past the end
+                                       (unsigned: the switch tests it with jb/jbe, 0x2a361/0x2a367) */
     unsigned pos;                   /* 0x08 position in the sample, 8.8 */
     int step;                       /* 0x0c = step_table[pitch], the sample step */
     int pad10;                      /* 0x10 */
@@ -78,7 +81,13 @@ extern unsigned char *out_buffer;       /* 0x844ec, REKEN's _buffer: the output 
    offset its _step_table 2:0x27d4c maps to RRR's 0x80d10 (+0x58fc4), so the three are one run and
    their names carry over (CONFIRMED for step_table, STRONGLY SUPPORTED for the other two). */
 
+extern short audio_opened;              /* 0x60440, REKEN's audio.c _opened */
+extern int sample_freq;                 /* 0x844f0, REKEN's _sample_freq */
+
 extern void rc_error(char *fmt, ...);   /* 0x1be78, WINLIB rctools.c: rc_error(fmt, file, line, ...) */
+extern void debugmsg(const char *fmt, ...); /* 0x1f063, WINLIB rctools.c */
+void set_current_pitch(channel_s *c, int pitch);
+void close_audio(void);
 
 /* CONFIRMED (2026-11-29): the division is unsigned (0x2a265 `xor edx,edx` + 0x2a267 `div ecx`, not
    `sar`/`idiv`), so the parameter and the table are unsigned; the dividend is the literal
@@ -167,4 +176,118 @@ int mod_toggle_track_onoff(int nr)
         rc_error(" %s(%d) : illegal mod track nr %d (0..%d)\n", "audio.c", 129, nr, 4);
     mod_track_allowedp[nr] = !mod_track_allowedp[nr];
     return mod_track_allowedp[nr];
+}
+
+#define ACCUM \
+    if (mod_stereo) { \
+        if (j == 0 || j == 3) { \
+            if (mod_track_allowedp[j]) \
+                left += 2 * (ch->ins->data[ch->pos >> 8] * ch->volume); \
+        } else { \
+            if (mod_track_allowedp[j]) \
+                right += 2 * (ch->ins->data[ch->pos >> 8] * ch->volume); \
+        } \
+    } else { \
+        if (mod_track_allowedp[j]) \
+            left += 2 * (ch->ins->data[ch->pos >> 8] * ch->volume); \
+    }
+
+void mod_resample(channel_s *c, int n)
+{
+    int i, j;
+    unsigned left, right;
+    channel_s *ch;
+
+    for (i = 0; i < n; i++) {
+        left = right = 0x8000;
+        for (ch = c, j = 0; j < 4; j++, ch++) {
+            switch (ch->state) {
+            case 1:
+                if (ch->pos < ch->ins->f1d) {
+                    ACCUM
+                    ch->pos += ch->step;
+                    break;
+                }
+                ch->state = 2;
+                ch->pos -= ch->ins->f1d;
+            case 2:
+                if (!ch->ins->f2d) {
+                    ch->state = 0;
+                    break;
+                }
+                while (ch->pos >= ch->ins->f21)
+                    ch->pos -= ch->ins->f21;
+                ACCUM
+                ch->pos += ch->step;
+                break;
+            }
+        }
+        if (mod_stereo) {
+            out_buffer[output_buffer_ptr++] = left >> 8;
+            out_buffer[output_buffer_ptr++] = right >> 8;
+        } else
+            out_buffer[output_buffer_ptr++] = left >> 8;
+    }
+    if (output_buffer_ptr > max_buffer_size)
+        rc_error(" %s(%d) : output buffer overflow\n", "audio.c", 218);
+}
+
+void mod_resample_silence(int n)
+{
+    int i;
+
+    for (i = 0; i < n; i++) {
+        if (mod_stereo)
+            out_buffer[output_buffer_ptr++] = 0x80;
+        out_buffer[output_buffer_ptr++] = 0x80;
+    }
+    if (output_buffer_ptr > max_buffer_size)
+        rc_error(" %s(%d) : output buffer overflow\n", "audio.c", 240);
+}
+
+void reset_note(channel_s *c, int v, int p)
+{
+    c->pos = 0;
+    c->state = 1;
+    c->f34 = 0;
+    c->f18 = p;
+    c->f20 = v;
+    set_current_pitch(c, p);
+}
+
+void set_current_pitch(channel_s *c, int pitch)
+{
+    c->pitch = pitch;
+    c->step = step_table[pitch];
+}
+
+void set_current_volume(channel_s *c, int v)
+{
+    if (v < 0)
+        c->volume = 0;
+    else if (v >= 0x40)
+        c->volume = 0x3f;
+    else
+        c->volume = v;
+}
+
+int setup_audio(int freq)
+{
+    max_buffer_size = (mod_stereo + 1) * freq * 4;
+    if (audio_opened)
+        close_audio();
+    debugmsg(" mod size : %d\n", max_buffer_size);
+    sample_freq = freq;
+    out_buffer = malloc((mod_stereo + 1) * freq * 4);
+    if (!out_buffer)
+        rc_error(" %s(%d) : Insufficient memory", "audio.c", 298);
+    audio_opened = 1;
+    return sample_freq;
+}
+
+void close_audio(void)
+{
+    if (audio_opened)
+        free(out_buffer);
+    audio_opened = 0;
 }
