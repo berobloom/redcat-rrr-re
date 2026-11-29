@@ -21,9 +21,8 @@ Short: where the project stands, and what is next. History is in git; no diary.
 0. **2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`** (rules: MATCHING.md section 2).
    Done: beep 7/7, pal 2/3, fileio 1/1, filepath 1/2, stdlib 6/6, rcimgret 4/4, rcobj 6/6, rcpcx
    9/9, easy 1/1, notes 1/1, automato 5/5, support 5/5, tracker 2/2, player 8/8 (7 MATCH, setup_effect
-   17 rows) and audio 5/12 (4 MATCH; mod_init_tables 1 byte, the `je` into the tail-merged ret) -
-   185 = baseline, 0 WRONG, DATA 10503/10503. Next: audio.c's seven rows after 0x2a331 (mod_resample,
-   mod_resample_silence, reset_note, set_current_*); their bytes are read up in the Q7 notes.
+   17 rows) and audio 5/12 (4 MATCH; mod_init_tables 1 byte, the `je` into the tail-merged ret) - 185
+   = baseline, 0 WRONG, DATA 10503/10503. Next: audio.c's seven rows after 0x2a331, read up in Q7.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

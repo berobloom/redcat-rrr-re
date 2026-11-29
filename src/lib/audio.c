@@ -41,7 +41,8 @@ typedef struct instrument {
 
 /* The channel record, as audio.c sees it: the stride is player.c's 0x5c (0x2a299 `add eax,0x5c`,
    0x2a276 `lea ebx,[eax+0x170]` = 4 records). The fields are fixed by the offsets: pos 0x08 and
-   state 0x04 (mod_resample 0x2a359 `mov edx,[ebx]`, 0x2a35e `cmp edx,1`, 0x2a377 `mov esi,[ebx+8]`),
+   state 0x04 (mod_resample 0x2a359 `mov edx,[ebx+4]`, 0x2a35e `cmp edx,1`, 0x2a377 `mov esi,[ebx+8]`
+   with 0x2a37a `mov edx,[ebx]` then `cmp esi,[edx+0x1d]`),
    step 0x0c (0x2a4b6 `mov edx,[eax+0xc]; add [eax+8],edx`), volume 0x14 (0x2a3bb `imul edx,
    [eax+0x14]`, written by set_current_volume 0x2a60f/0x2a61d), 0x18 and 0x20 (reset_note 0x2a5ee
    `mov [eax+0x18],ebx` and 0x2a5f1 `mov [eax+0x20],ecx`), pitch 0x1c (set_current_pitch 0x2a5fb
