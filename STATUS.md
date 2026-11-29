@@ -25,13 +25,21 @@ Short: where the project stands, and what is next. History is in git; no diary.
    17 rows), audio 11/12 (mod_init_tables 1 byte), read 12/13 (fill_event 9 rows), commands 23/24
    (do_cut 1 byte: the alignment nop before set_extended's switch table) and sndbuf 7/9 written
    8/12 (claim_snd_file 6 rows, add_sound_fx 637/619 B, add_stereo_sound_fx 688/603 B,
-   play_sound_fx 853/874 B). Groups 1-3 of Q7 are complete: every module listed there is written and
-   every function is MATCH or has a nearmiss line. Group 4 started: `src/lib/rcbutton.c` 1/2 written
-   (INIT_BUTTON_INDEX 0x2ddf0 MATCH, init_mem_button 0x2dcec open at 30 rows). Counts are MATCH/written
-   - 236 = baseline, 0 WRONG, DATA 11822/11822. Next in Q7's order: the other seven rcbutton.c
-   functions (0x2e006 load_index_button_, 0x2e232 free_active_buttons_, 0x2e2af SET_BUTTON,
-   0x2e369 activate_xvga_buttons_, 0x2e4af ACTIVATE_BUTTONS, 0x2e555 show_active_buttons_,
-   0x2e614 handle_buttons_), then mouse.c, int9v2.c, rcascii.c, rctools.c, dma6.c.
+   play_sound_fx 853/874 B). Groups 1-3 of Q7 are complete and marked READY FOR REVIEW (check:
+   `src/check.sh 2>&1 | grep -c ' MATCH at'` = 240 = `src/matched.baseline`, `grep -c WRONG` = 0;
+   every listed module written, every function MATCH or with a nearmiss line; `PROGRESS.md`'s
+   "Davilex library functions in src/lib/" section lists them). Group 4: rcbutton.c is **written to
+   the end, 9 of 9, 5 MATCH** (INIT_BUTTON_INDEX, free_active_buttons, activate_xvga_buttons_,
+   ACTIVATE_BUTTONS, handle_buttons_; near misses init_mem_button 30 rows, load_index_button 13,
+   SET_BUTTON 10, show_active_buttons 12), sndbuf 8/12, commands 23/24, read 12/13, audio 11/12,
+   player 7/8, support 5/5, automato 4/5, notes 1/1, easy 1/1, rcpcx 9/9, rcobj 6/6, rcimgret 4/4,
+   stdlib 6/6, filepath 1/2, fileio 1/1, pal 2/3, beep 7/7, tracker 0/2. `src/lib/` totals
+   **111 MATCH, 17 near misses**; gates 240 = baseline, 0 WRONG, `DATA: 11582 of 12595` (baseline
+   lowered 11822 -> 11582: rcbutton.c's CONST is now 1013 B with 779 agreeing, and the module's
+   out-of-scope davilex-diff `load_mem_button` 0x2de85 owns the 148 B of literals that hold the rest
+   in place - writing that function restores the segment and would let rcbutton.c link as itself, Q4).
+   Next in Q7's group-4 order: `src/lib/mouse.c` (7 functions, 687 B), int9v2.c (6, 363 B),
+   rcascii.c (15, 3,075 B), rctools.c (25, 3,503 B), dma6.c (53, 7,672 B).
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

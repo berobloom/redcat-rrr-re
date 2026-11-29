@@ -591,3 +591,32 @@ OPEN 0x2dcec init_mem_button  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcbutto
   null-pointer check before the loop is the game's shape. The button record is 0x16 = 22 bytes and needs
   a field at +0x06 that no arm here reads - leaving it out makes every `b[i]` scale by 0x14 instead of
   0x16 (caught by the `imul` at 0x2dd10).
+OPEN 0x2e006 load_index_button  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcbutton.c): 557 bytes
+  against the game's 556, 13 instruction rows. The whole file/seek/read/error chain is reproduced,
+  including `ferror(fp)` = `(fp)->_flag & _SFERR` (H/STDIO.H 135/252, `test byte [fp+0xc],0x20`) and
+  the always-zero return. Two things are left: (a) the seek argument, the game builds it in EDX
+  (`movsx edx,[esi]; shl edx,2; sub edx,2` 0x2e0c5-0x2e0cf) where `b->u.id * 4 - 2` gives EAX plus
+  `lea edx,[eax-2]`; (b) six rows of epilogue, ours ends with its own `pop edi/esi/edx/ecx/ebx/ret`
+  while the game ends `pop ebp; jmp 0x2ddea` into init_mem_button's pops - that merge needs
+  init_mem_button's own push set (`push ebx,ecx,edx,esi,edi`, base in EDI), so these six rows go with
+  the line above. Tried (8 spellings, .work/pi/rcb/v_loadidx_decl.py): the local declaration order -
+  `short depth, width, size; long where;` puts them at [esp+8], [esp+4], [esp+0xc] like the game and
+  is 22 -> 13 (the other five orders 13-28, `int` locals 23/28).
+OPEN 0x2e2af SET_BUTTON  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcbutton.c): 186 bytes, the
+  game's 186, 10 instruction rows. Type-4 lookup, the three reloads of xvga_mem_images (0x2e2d7,
+  0x2e2e3, 0x2e2f6), the NULL-bits message and the mouse hide/restore pair around draw_frame are all
+  byte-identical. What is left is one register mirror: the game homes the button id in EAX and the
+  xvga_anims base in EBX (0x2e2ba-0x2e2c8) and draws with ECX = x1, EBX = y1 (0x2e335-0x2e34a), ours
+  has EBX/EAX and the opposite pair. Tried (5 spellings, .work/pi/rcb/v_setbutton.py): `int n` for
+  the image index 42 -> 10 (a `short n` makes WCC load it through AX - `mov ax,[...]; movsx ecx,ax`
+  where the game does one `movsx eax, word [eax+ebx*4+2]`), a `tab` local 18, an `img_rec *im` local
+  28 (the game reloads the table three times), assignment order 40, an `int a = b->anim` local 17.
+OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcbutton.c): 198 bytes
+  against the game's 191, 12 instruction rows. The arms, both error calls and the type-5 skip are the
+  game's; the 191-of-198 gap and the rows are the same one register mirror - the game homes the loop
+  index in EDI and the array base in EDX (0x2e561-0x2e56d, `movsx edi,si; imul eax,edi,0x16; mov
+  edx,[0x84dac]`), ours the reverse - plus its tail, `je 0x2dde1 / jmp 0x2dde8` into init_mem_button's
+  `i ? 0 : 0x1f40` selection where ours materialises it. Tried (4 spellings,
+  .work/pi/rcb/v_show.py): the source writes the SET_BUTTON/free/zero tail out in BOTH arms and WCC
+  merges the second copy into the first (43 -> 12, applied); a `while` with a trailing `i++` 16, a
+  `short t` for the type 16, three separate `if`s 64.
