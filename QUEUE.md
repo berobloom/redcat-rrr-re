@@ -1052,6 +1052,17 @@ Rules for the agent:
   with screen_h where REKEN's identical bytes point at _scr_x_size, so "same bytes as REKEN" in the
   libmap is fixups-masked). Next: int9v2.c.
 
+- 2026-12-03: **int9v2.c written, 6 of 6 MATCH** (`src/lib/int9v2.c`): EMPTY_KEY_BUFFER 0x2698a,
+  USE_KEYBUFFER 0x269b1, newint9_ 0x269c9 (`__interrupt __far`), INSTALLINT9 0x26a38, UNINSTALLINT9
+  0x26a73, KEYISPRESSED 0x26a9e. Check: `src/check.sh 2>&1 | grep -c ' MATCH at'` = 253 =
+  `src/matched.baseline` (247 -> 253), `grep -c WRONG` = 0, `DATA: 11631 of 12644` =
+  `src/data.baseline` (11615 -> 11631: the module's _DATA, 1, 1, 0, 0 at 0x600dc, defined here).
+  Mutation: `mouse_keys_restore = 0` in the definition takes the 16 bytes out of DATA. The globals
+  are REKEN's (wdbg.py module 45, the same fixup slots): 0x804c0 `keystate` is `_mouse_keys`, the
+  interrupt's own state is `_keys` 0x808c0, `_oldvect` 0x80cc0. src/ keeps calling the function
+  key_pressed and the array keystate (as with delay_ms/WAITMILLISEC); both names are in
+  rrr_names.txt. Next: rcascii.c.
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.

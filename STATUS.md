@@ -43,8 +43,12 @@ Short: where the project stands, and what is next. History is in git; no diary.
    **11615** of 12628 = data.baseline; `src/lib/` 118 MATCH, 17 near misses. Its globals are
    extern, named in rrr_names.txt from REKEN's identical code (0x6040e = _xvga_mx, the column:
    MOUSEPOS stores INT 33h CX through it; open-questions.md, partly resolved).
-   Next in Q7's group-4 order: int9v2.c (6, 363 B), rcascii.c (15, 3,075 B), rctools.c (25,
-   3,503 B), dma6.c (53, 7,672 B).
+   2026-12-03: **`src/lib/int9v2.c` 6 of 6 MATCH** on the first compile, with its _DATA (16 B at
+   0x600dc) identical and its _BSS at 0x804c0: the whole module, so a candidate to link as itself
+   (Q4). `keystate` 0x804c0 is WINLIB's `_mouse_keys` (rrr_names.txt). Gates **253** = baseline,
+   0 WRONG, DATA **11631** = data.baseline; `src/lib/` 124 MATCH, 17 near misses.
+   Next in Q7's group-4 order: rcascii.c (15, 3,075 B), rctools.c (25, 3,503 B), dma6.c (53,
+   7,672 B).
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

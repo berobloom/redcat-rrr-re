@@ -891,3 +891,11 @@
 0x80cfe ms_image_xsize         # CONFIRMED: REKEN's mouse.c `_ms_image_xsize` (2:0x26c8a), xvga_get_mouse_pos 0x293f6
 0x80d00 ms_image_ysize         # CONFIRMED: REKEN's mouse.c `_ms_image_ysize` (2:0x26c8c), xvga_get_mouse_pos 0x29416
 0x80d02 old_ms_image_xsize     # CONFIRMED: REKEN's mouse.c `_old_ms_image_xsize` (2:0x26c8e), g_bk_mouse_* width clamp
+0x600dc mouse_keys_restore     # CONFIRMED: REKEN's int9v2.c `_mouse_keys_restore` (2:0x06ff8), KEYISPRESSED 0x26adb: clear a mouse_keys entry when it is read; 1 in the game's _DATA
+0x600e0 read_keys_int9         # CONFIRMED: REKEN's int9v2.c `_read_keys_int9` (2:0x06ffc), KEYISPRESSED 0x26aae: consult the interrupt's keys[]; 1 in the game's _DATA
+0x600e4 use_old_int9p          # CONFIRMED: REKEN's int9v2.c `_use_old_int9p` (2:0x07000): newint9_ chains to oldvect when set (0x269d8), USE_KEYBUFFER stores its flag here
+0x600e8 installed              # CONFIRMED: REKEN's int9v2.c `_installed` (2:0x07004), INSTALLINT9/UNINSTALLINT9
+0x804c0 mouse_keys             # CONFIRMED: REKEN's int9v2.c `_mouse_keys` (2:0x27530, 256 ints) in the same fixup slots of EMPTY_KEY_BUFFER/KEYISPRESSED; the array src/ calls keystate
+0x808c0 keys                   # CONFIRMED: REKEN's int9v2.c `_keys` (2:0x27930, 256 ints): newint9_'s make/break state per scan code
+0x80cc0 oldvect                # CONFIRMED: REKEN's int9v2.c `_oldvect` (2:0x27d30): the INT 9 vector INSTALLINT9 replaces (far pointer, offset + selector 0x80cc4)
+0x26ee8 _GETDS                # CONFIRMED: cstrt386 ___GETDSStart_ (rrr_libmap row, REKEN debug info): `mov ds,cs:[0x26ef1]; ret`, which WCC calls at the head of an __interrupt function (int9v2.c newint9_ 0x269d3), external __GETDS
