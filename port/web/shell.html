@@ -34,7 +34,9 @@
     <a href="https://retrodecomps.nl/" data-key="3"><span class="key" aria-hidden="true">3</span>NL Retro Decomps</a>
     <a href="https://status.retrodecomps.nl/" data-key="4"><span class="key" aria-hidden="true">4</span>Site status</a>
   </nav>
-  <svg class="scene" viewBox="0 0 1600 96" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+  <svg class="scene" viewBox="0 0 6400 96" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+    <!-- 6400 wide, the drawing in the middle: wide screens show more of the land
+         instead of scaling the scene up and cutting off its top -->
     <defs>
       <pattern id="check" width="16" height="16" patternUnits="userSpaceOnUse">
         <rect class="check-a" width="16" height="16"/>
@@ -42,7 +44,9 @@
         <rect class="check-b" x="8" y="8" width="8" height="8"/>
       </pattern>
     </defs>
-    <path class="far" d="M0,82 Q220,58 440,80 T900,76 T1360,74 T1600,80 V96 H0 Z"/>
+    <path class="far" d="M0,80 Q220,58 440,80 T880,80 T1320,80 T1760,80 T2200,80 T2640,80 T3080,80 T3520,80 T3960,80 T4400,80 T4840,80 T5280,80 T5720,80 T6160,80 T6600,80 V96 H0 Z"/>
+    <path class="trees" d="M600,82 q9,-50 18,0 Z M634,82 q9,-54 18,0 Z M1500,82 q9,-50 18,0 Z M1534,82 q9,-54 18,0 Z M1568,82 q9,-58 18,0 Z M2100,82 q9,-56 18,0 Z M4500,82 q9,-44 18,0 Z M4534,82 q9,-48 18,0 Z M5200,82 q9,-48 18,0 Z M5234,82 q9,-52 18,0 Z M5268,82 q9,-56 18,0 Z M5900,82 q9,-52 18,0 Z"/>
+    <g transform="translate(2400 0)">
     <path class="trees" d="M90,82 q10,-40 20,0 Z M124,82 q9,-32 18,0 Z M1450,76 q10,-42 20,0 Z M1486,77 q9,-30 18,0 Z"/>
     <!-- the board with a sum, for the sums between the races -->
     <path class="metal" d="M592,96 V40 h5 V96 Z M738,96 V40 h5 V96 Z"/>
@@ -51,6 +55,7 @@
     <!-- the start banner over the track -->
     <path class="metal" d="M900,96 V12 h7 V96 Z M1160,96 V12 h7 V96 Z"/>
     <rect class="banner" x="907" y="14" width="253" height="24" fill="url(#check)"/>
+    </g>
   </svg>
   <div class="ground" aria-hidden="true"></div>
 </header>
