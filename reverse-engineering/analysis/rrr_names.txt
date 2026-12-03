@@ -899,3 +899,20 @@
 0x808c0 keys                   # CONFIRMED: REKEN's int9v2.c `_keys` (2:0x27930, 256 ints): newint9_'s make/break state per scan code
 0x80cc0 oldvect                # CONFIRMED: REKEN's int9v2.c `_oldvect` (2:0x27d30): the INT 9 vector INSTALLINT9 replaces (far pointer, offset + selector 0x80cc4)
 0x26ee8 _GETDS                # CONFIRMED: cstrt386 ___GETDSStart_ (rrr_libmap row, REKEN debug info): `mov ds,cs:[0x26ef1]; ret`, which WCC calls at the head of an __interrupt function (int9v2.c newint9_ 0x269d3), external __GETDS
+0x1f604 xvga_do_screen_update  # CONFIRMED: REKEN's rctools.c `xvga_do_screen_update_` 0x1f604 is called in the same slot of rcascii.c's set_screen_ 0x24254 and WN_UNSET 0x25950 (reverse-engineering/tools/slotmap.py)
+0x1f3dc xvga_store_screen      # CONFIRMED: REKEN's rctools.c `xvga_store_screen_` in the same slot of WN_SET 0x259d1
+0x1f367 xvga_restore_screen    # CONFIRMED: REKEN's rctools.c `xvga_restore_screen_` in the same slot of WN_UNSET 0x2594b
+0x2425d blt_char               # CONFIRMED: REKEN's rcascii.c `blt_char_` is called in the same slot of every rcascii.c text and window function (tools/slotmap.py); src/ calls it draw_frame
+0x60078 ascii_y_offset         # CONFIRMED: REKEN's rcascii.c `_ascii_y_offset` (2:0x06f6c), short, G_WRITE_TEXT2 0x24d3e
+0x6007c xvga_current_set_ptr   # CONFIRMED: REKEN's rcascii.c `_xvga_current_set_ptr` (2:0x06f70), load_wn_set_ 0x254a2: tile pointers at +0x14
+0x60088 wn_sorts               # CONFIRMED: REKEN's rcascii.c `_wn_sorts` (2:0x06f74): 0x1e-byte window styles (corner[4], top[2], bottom[2], left[2], right[2], fill[3])
+0x80044 ascii_set              # CONFIRMED: REKEN's rcascii.c `_ascii_set` (2:0x27048): 256 tile pointers, one per character
+0x80444 empty_char             # CONFIRMED: REKEN's rcascii.c `_empty_char` (2:0x27448): the 64-byte 8x8 block G_CLEAR_SCREEN/G_CLEAR_LINE memset to one colour
+0x80494 gcx                    # CONFIRMED: REKEN's rcascii.c `_gcx` (2:0x27488): text cursor column, in characters
+0x80498 gcy                    # CONFIRMED: REKEN's rcascii.c `_gcy` (2:0x2748c): text cursor row
+0x8049c pixel_offx             # CONFIRMED: REKEN's rcascii.c `_pixel_offx` (2:0x27490), pixel_write_text_
+0x804a0 pixel_offy             # CONFIRMED: REKEN's rcascii.c `_pixel_offy` (2:0x27494), pixel_write_text_
+0x804a4 xvga_ascii_ysize       # CONFIRMED: REKEN's rcascii.c `_xvga_ascii_ysize` (2:0x27498)
+0x804a8 current_screen_height  # CONFIRMED: REKEN's rcascii.c `_current_screen_height` (2:0x2749c), in tiles: WN_SET centres with it
+0x804ac current_screen_width   # CONFIRMED: REKEN's rcascii.c `_current_screen_width` (2:0x274a0)
+0x804b0 xvga_ascii_xsize       # CONFIRMED: REKEN's rcascii.c `_xvga_ascii_xsize` (2:0x274a4)

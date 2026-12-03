@@ -1063,6 +1063,19 @@ Rules for the agent:
   key_pressed and the array keystate (as with delay_ms/WAITMILLISEC); both names are in
   rrr_names.txt. Next: rcascii.c.
 
+- 2026-12-03: **rcascii.c written, 14 of 15 MATCH** (`src/lib/rcascii.c`): set_screen_, G_WRITE_TEXT2,
+  g_write_buffer_text_, G_WRITE_TEXT3, G_WRITE_WORD, G_CLEAR_SCREEN, G_CLEAR_LINE, G_CLEAR_STONE_LINE,
+  G_CLEAR_SLOT, G_CLEAR_STONE_SLOT, load_wn_set_, RAW_WN_SET, WN_UNSET, WN_SET. Check: `src/check.sh
+  2>&1 | grep -c ' MATCH at'` = 267 = `src/matched.baseline` (253 -> 267), `grep -c WRONG` = 0,
+  `DATA: 11634` = `src/data.baseline`. pixel_write_text_ 0x24dbe: LAYOUT nearmiss line (6 rows, all
+  its own epilogue; the game jumps into the davilex-diff function before G_WRITE_TEXT2).
+  Mutations that fail: RAW_WN_SET with `[j % 2]` on the side edges (131 rows; the game uses the top
+  loop's `i`, a Davilex bug); load_wn_set_ with any of 482 other counter declaration orders (8+ rows);
+  the text writers with a trailing `s++` (35 rows) or the tab case before the newline case.
+  Every global and callee named from REKEN's same-slot fixups (reverse-engineering/tools/slotmap.py, a
+  RRR-vs-REKEN operand aligner); `fn_1f3dc` is xvga_store_screen in src/main.c and rrr.h now.
+  Next: rctools.c.
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.

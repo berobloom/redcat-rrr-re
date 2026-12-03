@@ -47,7 +47,10 @@ Short: where the project stands, and what is next. History is in git; no diary.
    0x600dc) identical and its _BSS at 0x804c0: the whole module, so a candidate to link as itself
    (Q4). `keystate` 0x804c0 is WINLIB's `_mouse_keys` (rrr_names.txt). Gates **253** = baseline,
    0 WRONG, DATA **11631** = data.baseline; `src/lib/` 124 MATCH, 17 near misses.
-   Next in Q7's group-4 order: rcascii.c (15, 3,075 B), rctools.c (25, 3,503 B), dma6.c (53,
+   2026-12-03: **`src/lib/rcascii.c` 14 of 15 MATCH**; pixel_write_text_ 0x24dbe is LAYOUT (jumps into
+   an out-of-scope function's epilogue). RAW_WN_SET carries a Davilex bug (side edges index with the
+   top loop's `i`). Gates **267** = baseline, 0 WRONG, DATA **11634** = data.baseline; `src/lib/`
+   138 MATCH, 18 near misses. Next in Q7's group-4 order: rctools.c (25, 3,503 B), dma6.c (53,
    7,672 B).
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).

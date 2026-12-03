@@ -274,6 +274,16 @@ cos_sin_init_frames.txt`, 2026-11-27).
   `if (f > 0) { if (f == 3) B } else A` WCC386 puts `B` inline and `A` at the end; written
   `if (f <= 0) A; else if (f == 3) B` it puts `A` inline and `B` at the end, which is the game's
   order: 78 rows -> 70. `f <= 0` and `!(f > 0)` score the same.
+- **An index the game takes from a register the loop does not own is the source's own slip.**
+  RAW_WN_SET 0x2561f (WINLIB rcascii.c) picks its left/right edge tiles with `movsx edx,si`: ESI is
+  the finished top/bottom counter `i`, not the edge loop's `j`. Writing `[i % 2]` there is 0 rows
+  and the game's 798 bytes; the "correct" `[j % 2]` is 131 rows, because it frees ESI and moves j
+  out of its stack slot. Before permuting spellings of a large diff, check which variable each
+  index register really holds (2026-12-03).
+- **A `lea r,[s+1]` before a call that `mov s,r` commits is `*s++` inside the argument.** The WINLIB
+  text writers (G_WRITE_TEXT2 0x24cb3, G_WRITE_WORD 0x250b6, ...) compute s+1 into EBX ahead of the
+  glyph test and copy it to ESI on both paths; that is `if (ascii_set[*s]) draw(.., ascii_set[*s++],
+  ..); else s++;`, not a trailing `s++` (35 -> 3 rows -> MATCH with the case order fixed too).
 - **A jump table's pad belongs to the object, not the function.** Watcom 4-aligns a switch's jump
   table inside its own object, so the pad before it (a 2-byte `mov eax,eax` or a 3-byte
   `lea eax,[eax]`) depends on the size mod 4 of everything the object holds before it. That is the

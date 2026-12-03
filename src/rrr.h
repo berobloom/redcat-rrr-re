@@ -115,7 +115,7 @@ void fn_22ab5(int ind, int img);
 void fn_22ec9(int ind, int img);
 void fn_1f329(int a);
 void fn_2369f(char *name, int a);
-void fn_1f3dc(void);
+void xvga_store_screen(void);
 short trans_load(char *name);
 void trans_generate(void);
 int trans_save(char *name);

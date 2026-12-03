@@ -620,3 +620,12 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   .work/pi/rcb/v_show.py): the source writes the SET_BUTTON/free/zero tail out in BOTH arms and WCC
   merges the second copy into the first (43 -> 12, applied); a `while` with a trailing `i++` 16, a
   `short t` for the type 16, three separate `if`s 64.
+6 0x24dbe pixel_write_text  LAYOUT: 2026-12-03 (QUEUE Q7 group 4, src/lib/rcascii.c): 287 bytes, the
+  game 281; every instruction up to the loop's last `jmp` is identical. The game's function has no
+  epilogue of its own: its `*s == 0` exit `je 0x24cad` (0x24dc8) lands in the `pop edi/esi/edx/ecx/ebx;
+  ret` of the function before G_WRITE_TEXT2, inside the davilex-diff row 0x2425d-0x24cb3 (REKEN's
+  load_ascii_set_ by its place), which WCC shares because the two epilogues are identical and in one
+  object. Ours, without that function in the file, emits its own 6 bytes. Fixed by writing the
+  davilex-diff function into rcascii.c, not by a spelling. The y argument order
+  `xvga_ascii_ysize * gcy + ascii_y_offset + pixel_offy` is the only one of 7 with no other row
+  (.work/pi/rcascii/pwt.py: 6 to 13 rows).

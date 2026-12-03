@@ -377,7 +377,7 @@ void init_game(char **argv, int argc)
     fn_1f329(0);
     debug_printf("Loading palette.\n");
     fn_2369f("wacht.pcx", 15);
-    fn_1f3dc();
+    xvga_store_screen();
     debug_printf("Palette loaded and stored ok.\n");
     debug_printf("Loading trans-tables.\n");
     if (trans_load("trans.dat")) {
