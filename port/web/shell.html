@@ -3,63 +3,97 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RedCat's Razende Rekenrace</title>
+<title>RedCat's Razende Rekenrace · play in your browser</title>
+<meta name="description" content="RedCat's Razende Rekenrace (Davilex, 1996) in your browser, on a new engine in C. Bring your own CD or installed game.">
+<link rel="preload" href="fonts/bungee.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="port.css">
 <style>
-  :root {
-    color-scheme: dark;
-    --bg: #111317; --panel: #1b1e24; --text: #e8e8ea; --muted: #9aa0aa;
-    --accent: #d8401f; --border: #2c3038;
-  }
-  * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
-               font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  main { min-height: 100%; display: flex; flex-direction: column; align-items: center;
-         justify-content: center; gap: 16px; padding: 16px; }
-  #canvas { display: none; background: #000; outline: none; image-rendering: pixelated;
-            width: min(100vw, 133.33vh); aspect-ratio: 4 / 3; }
-  body.playing main { padding: 0; }
-  body.playing { background: #000; }
-  #panel { width: min(520px, 100%); background: var(--panel); border: 1px solid var(--border);
-           border-radius: 10px; padding: 24px; }
-  h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: .02em; }
-  p { margin: 8px 0; color: var(--muted); }
-  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
-  button, label.btn { appearance: none; border: 0; border-radius: 6px; padding: 10px 16px;
-           font: inherit; font-weight: 600; cursor: pointer; background: var(--accent); color: #fff; }
-  button.ghost { background: transparent; color: var(--muted); border: 1px solid var(--border); }
-  input[type=file] { display: none; }
-  progress { width: 100%; height: 8px; margin-top: 12px; accent-color: var(--accent); }
-  #log { font: 12px/1.4 ui-monospace, monospace; color: var(--muted); white-space: pre-wrap;
-         max-height: 120px; overflow: auto; margin-top: 12px; }
-  a { color: var(--text); }
-  code { font: 13px ui-monospace, monospace; }
-  .hidden { display: none !important; }
+  /* the 640x480 picture, 4:3, as large as fits, with sharp pixels */
+  #canvas { image-rendering: pixelated; width: min(100vw, 133.33vh); aspect-ratio: 4 / 3; }
 </style>
 </head>
 <body>
-<main>
-  <div id="panel">
-    <h1>RedCat's Razende Rekenrace</h1>
-    <p id="status">Starting…</p>
-    <p id="get" class="hidden">
-      Don't have it? The CD is on the Internet Archive:
-      <a href="https://archive.org/download/RedcatRazendeRekenrace/Redcat%20Razende%20Rekenrace.iso">Redcat&nbsp;Razende&nbsp;Rekenrace.iso</a>.
-      Extract the ISO (7-Zip can) and choose the extracted folder.
-    </p>
-    <progress id="progress" class="hidden" max="100" value="0"></progress>
-    <div id="pick" class="row hidden">
-      <label class="btn" for="folder">Choose the game folder…</label>
-      <input id="folder" type="file" webkitdirectory multiple>
+<a class="skip" href="#setup">Skip to the game</a>
+
+<header class="band">
+  <div class="band-row">
+    <img class="cover" src="cover-240.jpg" srcset="cover-240.jpg 240w, cover-480.jpg 480w" sizes="(max-width: 34rem) 64px, 96px"
+         width="240" height="340" alt="Box cover of RedCat's Razende Rekenrace">
+    <div>
+      <h1 class="title">RedCat's Razende Rekenrace</h1>
+      <p class="sub"><span class="part">Davilex, 1996 ·</span> <span class="part">DOS ·</span> <span class="part">plays in your browser</span></p>
     </div>
-    <div id="ready" class="row hidden">
-      <button id="play">Play</button>
-      <button id="fullscreen" class="ghost">Play full screen</button>
-      <button id="forget" class="ghost">Forget the game files</button>
-    </div>
-    <div id="log"></div>
   </div>
-  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <!-- Numbered like a CD menu; the number keys follow the links -->
+  <nav class="tabs" aria-label="Main">
+    <a href="#setup" data-key="1" aria-current="page"><span class="key" aria-hidden="true">1</span>Play</a>
+    <a href="https://github.com/berobloom/redcat-rrr-re" data-key="2"><span class="key" aria-hidden="true">2</span>Source on GitHub</a>
+    <a href="https://retrodecomps.nl/" data-key="3"><span class="key" aria-hidden="true">3</span>NL Retro Decomps</a>
+    <a href="https://status.retrodecomps.nl/" data-key="4"><span class="key" aria-hidden="true">4</span>Site status</a>
+  </nav>
+  <svg class="scene" viewBox="0 0 1600 96" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="check" width="16" height="16" patternUnits="userSpaceOnUse">
+        <rect class="check-a" width="16" height="16"/>
+        <rect class="check-b" width="8" height="8"/>
+        <rect class="check-b" x="8" y="8" width="8" height="8"/>
+      </pattern>
+    </defs>
+    <path class="far" d="M0,82 Q220,58 440,80 T900,76 T1360,74 T1600,80 V96 H0 Z"/>
+    <path class="trees" d="M90,82 q10,-40 20,0 Z M124,82 q9,-32 18,0 Z M1450,76 q10,-42 20,0 Z M1486,77 q9,-30 18,0 Z"/>
+    <!-- the board with a sum, for the sums between the races -->
+    <path class="metal" d="M592,96 V40 h5 V96 Z M738,96 V40 h5 V96 Z"/>
+    <rect class="board" x="570" y="12" width="196" height="44"/>
+    <text class="sum" x="668" y="43" text-anchor="middle">7 × 8 = ?</text>
+    <!-- the start banner over the track -->
+    <path class="metal" d="M900,96 V12 h7 V96 Z M1160,96 V12 h7 V96 Z"/>
+    <rect class="banner" x="907" y="14" width="253" height="24" fill="url(#check)"/>
+  </svg>
+  <div class="ground" aria-hidden="true"></div>
+</header>
+
+<main>
+  <div class="columns">
+    <section class="setup" id="setup" aria-labelledby="h-setup" tabindex="-1">
+      <h2 id="h-setup">Play in this browser</h2>
+      <p id="status" role="status">Loading the game engine…</p>
+      <p id="get" class="get hidden">
+        No copy at hand? The CD is on the Internet Archive:
+        <a href="https://archive.org/download/RedcatRazendeRekenrace/Redcat%20Razende%20Rekenrace.iso">Redcat&nbsp;Razende&nbsp;Rekenrace.iso</a>.
+        Extract the ISO (7-Zip can) and choose the extracted folder.
+      </p>
+      <progress id="progress" class="hidden" max="100" value="0" aria-label="Copying the game files"></progress>
+      <div id="pick" class="row hidden">
+        <button id="choose" class="big" type="button">Choose the game folder</button>
+        <input id="folder" type="file" webkitdirectory multiple tabindex="-1" aria-hidden="true">
+      </div>
+      <div id="ready" class="row hidden">
+        <button id="play" class="big" type="button">Play</button>
+        <button id="fullscreen" type="button">Play full screen</button>
+        <button id="forget" class="ghost" type="button">Forget the game files</button>
+      </div>
+      <pre id="log" aria-label="Log"></pre>
+    </section>
+
+    <section class="about" aria-labelledby="h-about">
+      <h2 id="h-about">About this port</h2>
+      <p>Race RedCat against Brutus and Snitch, with sums to solve between the races. A new engine in C plays the whole round of the original, on Linux and in your browser.</p>
+      <p class="muted">This page holds no game files. It reads them from your CD or installed game once and keeps them in this browser. Your saved games are kept here too.</p>
+    </section>
+  </div>
 </main>
+
+<footer>
+  <p>Not affiliated with Davilex. No game files are hosted here: the game runs on your own copy. The box cover is Davilex's artwork, shown to identify the game.</p>
+  <p><a href="https://github.com/berobloom/redcat-rrr-re">Source code</a> · <a href="https://retrodecomps.nl/">More Dutch games at NL Retro Decomps</a> · Type: Bungee and Barlow, <a href="fonts/Bungee-OFL.txt">SIL Open Font License</a></p>
+</footer>
+
+<div id="stage">
+  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+</div>
 <script>
   const $ = (id) => document.getElementById(id);
   const DATA = '/data';
@@ -71,6 +105,7 @@
                        .concat(['TRANS.DAT', 'RRRFONT.IMG']));
   const status = (t) => { $('status').textContent = t; };
   const log = (t) => { const l = $('log'); l.textContent += t + '\n'; l.scrollTop = l.scrollHeight; };
+  const playing = () => document.body.classList.contains('playing');
 
   function sync(populate) {
     return new Promise((ok, fail) => Module.FS.syncfs(populate, (e) => (e ? fail(e) : ok())));
@@ -118,15 +153,13 @@
   }
 
   function showReady() {
-    status('The game files are in this browser. Saves are kept here too.');
+    status('The game files are in this browser. Your saved games are kept here too.');
     $('ready').classList.remove('hidden');
   }
 
   function start(full) {
-    $('panel').classList.add('hidden');
     document.body.classList.add('playing');
     const c = $('canvas');
-    c.style.display = 'block';
     c.focus();
     if (full && c.requestFullscreen) c.requestFullscreen().catch(() => {});
     Module.callMain([]);
@@ -135,11 +168,17 @@
   var Module = {
     canvas: $('canvas'),
     setStatus: (t) => { if (t) status(t); },
+    onAbort: (what) => {
+      document.body.classList.remove('playing');
+      $('pick').classList.add('hidden');
+      $('ready').classList.add('hidden');
+      status('The game engine stopped (' + what + '). Reload the page to try again.');
+    },
     onRuntimeInitialized: () => {
       if (haveData()) {
         showReady();
       } else {
-        status('This port needs the original game\'s files, which it does not include. ' +
+        status('This port needs the files of the original game, which it does not include. ' +
                'Choose your RedCat\'s Razende Rekenrace CD or installed game folder once; ' +
                'the files are copied into this browser.');
         $('pick').classList.remove('hidden');
@@ -148,19 +187,31 @@
     },
   };
 
+  $('choose').addEventListener('click', () => $('folder').click());
   $('folder').addEventListener('change', (e) => importFolder(e.target.files));
   $('play').addEventListener('click', () => start(false));
   $('fullscreen').addEventListener('click', () => start(true));
   $('forget').addEventListener('click', async () => {
+    // only the game files: the saved games are in /save and stay
+    if (!confirm('Remove the game files from this browser? Your saved games stay.')) return;
     for (const n of Module.FS.readdir(DATA))
       if (n !== '.' && n !== '..') Module.FS.unlink(DATA + '/' + n);
     await sync(false);
     location.reload();
   });
   window.addEventListener('keydown', (e) => {
-    // the arrows and space drive the car, they should not scroll the page
-    if ($('canvas').style.display === 'block' && [32, 37, 38, 39, 40].includes(e.keyCode))
-      e.preventDefault();
+    if (playing()) {
+      // the arrows and space drive the car, they should not scroll the page
+      if ([32, 37, 38, 39, 40].includes(e.keyCode)) e.preventDefault();
+      return;
+    }
+    // the number keys follow the numbered menu, like the shortcuts on a CD menu
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.defaultPrevented) return;
+    const link = document.querySelector(`.tabs a[data-key="${CSS.escape(e.key)}"]`);
+    if (!link) return;
+    e.preventDefault();
+    if (link.getAttribute('aria-current') === 'page') $('setup').focus();
+    else link.click();
   }, { passive: false });
 </script>
 {{{ SCRIPT }}}

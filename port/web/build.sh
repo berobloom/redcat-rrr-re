@@ -38,4 +38,6 @@ emcc -O2 -std=gnu99 -Isrc $CORE $(sources executable redcat) \
     -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=callMain,FS \
     --shell-file "$HERE/shell.html" \
     -o "$OUT/redcat.html"
+# the page's stylesheet, fonts, favicons and box cover (shell.html links them)
+cp -R "$HERE/site/." "$OUT/"
 echo "built $OUT/redcat.html"

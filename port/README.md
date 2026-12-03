@@ -109,6 +109,12 @@ folder (the CD or the installed RCREKEN) and copies the archives the port
 reads into the browser's IndexedDB (`shell.html`, `save.js`), next to the
 saves. The browser starts the sound after the first click or key.
 
+The page wears the look of retrodecomps.nl and the Grachten Racer site: the
+same colours, Bungee and Barlow type and bevelled buttons, in light and dark.
+Its stylesheet, fonts (SIL Open Font License), favicons and box cover are in
+`port/web/site/`; `build.sh` copies them into `out/`. `port.css` is the same
+file in both web ports except for the scene under the title.
+
 `src/anims_tab.c` is generated from RRR.EXE's animation table (frame and
 image numbers only) by `port/tools/gen_anims.py`.
 
