@@ -1035,6 +1035,23 @@ Rules for the agent:
   draw_frame 0x2425d's parameter roles are now CONFIRMED (dst, img, x in EBX, y in ECX, w, h pushed):
   its head 0x24271-0x2427e scales ECX by screen_w and clamps EBX against 0x80484/0x8048c
 
+- 2026-12-03: **mouse.c written, 7 of 7 MATCH** (`src/lib/mouse.c`): rev_blt_char_ 0x2935f,
+  xvga_check_mouse_buttons_ 0x29388, g_bk_mouse_get_ 0x294a6, g_bk_mouse_set_ 0x2952b, SET_MOUSE_ON
+  0x29854, SET_MOUSE_OFF 0x29881, handle_mouse_ 0x29bb9. Check: `src/check.sh 2>&1 | grep -c
+  ' MATCH at'` = 247 = `src/matched.baseline` (240 -> 247), `grep -c WRONG` = 0, `DATA: 11615 of
+  12628` = `src/data.baseline` (11582 -> 11615: the module's 33-byte CONST sits at 0x54703).
+  The axis blocker is settled (open-questions.md): 0x6040e is _xvga_mx, the column. handle_mouse_'s
+  odd `test ax,ax; jne; jge; jmp` tail is `k = handle_buttons(...); if (k != 0) return k; if (k < 0)
+  return k; return k;` - mutation: `k > 0` first gives `jg` (1 row), a plain `return handle_buttons(...)`
+  8 rows (.work/pi/mouse/v.py, v2.py: 15 spellings; `if (k) return k` first also MATCHes). xvga_check_mouse_buttons calls
+  Fastgraph `fg_mousebut` (MOUSEBUT.ASM, 0x33cdd); `fg_button` is the joystick BUTTON.ASM 0x27837 that
+  guard.c uses - declaring the mouse one under that name gives a WRONG at joystick_to_keys.
+  fn_29790/fn_297c1 in rcpcx.c/rcbutton.c are now set_bk_mouse/get_bk_mouse (REKEN's SET_MOUSE_OFF/ON
+  call those names in the same slot). Not in the file: the unknown rows 0x293d6, 0x295bb-0x29854,
+  0x298ae, 0x29b84 and the davilex-diff 0x29a08 (RRR's own variants: RRR's g_bk_mouse_get_ clamps y
+  with screen_h where REKEN's identical bytes point at _scr_x_size, so "same bytes as REKEN" in the
+  libmap is fixups-masked). Next: int9v2.c.
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.

@@ -618,6 +618,18 @@
 
 ## Does WINLIB mouse.c pass the mouse axes in the same order everywhere? (2026-11-30, mouse.c groundwork)
 
+**PARTLY RESOLVED (2026-12-03, src/lib/mouse.c 7 of 7 MATCH).** 0x6040e is the column, CONFIRMED
+twice: Fastgraph MOUSEPOS.ASM 0x33d82 stores INT 33h function 3's CX (the column) through its first
+pointer (0x33d91-0x33dee), xvga_get_mouse_pos 0x293d6 passes that pointer through from its first
+parameter and clamps it against screen_w (0x29405), and handle_mouse_ 0x29bf5 passes &0x6040e
+there; REKEN's identical handle_mouse_ passes its `_xvga_mx` (wdbg.py, 2:0x26c80) in the same slot.
+So 0x6040e/0x60412 are _xvga_mx/_xvga_my, 0x60418/0x6041c _hotspotx/_hotspoty, and 0x80cd4/0x80cd6
+are not mx/my but `_rcs_mouse`+4/+6 (the drawn cursor's x/y; the groundwork note above had them as
+_xvga_my/_xvga_mx). The background save/restore is not transposed. The transposition is therefore
+between handle_mouse_ (passes x + hotspotx first) and rcbutton.c (handle_buttons_ compares its first
+parameter with +0x0a/+0x0e, which SET_BUTTON draws as rows). Still open: whether that is a real
+game bug (a click on a non-square button misses), which needs a runtime test on a screen with buttons.
+
 `handle_buttons_` 0x2e614 (MATCH, src/lib/rcbutton.c) takes its **first** parameter (EAX) against the
 record fields +0x0a/+0x0e and its second (EDX) against +0x0c/+0x10, and SET_BUTTON 0x2e2af feeds those
 same fields to draw_frame as its x/y pair (draw_frame's own head 0x24271-0x2427e proves EBX = column,

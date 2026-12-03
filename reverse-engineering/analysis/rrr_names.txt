@@ -869,3 +869,25 @@
 0x84dc4 store_file2            # STRONGLY SUPPORTED: REKEN's rcbutton.c `_store_file2` (2:0x27518; REKEN leaves 20 bytes here, RRR 24 before the count) - the second pending name (0x2e3b5, 0x2e4c6)
 0x84ddc max_current_buttons    # STRONGLY SUPPORTED: REKEN's rcbutton.c `_max_current_buttons` (2:0x2752c) - the record count: ACTIVATE_BUTTONS 0x2e52f/0x2e4db stores it, every rcbutton.c loop bounds itself with `cmp xx, word [0x84ddc]`
 0x60a54 xvgalib                # SPECULATIVE: REKEN's rcbutton.c `_xvgalib` (2:0x06fe8) - the word that gates installing 'xvgalib.img'/'xvgalib.ind': ACTIVATE_BUTTONS runs INIT_BUTTON_INDEX on the pending pair and clears it when it is set (0x2e4bf, 0x2e4cb), activate_xvga_buttons_ sets it when it is clear (0x2e382, 0x2e3e0)
+0x293d6 xvga_get_mouse_pos     # CONFIRMED: REKEN's handle_mouse_ 0x1fd91 (same bytes as RRR's 0x29bb9 but fixups) calls xvga_get_mouse_pos_ 0x1f5da at this call's place (0x29bfa); RRR's body is its own variant (unknown row), calls Fastgraph fg_mousepos(x, y, &buttons) and clamps x against screen_w
+0x29b85 update_mouse_cursor    # CONFIRMED: REKEN's handle_mouse_ calls update_mouse_cursor_ 0x1fd42 at this call's place (0x29c1d); RRR's body is its own variant (unknown row 0x29b84)
+0x29790 set_bk_mouse           # STRONGLY SUPPORTED: REKEN's SET_MOUSE_OFF calls set_bk_mouse_ 0x1f9a4 at the place RRR's calls this; both gate on _mouse_anim_set and rcs_mouse+0xe and call g_bk_mouse_set(rcs_mouse.x, rcs_mouse.y); RRR increments word 0x60430 where REKEN zeroes _ms_set, so a variant
+0x297c1 get_bk_mouse           # STRONGLY SUPPORTED: REKEN's SET_MOUSE_ON calls get_bk_mouse_ 0x1f9d7 at the place RRR's calls this; it copies _xvga_mx/_xvga_my into rcs_mouse.x/.y and calls g_bk_mouse_get; RRR's variant
+0x33cdd fg_mousebut            # CONFIRMED: Fastgraph 4.03 MOUSEBUT.ASM (rrr_libmap row libmatch, public _fg_mousebut in .work/exp/dmods/fg32_MOUSEBUT_ASM.OBJ), cdecl (n, count*, x*, y*): INT 33h function 5/6
+0x33d82 fg_mousepos            # CONFIRMED: Fastgraph 4.03 MOUSEPOS.ASM (rrr_libmap row libmatch, public _fg_mousepos), cdecl (x*, y*, buttons*): INT 33h function 3, CX (column) through the first pointer (0x33dee), DX (row) through the second
+0x6040c mouse_anim_set         # CONFIRMED: REKEN's mouse.c `_mouse_anim_set` (2:0x06f3c) in the same fixup slot of the identical handle_mouse_/g_bk_mouse_*/SET_MOUSE_* (REKEN 0x46f3c); short, every mouse.c function returns unless it is set
+0x6040e xvga_mx                # CONFIRMED: REKEN's mouse.c `_xvga_mx` (2:0x26c80) in the same slot of handle_mouse_ (0x29bf5); the column (fg_mousepos stores INT 33h CX through it); RRR keeps it in _DATA, REKEN in _BSS
+0x60412 xvga_my                # CONFIRMED: REKEN's mouse.c `_xvga_my` (2:0x26c7c), handle_mouse_ 0x29bf0; the row
+0x60416 xvga_old_mouse         # CONFIRMED: REKEN's mouse.c `_xvga_old_mouse` (2:0x06f3e), SET_MOUSE_ON 0x2985e
+0x60418 hotspotx               # CONFIRMED: REKEN's mouse.c `_hotspotx` (2:0x06f40), handle_mouse_ 0x29c4d; 10 in the game's _DATA
+0x6041c hotspoty               # CONFIRMED: REKEN's mouse.c `_hotspoty` (2:0x06f44), handle_mouse_ 0x29c3d; 10 in the game's _DATA
+0x60424 button1                # CONFIRMED: REKEN's mouse.c `_button1` (2:0x06f4c), xvga_check_mouse_buttons_ 0x29391: fg_button(1, &button1, ...)
+0x60428 button2                # CONFIRMED: REKEN's mouse.c `_button2` (2:0x06f50), fg_button(2, &button2, ...)
+0x60432 init_mouse_ok          # CONFIRMED: REKEN's mouse.c `_init_mouse_ok` (2:0x06f56), handle_mouse_ 0x29bda, "can't handle uninitialised mouse"
+0x80cd0 rcs_mouse              # CONFIRMED: REKEN's mouse.c `_rcs_mouse` (2:0x26c58, 0x24 bytes): handle_mouse_ reads +4/+6 (the drawn cursor's x/y, compared with xvga_mx/my) and +0xc (on, SET_MOUSE_ON/OFF write it)
+0x80cf4 mouse_bk_buffer        # CONFIRMED: REKEN's mouse.c `_mouse_bk_buffer` (2:0x26c54), g_bk_mouse_get_ 0x29505 / g_bk_mouse_set_ 0x295a4
+0x80cf8 mouse_on               # CONFIRMED: REKEN's mouse.c `_mouse_on` (2:0x26c84), SET_MOUSE_ON 0x2987b / SET_MOUSE_OFF 0x298a3
+0x80cfc old_ms_image_ysize     # CONFIRMED: REKEN's mouse.c `_old_ms_image_ysize` (2:0x26c88), g_bk_mouse_* height clamp
+0x80cfe ms_image_xsize         # CONFIRMED: REKEN's mouse.c `_ms_image_xsize` (2:0x26c8a), xvga_get_mouse_pos 0x293f6
+0x80d00 ms_image_ysize         # CONFIRMED: REKEN's mouse.c `_ms_image_ysize` (2:0x26c8c), xvga_get_mouse_pos 0x29416
+0x80d02 old_ms_image_xsize     # CONFIRMED: REKEN's mouse.c `_old_ms_image_xsize` (2:0x26c8e), g_bk_mouse_* width clamp

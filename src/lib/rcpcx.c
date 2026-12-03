@@ -216,12 +216,13 @@ void __pascal UNPACK_PCC_BUFFER_BUFFER(void *a, void *b, void *c, int n)
 
 /* ---- 0x23c7a -------------------------------------------------------------------------------- */
 
-/* The two calls that bracket the PCX write are in the `unknown` row 0x295bb-0x29854, between
-   WINLIB mouse.c's g_bk_mouse_set 0x2952b and SET_MOUSE_ON 0x29854: they take no argument and the
-   flag gates both, so they hide and restore the mouse sprite (mouse.c is QUEUE Q7 group 4). */
-extern void fn_29790(void);                                   /* 0x29790 */
-extern void fn_297c1(void);                                   /* 0x297c1 */
-extern int mouse_on;                                          /* 0x80cf8, SPECULATIVE name */
+/* The two calls that bracket the PCX write are WINLIB mouse.c's set_bk_mouse (puts the background
+   back: the cursor disappears) and get_bk_mouse (saves it and draws the cursor again), RRR's
+   variants in the `unknown` row 0x295bb-0x29854; REKEN's SET_MOUSE_OFF/SET_MOUSE_ON call its
+   set_bk_mouse_/get_bk_mouse_ where RRR's call these (src/lib/mouse.c, rrr_names.txt). */
+extern void set_bk_mouse(void);                               /* 0x29790 */
+extern void get_bk_mouse(void);                               /* 0x297c1 */
+extern int mouse_on;                                          /* 0x80cf8, REKEN mouse.c `_mouse_on` */
 
 /* A register call (REKEN `save_pcx_file_`, no stack parameters read, `ret` with no byte count).
    The five pushes at 0x23c8c-0x23ca1 are Fastgraph's, right to left, so the source order is
@@ -230,10 +231,10 @@ extern int mouse_on;                                          /* 0x80cf8, SPECUL
 int save_pcx_file(char *name)
 {
     if (mouse_on)
-        fn_29790();
+        set_bk_mouse();
     fg_makepcx(0, screen_w - 1, 0, screen_h - 1, name);
     if (mouse_on)
-        fn_297c1();
+        get_bk_mouse();
     return 0;
 }
 

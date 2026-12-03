@@ -103,9 +103,9 @@ extern short     xvgalib;               /* 0x60a54 */
 extern int   keystate[];          /* 0x804c0, src/rrr.h: 1 while a key (scancode) is down */
 extern void *screen_buf;          /* 0x7f954, src/rrr.h */
 extern void  draw_frame(void *dst, void *img, int x, int y, int w, int h);  /* 0x2425d */
-extern int   mouse_on;            /* 0x80cf8, SPECULATIVE name, as in src/lib/rcpcx.c */
-extern void  fn_29790(void);      /* 0x29790, hides the mouse sprite (rcpcx.c note) */
-extern void  fn_297c1(void);      /* 0x297c1, restores it */
+extern int   mouse_on;            /* 0x80cf8, REKEN mouse.c `_mouse_on` (src/lib/mouse.c) */
+extern void  set_bk_mouse(void);  /* 0x29790, hides the mouse sprite (src/lib/mouse.c) */
+extern void  get_bk_mouse(void);  /* 0x297c1, draws it again */
 
 /* 0x804bc: 8-byte records, +0x04 a pointer to a table of dwords whose +0x02 word is an image index.
    0x600d0: 12-byte records, +0x00 the sample/address, +0x04 and +0x06 offsets. Both names and both
@@ -274,10 +274,10 @@ void _pascal SET_BUTTON(button_s *b)
     if (!b->bits)
         rc_error("%s(%d) : attempting to read NULL button to screen", "rcbutton.c", 284);
     if (mouse_on)
-        fn_29790();
+        set_bk_mouse();
     draw_frame(screen_buf, b->bits, b->x1, b->y1, b->x2 - b->x1, b->y2 - b->y1);
     if (mouse_on)
-        fn_297c1();
+        get_bk_mouse();
 }
 
 /* 0x2e369. Installs the two file names once (0x60a54), by running WINLIB file_path over the
