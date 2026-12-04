@@ -1188,6 +1188,12 @@ Rules for the agent:
     only-ours (17 B), 27 only-game (58 B), 2066 of the game's 2037 B. Its `src/nearmiss.txt` line now
     starts `ON:`. Q5's listed functions are now all walked at least once, none MATCH, so Q5 stays
     open; its accept line wants MATCH or a SKIP whose nmclass is home rows only.
+  - 2026-12-04: **ai_waypoint_action 0x1af83 MATCH** (64 -> 0 rows, src/ai.c): an unreferenced label
+    at the start of each racer's rocket arm (`rocket2:`, `rocket4:`). Check: `src/check.sh 2>&1 | grep
+    -c ' MATCH at'` = 338 = src/matched.baseline, 0 WRONG, DATA 12517. Mutation: delete `rocket4:` ->
+    33 rows (and `rocket2:` too -> 64). New lever in MATCHING.md. muis_tick: a third batch (24
+    spellings, .work/pi/q5/m1.py: the arithmetic heading test, the y cast and the abs mirror together,
+    with a spare `t`) stays 24 at best.
 
 - [ ] **Q6 Overnight 2026-11-28/29: the near misses, smallest first**
   Report: the human wants a night of matching work from the local model. The block-split probe

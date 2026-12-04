@@ -295,6 +295,13 @@ cos_sin_init_frames.txt`, 2026-11-27).
 - **"Fits on this line" arms come first.** The WINLIB wrap functions (calc_nr_of_lines_ 0x203d2,
   print_wrapped_ 0x20548, ...) test `indent + l + w <= width` with the printing arm first; the
   overflow-first `>` spelling inverts the branch and moves the block (10-57 rows) (2026-12-04).
+- **An unreferenced label is a lever.** A label at the start of a block (even one no `goto`
+  names; WCC warns W118) makes WCC treat the block as entered from anywhere: values computed
+  before it (index chains, a kept i*24 offset) are re-derived inside it, and the allocation of the
+  whole function can change with it. ai_waypoint_action 0x1af83 went 64 -> 0 with `rocket2:` and
+  `rocket4:` at the head of its two rocket arms, after ~110 spellings had sat at 64. Symptom to look
+  for: one block of the game re-derives `bodies[n].stats`-style chains its neighbours reuse.
+  Labels between two tests inside the block did nothing there (2026-12-04).
 - **_BSS order is not definition order.** WCC 10.5 lays out uninitialised globals by where each
   symbol is first declared (and by name and type), so reordering the definitions changes nothing,
   while an earlier `extern` or a definition placed after some functions moves a symbol. dma6.c's

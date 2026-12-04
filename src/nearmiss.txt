@@ -19,6 +19,10 @@
    range, EBP-relative arguments re-read per row, NOP padding) - dst = trans[dst*256 + src], skips
    0xFF, trans 0x70f90. Assembly module, not C, so not a match to chase.
 
+0 0x1af83 ai_waypoint_action  MATCH 2026-12-04 (QUEUE Q5, src/ai.c): 1254 bytes, 64 -> 33 -> 0 rows in
+   three batches (.work/pi/q5/a1-a3.py): an unreferenced label at the start of each racer's rocket arm
+   (`rocket2:`, `rocket4:`) - it makes WCC re-derive bodies[]/stats[]/script offsets in that arm and
+   gives i the game's home in ECX. Its two ON rounds (~110 spellings, all 64) are in src/ai.c's note.
 0 0x20cdf fast_snd_exit  MATCH 2026-11-30 (QUEUE Q7, new src/lib/easy.c): 17 bytes, first draft, no variant: `if (rwm_sb_init_ok) exit_snd(); return 0;` - the `xor eax,eax; ret` at 0x20ced is a real `return 0` (a void function would not zero EAX), the test is the module's own flag 0x5ff70 = REKEN's _rwm_sb_init_ok, and exit_snd 0x1e3aa (dma6.c, unwritten) stays extern with its call fixup agreeing by name.
 0 0x35460 find_note  MATCH 2026-11-30 (QUEUE Q7, new src/lib/notes.c): 107 bytes, 11 -> 4 -> 0 rows in two batches (.work/pi/find_note v.py/v2.py): a descending-table binary search `lo = 0; hi = 83; while (lo <= hi) { mid = (lo + hi) / 2; if (pitch_table[mid] - 2 <= note && pitch_table[mid] + 2 >= note) return mid; else { if (note < pitch_table[mid]) lo = mid + 1; else hi = mid - 1; } }` with `int lo, hi, mid;` declared AND set lo first (hi in ESI, lo in ECX), and the table on the left of both comparisons. Worse: the same test as `note >= t - 2 && note <= t + 2` 4 rows (cmp operands swap), as `t - 2 > note || t + 2 < note` with `} else return mid;` 11 (and 8 with the note on the left), `!(a && b)` 8, `for (lo = 0, hi = 83; lo <= hi; )` 24.
 
@@ -359,48 +363,6 @@ initializer order 55, ww clamp block first 68. Nothing below 51, so the C stays.
    last drops its slot into the temporary band ([esp+0xc], 75 rows) while declaring it before `x1`
    puts `x1` in a register (84): the two bands are separate and no order reaches the game's numbering
    (see the differs note in src/racer.c). ON: 2026-11-28 7 variants (hmove, boxrev, boxyx, corners, inlinex, declsplit, decllast), best 5 rows (control; boxrev, inlinex and declsplit also 5), SKIP: only the h/x1 stack slots - the game keeps h at [esp+0x10] and x1 at [esp+0x14] (0x14371, 0x1440b), ours the other way round, and nothing else differs (550 = 550 bytes, 71 -> 5); ~5000 in-module declaration orders incl. h moved into the corner tail always move a slot or flip x1 to a register - see the differs note in src/racer.c; 2026-11-26 another ~4300 (merged/split locals, inner-block declarations, inline x1/h, extra holders, module neighbours, types, corner and comparison orders, .work/probe/ht3-hta): none below 5
-64 0x1af83 ai_waypoint_action  ON: 2026-11-28 17 variants (case1first, caselast, case3first, haim2,
-haim4, haimboth, waitinit, wait2only, dropnest, rochnest, ptrarms, worldlocal, f8drop, f8drop2,
-f14wait, waitswap, boostswap), best 64 rows (control; caselast, haim2, haim4, haimboth, dropnest,
-rochnest, f8drop, f8drop2, waitswap and boostswap all tie at 64), OPEN. New facts, all in-module
-vbatch (.work/pi/awa/v.py, v2.py, control 64): the global the game reads one more time is
-**rrrio.world** (0x751a4 = rrrio 0x75178 + 0x2c, CONFIRMED from struct rrrio in src/rrr.h), and
-caching it in a local makes that worse (worldlocal 188) - so its extra read is WCC re-deriving
-`scriptN[rrrio.world][i]` per statement, not a variable. The aim result through a local (`h =
-aim_at_player(...); stats[...].heading = h;`, in either rocket arm or both) is exactly 64, so the
-game's one extra aim_at_player and its one missing fire_rocket are NOT a source shape: its two
-rocket arms share only the `fire_rocket(racer); play_fx(20, 0);` tail, and that merge is WCC's.
-Switch arm order: -1/0 last keeps 64, case 1 first 150, case 3 first 149. The script field read
-into a local before the call is 64 for `.f8` (either or both drop arms) and 65 for `.f14`; case 4
-written `wait2 = 0;` first is 70; the two statement swaps inside the arms (speed/wait, vz/speed) are
-64. `ptrarms` did not compile - my replacement text missed its '('. Nothing below 64, so the C
-stays. written 2026-11-25 in src/ai.c; 145 -> 64 on 2026-11-28 by content, not
-   spelling: the game's switch has a sixth arm, f4 = 4 "wait" (the tables are six entries each, 0x1af53
-   = 0x1b465, 0x1b465, 0x1b196, 0x1b157, 0x1b25e, 0x1b2c7 for the `jmp [edx*4+0x1af53]` at 0x1b14f and
-   0x1af6b = 0x1b465, 0x1b465, 0x1b389, 0x1b34a, 0x1b25e, 0x1b407 for the `jmp [edx*4+0x1af6b]` at
-   0x1b342: entries 0 and 1 are both the return and entry 4 the boost body, emitted once at 0x1b25e and
-   jumped into from both switches), racer 4's rocket arm reads script2's f8 (0x1b3bf
-   `mov edx,[eax+0x57c98]`, a game bug we have to copy - check.sh's fixups agree), and the fallback
-   passes the drop kind in the argument register (0x1b064 `mov edx,4`, then the one `call
-   spawn_dropped_object` at 0x1b06b that the `xor edx,edx` arm at 0x1b012 jmps to; two literal calls
-   cost 11 rows). What is left is Watcom's allocation: the game re-derives the bodies[] and stats[]
-   index inside every case check (nmrefs: it reads bodies 3x, stats 1x and the script block 0x751a4 1x
-   more and calls aim_at_player once more, where we call fire_rocket once more) and builds its index
-   with `shl 2/add/shl 3` chains where we use `shl 4` chains; 1151 of the game's 1254 B. Guard vs `&&`
-   arms, an `int h` local and an `int act` switch local all score exactly 64 - see its differs note.
-   2026-11-25 (.work/probe/awa3, ~45 more spellings): the thing the game has and the if/else-if chain
-   never gets is a home register for the script index, ECX (0x1af8d `mov ecx,eax` straight after the
-   call); the game keeps no register for the byte offset i*24 and re-derives it per arm (0x1b11a and
-   0x1b1fd `imul ...,eax,0x18`), which is why its two wait bodies are two copies, why its rocket arms
-   keep their own bodies/stats chains and aim_at_player call, and why one fire_rocket call (0x1b24e)
-   serves both. Writing the racer test as `switch (racer)` gives all of that at once: s1.c 1184 B/43,
-   plus an `int h` for the aim argument (w4.c) 1197 B/39, the closest so far - but it is not the
-   source, WCC lowers that switch as a range tree (cmp ebx,2/jb, cmp ebx,2/jbe, cmp ebx,4/je + a
-   second epilogue copy) where the game has the two cmp/jne of an if/else-if chain, and no spelling of
-   the chain (nested, else-if, separate ifs at 385) ever gives i a home. Also 39-73 in that context:
-   `i = j = ai_script_find(...)` and a second index local (copy-propagated into one), `h2`/`h4` per
-   arm, guard clauses, `default: break;`, `int act`, `int s`, unsigned index. Open: how the game homes
-   i in ECX while still dispatching with two cmp/jne.
 6 0x1a42a muis_crash_tick  ON2: 2026-11-28 22 variants (fxexact_redef, fxexact2, fxplain2,
    fxnomod2, fxecx2, ifswap, ifpos, deadlocal, nintelse, zafter, r_eax_edx, r_exact_eax_edx,
    r_edx_ecx, r_edx_ebx, r_all, r_exact_all, r_pure, r_notpure, l_eax_edx, l_edx_ecx,
