@@ -916,3 +916,41 @@
 0x804a8 current_screen_height  # CONFIRMED: REKEN's rcascii.c `_current_screen_height` (2:0x2749c), in tiles: WN_SET centres with it
 0x804ac current_screen_width   # CONFIRMED: REKEN's rcascii.c `_current_screen_width` (2:0x274a0)
 0x804b0 xvga_ascii_xsize       # CONFIRMED: REKEN's rcascii.c `_xvga_ascii_xsize` (2:0x274a4)
+0x1f80c DEALLOC_XVGA_SPRITES   # CONFIRMED: REKEN's rctools.c `DEALLOC_XVGA_SPRITES` sits 0x33 bytes before its alloc_xvga_sprites_, as 0x1f80c does before RRR's 0x1f83f, and both alloc_xvga_sprites_ call it at the same place (0x1f84e)
+0x29b84 EXIT_MOUSE_SYSTEM      # CONFIRMED: REKEN's mouse.c `EXIT_MOUSE_SYSTEM` is called in the same slot of EXIT_XVGA_LIB (0x1f64f); a lone `ret` (the byte before update_mouse_cursor)
+0x23efe get_ascii_fg_color     # CONFIRMED: REKEN's rcascii.c `get_ascii_fg_color_` in the same slot of message_ (0x2065c)
+0x23f05 get_ascii_bk_color     # CONFIRMED: REKEN's rcascii.c `get_ascii_bk_color_` (message_ 0x20664)
+0x24879 SET_ASCII_FG_COLOR     # CONFIRMED: REKEN's rcascii.c `SET_ASCII_FG_COLOR` (message_ 0x2071d)
+0x24942 SET_ASCII_BK_COLOR     # CONFIRMED: REKEN's rcascii.c `SET_ASCII_BK_COLOR` (message_ 0x2072a)
+0x24fe3 write_buffer_text_xysize # CONFIRMED: REKEN's rcascii.c `write_buffer_text_xysize_` (buffer_printf_ 0x20314)
+0x2539b G_SET_TEXTPOSITION     # CONFIRMED: REKEN's rcascii.c `G_SET_TEXTPOSITION` (print_centered_wrapped_ 0x204d8)
+0x28ac1 fg_setmode             # CONFIRMED: Fastgraph SETMODE.ASM (stdlib.c note), REKEN `_fg_setmode` in the same slot of SET_TEXT_MODE (0x1f677)
+0x2e688 fg_vbclose             # CONFIRMED: REKEN `_fg_vbclose` in the same slot of disable_vb_ (0x1f584)
+0x2e70e fg_vbdefine            # CONFIRMED: REKEN `_fg_vbdefine` (enable_vb_ 0x1f5d7)
+0x2e785 fg_vbopen              # CONFIRMED: REKEN `_fg_vbopen` (enable_vb_ 0x1f5e5)
+0x29c95 vsprintf               # CONFIRMED: REKEN `vsprintf_` in the same slot of debugmsg_ (0x1f0a8); clib (rrr_libmap row)
+0x1be78 fatal_exit             # CONFIRMED: REKEN's name for src/'s rc_error, in the same slot of ALT_X_PRESSED (0x1f0fe)
+0x2764c malloc                 # CONFIRMED: REKEN `malloc_` in the same slot of init_screen_buffer_ (0x1f52e); also _nmalloc
+0x2a090 free                   # CONFIRMED: REKEN `free_` in the same slot of free_xvga_screen_buffer_ (0x1f485); also _nfree
+0x5feb8 xvga_wrap_on           # CONFIRMED: REKEN's rctools.c `_xvga_wrap_on` (2:0x06e7c), message_ 0x2074c: centred or left-aligned text
+0x5febc xvga_sprites_alloc     # CONFIRMED: REKEN's rctools.c `_xvga_sprites_alloc` (2:0x06e80), byte, alloc_xvga_sprites_
+0x5fec0 xvga_sprites           # CONFIRMED: REKEN's rctools.c `_xvga_sprites` (2:0x06e84) in the same slot of alloc_xvga_sprites_; src/'s sprites
+0x5fecc ok                     # CONFIRMED: REKEN's rctools.c `_ok` (2:0x06e90): the OK button record message_ activates
+0x5fef8 jn                     # CONFIRMED: REKEN's rctools.c `_jn` (2:0x06ebc): the two Ja/Nee button records of yn_message_
+0x5ff3c debug_file_ok          # CONFIRMED: REKEN's rctools.c `_debug_file_ok` (2:0x06f00), debugmsg_ 0x1f06c; src/'s debug_on
+0x5ff40 xvga_bs_ok             # CONFIRMED: REKEN's rctools.c `_xvga_bs_ok` (2:0x06f04), short, EXIT_XVGA_LIB 0x1f65e
+0x5ff4e screen_alloc_ok        # CONFIRMED: REKEN's rctools.c `_screen_alloc_ok` (2:0x06f0e; RRR has 4 more bytes before it)
+0x5ff52 vb_enabled             # CONFIRMED: REKEN's rctools.c `_vb_enabled` (2:0x06f12), disable_vb_/enable_vb_
+0x5ff59 mem_layers             # CONFIRMED: REKEN's rctools.c `_mem_layers` (2:0x06f19), set_mem_layers_
+0x5ff5b msg_wn                 # CONFIRMED: REKEN's rctools.c `_msg_wn` (2:0x06f1b): the message box window (x, y, h, w, sort, int)
+0x5ff69 msg_clr_set            # CONFIRMED: REKEN's rctools.c `_msg_clr_set` (2:0x06f29)
+0x6007a current_ascii_set_set  # CONFIRMED: REKEN's rcascii.c `_current_ascii_set_set` (2:0x06f6e), yn_message_ 0x2093e
+0x7f8f0 msg_bk_clr             # CONFIRMED: REKEN's rctools.c `_msg_bk_clr` (2:0x26bd8), SET_MSG_COLORS
+0x7f8f4 msg_fg_clr             # CONFIRMED: REKEN's rctools.c `_msg_fg_clr` (2:0x26bdc)
+0x7f8f8 check_char_pos         # CONFIRMED: REKEN's rctools.c `_check_char_pos` (2:0x26be4): offset of the '?' guard byte after the screen buffer
+0x7f8fc xvga_handle            # CONFIRMED: REKEN's rctools.c `_xvga_handle` (2:0x26be0): the Fastgraph virtual buffer handle
+0x7f94c xvga_buffer_screen     # CONFIRMED: REKEN's rctools.c `_xvga_buffer_screen` (2:0x26c2c), EXIT_XVGA_LIB frees it
+0x7f950 mem_bk_ptr             # CONFIRMED: REKEN's rctools.c `_mem_bk_ptr` (2:0x26c30): 10-byte records, +0 the compiled tile routine draw_bk_image_ calls
+0x7f958 words                  # CONFIRMED: REKEN's rctools.c `_words` (2:0x26c40): calc_line_length_'s word count
+0x7f95a foto_nr                # CONFIRMED: REKEN's rctools.c `_foto_nr` (2:0x26c42): ALT_X_PRESSED's screenshot number
+0x7f964 max_sprite_ptr         # CONFIRMED: REKEN's rctools.c `_max_sprite_ptr` (2:0x26c4c), alloc_xvga_sprites_; src/'s num_sprites

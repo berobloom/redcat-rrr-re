@@ -1076,6 +1076,16 @@ Rules for the agent:
   RRR-vs-REKEN operand aligner); `fn_1f3dc` is xvga_store_screen in src/main.c and rrr.h now.
   Next: rctools.c.
 
+- 2026-12-04: **rctools.c written, 23 of 25 MATCH** (`src/lib/rctools.c`; READY FOR REVIEW). Check:
+  `src/check.sh 2>&1 | grep -c ' MATCH at'` = 290 = `src/matched.baseline` (267 -> 290), `grep -c
+  WRONG` = 0, `DATA: 11634` = `src/data.baseline`. Near misses: buffer_printf_ 0x201c0 LAYOUT (6
+  rows, its epilogue is scr_printf_'s), yn_message_ 0x208b1 SKIP (22 rows, ~200 variants).
+  Mutations that fail: draw_bk_image_ with a `parm [edi]` function-pointer type instead of the
+  `mov edi,eax` pragma (12 rows); compile_sprite_ without `n = w / 4;` before `off = 0;` (24-25);
+  the wrap functions with the overflow arm first (`>`: 10-57 rows); message_ with
+  `f0e = (screen_w - 62) / 2 + 62` instead of `f0a + 62` (21). New evidence on the button axes in
+  open-questions.md (message_ fills +0x0a/+0x0e from screen_w). Next: dma6.c.
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.

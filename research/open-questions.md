@@ -629,6 +629,14 @@ _xvga_my/_xvga_mx). The background save/restore is not transposed. The transposi
 between handle_mouse_ (passes x + hotspotx first) and rcbutton.c (handle_buttons_ compares its first
 parameter with +0x0a/+0x0e, which SET_BUTTON draws as rows). Still open: whether that is a real
 game bug (a click on a non-square button misses), which needs a runtime test on a screen with buttons.
+New evidence (2026-12-04, src/lib/rctools.c, message_ and yn_message_ MATCH/near miss): both fill
+their buttons' records themselves. +0x0a and +0x0e come from screen_w (message_: `(screen_w - 62) / 2`
+and that + 62, 0x207b1-0x207d8), +0x0c and +0x10 from text rows times xvga_ascii_ysize (0x20782-
+0x207cf); yn_message_ the same for jn[0..1] (0x20a0a-0x20a85). So these two callers treat +0x0a/+0x0e
+as columns, as handle_buttons_ does with handle_mouse_'s x-first arguments: STRONGLY SUPPORTED. That
+leaves SET_BUTTON's drawing as the one place that reads them as rows (LIKELY the transposer; it
+would draw the OK/Ja/Nee buttons in the wrong place while the clicks hit the right one). Untested
+at run time.
 
 `handle_buttons_` 0x2e614 (MATCH, src/lib/rcbutton.c) takes its **first** parameter (EAX) against the
 record fields +0x0a/+0x0e and its second (EDX) against +0x0c/+0x10, and SET_BUTTON 0x2e2af feeds those

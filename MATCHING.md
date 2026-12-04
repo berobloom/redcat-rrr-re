@@ -284,6 +284,17 @@ cos_sin_init_frames.txt`, 2026-11-27).
   text writers (G_WRITE_TEXT2 0x24cb3, G_WRITE_WORD 0x250b6, ...) compute s+1 into EBX ahead of the
   glyph test and copy it to ESI on both paths; that is `if (ascii_set[*s]) draw(.., ascii_set[*s++],
   ..); else s++;`, not a trailing `s++` (35 -> 3 rows -> MATCH with the case order fixed too).
+- **A `mov edi,eax` right before an indirect call is an inline-asm pragma, not `parm [edi]`.**
+  draw_bk_image_ 0x1fa94 (WINLIB rctools.c) builds the address in EAX and moves it to EDI before
+  `call [table]`: a one-instruction `#pragma aux set_edi = "mov edi, eax" parm [eax] modify [edi];`
+  then a call with no arguments MATCHes; a function-pointer type with `parm [edi]` builds it in EDI
+  directly (10-12 rows, whatever the modify list) (2026-12-04).
+- **A 5-byte `add eax,imm32` for a small constant means a 16-bit operand.** `05 3e 00 00 00` where
+  `83 c0 3e` would do is Watcom adding to a value it holds as a short: in message_ 0x20651 that was
+  `f0e = f0a + 62` (a short field read back), not `(screen_w - 62) / 2 + 62` (21 rows -> MATCH).
+- **"Fits on this line" arms come first.** The WINLIB wrap functions (calc_nr_of_lines_ 0x203d2,
+  print_wrapped_ 0x20548, ...) test `indent + l + w <= width` with the printing arm first; the
+  overflow-first `>` spelling inverts the branch and moves the block (10-57 rows) (2026-12-04).
 - **A jump table's pad belongs to the object, not the function.** Watcom 4-aligns a switch's jump
   table inside its own object, so the pad before it (a 2-byte `mov eax,eax` or a 3-byte
   `lea eax,[eax]`) depends on the size mod 4 of everything the object holds before it. That is the

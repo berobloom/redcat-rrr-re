@@ -52,6 +52,13 @@ Short: where the project stands, and what is next. History is in git; no diary.
    top loop's `i`). Gates **267** = baseline, 0 WRONG, DATA **11634** = data.baseline; `src/lib/`
    138 MATCH, 18 near misses. Next in Q7's group-4 order: rctools.c (25, 3,503 B), dma6.c (53,
    7,672 B).
+   2026-12-04: **`src/lib/rctools.c` 23 of 25 MATCH**; buffer_printf_ 0x201c0 is LAYOUT (exits into
+   scr_printf_'s epilogue), yn_message_ 0x208b1 a 22-row SKIP (register for one temporary).
+   draw_bk_image_/draw_bk_image_ptr_ load EDI with an inline `mov edi,eax` pragma before calling the
+   compiled tile. The module's CONST does not sit in place (399 of 603 bytes agree: strings of the
+   davilex-diff functions between). Gates **290** = baseline, 0 WRONG, DATA **11634** =
+   data.baseline; `src/lib/` 161 MATCH, 20 near misses. Next in Q7's group-4 order: dma6.c (53,
+   7,672 B).
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero
