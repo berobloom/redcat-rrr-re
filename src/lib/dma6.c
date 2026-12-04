@@ -63,12 +63,15 @@ extern int  debugmsg(char *fmt, ...);                 /* 0x1f063, WINLIB rctools
 extern void rc_error(char *fmt, ...);                 /* 0x1be78 */
 extern void *realalloc(int size);                     /* 0x2a78b */
 extern void realfree(void *p);                        /* 0x2a833 */
-typedef struct {
-    unsigned short off;
-    unsigned short seg;
+typedef union {
+    unsigned long l;
+    struct {
+        unsigned short off;
+        unsigned short seg;
+    } w;
 } realptr;
 
-extern realptr __cdecl RealPtr(void *p);              /* 0x2a8f9 */
+extern unsigned long __cdecl RealPtr(void *p);        /* 0x2a8f9 */
 extern FILE *snd_src_fopen(char *name);               /* 0x23031 */
 extern int  snd_src_filelength(FILE *f);              /* 0x22fea */
 extern void snd_src_fclose(FILE *f);                  /* 0x231bf */
@@ -330,7 +333,10 @@ int add_fx2(unsigned char *data, int len, unsigned char vol, unsigned char stere
             snd_buffer[i].stereo = stereo;
             snd_buffer[i].len = len;
             snd_buffer[i].data = data;
-            snd_buffer[i].vol = vol < volumes[max_tracks] ? vol : volumes[max_tracks];
+            if (vol < volumes[max_tracks])
+                snd_buffer[i].vol = vol;
+            else
+                snd_buffer[i].vol = volumes[max_tracks];
             snd_buffer[i].free = 0;
             return 0;
         }
@@ -351,7 +357,10 @@ int register_mod(unsigned char *data, int len, unsigned char vol, unsigned char 
             snd_buffer[i].stereo = stereo;
             snd_buffer[i].len = len;
             snd_buffer[i].data = data;
-            snd_buffer[i].vol = vol < volumes[max_tracks] ? vol : volumes[max_tracks];
+            if (vol < volumes[max_tracks])
+                snd_buffer[i].vol = vol;
+            else
+                snd_buffer[i].vol = volumes[max_tracks];
             snd_buffer[i].free = 0;
             return 0;
         }
@@ -373,7 +382,10 @@ int add_stereo_fx(unsigned char *data, int len, unsigned char vol, unsigned char
             snd_buffer[i].left = left;
             snd_buffer[i].right = right;
             snd_buffer[i].data = data;
-            snd_buffer[i].vol = vol < volumes[max_tracks] ? vol : volumes[max_tracks];
+            if (vol < volumes[max_tracks])
+                snd_buffer[i].vol = vol;
+            else
+                snd_buffer[i].vol = volumes[max_tracks];
             snd_buffer[i].free = 0;
             return 0;
         }
@@ -477,12 +489,15 @@ short busy_fx(unsigned char *data, unsigned char *end)
 
 #line 400 "dma6.c"
 
-/* 0x1cf52. The 8237's address, count and page ports of the 8-bit channel. */
+/* 0x1cf52. The 8237's address, count and page ports of the 8-bit channel. NEAR MISS (13 rows,
+   src/nearmiss.txt): the game keeps page, offset and the 0xff mask in stack slots; `volatile` on the
+   mask is a stand-in that gets closest (22 rows without it), not a claim about the source. */
 unsigned char InitDMADSP(dma_rec *d, int rate)
 {
     unsigned short addr, count, page_port;
-    unsigned short page, off;
-    int mask = 0xff;
+    volatile int mask = 0xff;
+    unsigned short off;
+    unsigned short page;
 
     switch (dma_channel_8) {
     case 0:
@@ -505,10 +520,10 @@ unsigned char InitDMADSP(dma_rec *d, int rate)
     }
     page = d->page;
     off = d->offset;
-    outp(0xa, dma_channel_8 | 4);
+    outp(0xa, (short)dma_channel_8 | 4);
     outp(0xc, 0);
-    outp(0xb, dma_channel_8 | 0x58);
-    outp(count, (dma_buffer_size - 1) & mask);
+    outp(0xb, (short)dma_channel_8 | 0x58);
+    outp(count, ((short)dma_buffer_size - 1) & mask);
     outp(count, (dma_buffer_size - 1) >> 8);
     outp(page_port, page);
     outp(addr, off & mask);
@@ -550,17 +565,18 @@ int AllocateDMABuffer(dma_rec *d)
 
     do {
         d->buf = realalloc(dma_buffer_size);
-        rp = RealPtr(d->buf);
-        if (d->buf == 0)
-            done = 1;
-        else if ((ok = same_pagep(rp.seg, rp.off)) != 0) {
-            failed = 0;
-            done = 1;
-            spec_seg = rp.seg;
-            dma_buff_ptr = rp;
-            spec_off = rp.off;
+        rp.l = RealPtr(d->buf);
+        if (d->buf != 0) {
+            if ((ok = same_pagep(rp.w.seg, rp.w.off)) != 0) {
+                spec_seg = rp.w.seg;
+                failed = 0;
+                done = 1;
+                dma_buff_ptr = rp;
+                spec_off = rp.w.off;
+            } else
+                bad[n++] = d->buf;
         } else
-            bad[n++] = d->buf;
+            done = 1;
     } while (!done);
     if (failed) {
         n++;
@@ -580,8 +596,8 @@ int alloc_dma_buffer(dma_rec *d)
 
     if ((d->ok = AllocateDMABuffer(d)) == 0)
         return 2000;
-    lin = ((dma_buff_ptr.seg & 0xfff) << 4) + dma_buff_ptr.off;
-    page = dma_buff_ptr.seg >> 12;
+    page = dma_buff_ptr.w.seg >> 12;
+    lin = ((dma_buff_ptr.w.seg & 0xfff) << 4) + dma_buff_ptr.w.off;
     if (lin >= 0x10000) {
         page++;
         lin -= 0x10000;
@@ -860,8 +876,8 @@ int mixer_set_bass(unsigned char l, unsigned char r)
 /* 0x1d8b3. Reads a .WAV header into *wi and its samples into a new buffer, *len their count. */
 unsigned char *load_wave_file(char *name, wave_info *wi, int *len)
 {
-    char tag[4];
     int n;
+    char tag[4];
     int size;
     unsigned char *buf;
     FILE *f;
@@ -887,7 +903,7 @@ unsigned char *load_wave_file(char *name, wave_info *wi, int *len)
     *len = wi->data_len;
     debugmsg("<%s> data size %d\n", name, wi->data_len);
     fread(tag, 4, 1, f);
-    fread(&n, 4, 1, f);
+    fread(&n, 1, 4, f);
     debugmsg("<%4.4s> %d\n", tag, n);
     debugmsg("data size read\n");
     snd_src_fclose(f);
@@ -960,8 +976,10 @@ int snd_irq_busyp(void)
    idle one) divided by max_tracks. A stereo sample is the mean of its two bytes. */
 void __interrupt __far newirq7_mono_rm(void)
 {
-    unsigned i, t, sum, v;
+    unsigned i, t, sum, v, w;
     int poll, mod_track;
+    int st;
+    unsigned w2;
 
     rwm_irq_busyp = 1;
     rm_teller++;
@@ -969,7 +987,8 @@ void __interrupt __far newirq7_mono_rm(void)
         inp(SB + 0xe);
     else {
         outp(SB + 4, 0x82);
-        if (!(inp(SB + 5) & 1) && chain_yes)
+        st = inp(SB + 5) & 1;
+        if (!st && chain_yes)
             _chain_intr(oldirq7);
     }
     dma_busy = 1;
@@ -999,13 +1018,13 @@ void __interrupt __far newirq7_mono_rm(void)
                 else
                     v = snd_buffer[t].data[snd_buffer[t].pos++];
             } else if (snd_buffer[t].vol < volumes[max_tracks]) {
-                v = snd_buffer[t].data[snd_buffer[t].pos++];
-                v += snd_buffer[t].data[snd_buffer[t].pos++];
-                v >>= 1;
+                w = snd_buffer[t].data[snd_buffer[t].pos++];
+                w += snd_buffer[t].data[snd_buffer[t].pos++];
+                v = w >> 1;
             } else {
-                v = snd_buffer[t].data[snd_buffer[t].pos++];
-                v += snd_buffer[t].data[snd_buffer[t].pos++];
-                v >>= 1;
+                w2 = snd_buffer[t].data[snd_buffer[t].pos++];
+                w2 += snd_buffer[t].data[snd_buffer[t].pos++];
+                v = w2 >> 1;
             }
             sum += v;
         }
@@ -1030,8 +1049,9 @@ void __interrupt __far newirq7_mono_rm(void)
    every second output byte). Its tail is newirq7_mono_rm's (jmp 0x1dd45). */
 void __interrupt __far newirq7_stereo_rm(void)
 {
-    unsigned i, t, sum, end;
+    unsigned i, t, sum, end, c;
     int poll, mod_track;
+    int st;
 
     rwm_irq_busyp = 1;
     rm_teller++;
@@ -1039,11 +1059,12 @@ void __interrupt __far newirq7_stereo_rm(void)
         inp(SB + 0xe);
     else {
         outp(SB + 4, 0x82);
-        if (!(inp(SB + 5) & 1) && chain_yes)
+        st = inp(SB + 5) & 1;
+        if (!st && chain_yes)
             _chain_intr(oldirq7);
     }
-    end = dma_buffer_size / 2 * (dma_buffer_toggle + 1);
-    i = dma_buffer_size / 2 * dma_buffer_toggle;
+    end = (dma_buffer_toggle + 1) * (dma_buffer_size / 2);
+    i = dma_buffer_toggle * (dma_buffer_size / 2);
     dma_busy = 1;
     for (; i < end; i++) {
         poll = 0;
@@ -1065,14 +1086,18 @@ void __interrupt __far newirq7_stereo_rm(void)
                 continue;
             }
             if (!snd_buffer[t].stereo) {
-                if (snd_buffer[t].data[snd_buffer[t].pos])
-                    sum += snd_buffer[t].data[snd_buffer[t].pos];
+                c = snd_buffer[t].data[snd_buffer[t].pos];
+                if (c)
+                    sum += c;
                 if (i & 1)
                     snd_buffer[t].pos++;
-            } else if (snd_buffer[t].data[snd_buffer[t].pos])
-                sum += snd_buffer[t].data[snd_buffer[t].pos++];
-            else
-                snd_buffer[t].pos++;
+            } else {
+                c = snd_buffer[t].data[snd_buffer[t].pos];
+                if (c)
+                    sum += snd_buffer[t].data[snd_buffer[t].pos++];
+                else
+                    snd_buffer[t].pos++;
+            }
         }
         if (!(i & 1) && poll) {
             mod_poll_song(1);
@@ -1174,6 +1199,8 @@ void __pascal MASK_IRQ7(void)
 /* 0x1e23c */
 void __pascal UNMASK_IRQ7(void)
 {
+    int mask;
+
     if (irq_nr < 8) {
         if (!irq_status_byte_ok) {
             irq_status_byte_ok = 1;
@@ -1183,8 +1210,9 @@ void __pascal UNMASK_IRQ7(void)
     } else {
         if (!irq_status_byte_ok)
             irq_status_byte_ok = 1;
+        mask = ~(1 << (irq_nr - 8));
         irq_status_word = inp(0xa1);
-        outp(0xa1, irq_status_word & ~(1 << (irq_nr - 8)));
+        outp(0xa1, irq_status_word & mask);
     }
 }
 
