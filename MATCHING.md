@@ -295,6 +295,16 @@ cos_sin_init_frames.txt`, 2026-11-27).
 - **"Fits on this line" arms come first.** The WINLIB wrap functions (calc_nr_of_lines_ 0x203d2,
   print_wrapped_ 0x20548, ...) test `indent + l + w <= width` with the printing arm first; the
   overflow-first `>` spelling inverts the branch and moves the block (10-57 rows) (2026-12-04).
+- **_BSS order is not definition order.** WCC 10.5 lays out uninitialised globals by where each
+  symbol is first declared (and by name and type), so reordering the definitions changes nothing,
+  while an earlier `extern` or a definition placed after some functions moves a symbol. dma6.c's
+  eleven fall in the game's order when the included files' globals are defined at those files'
+  starts (snd_buffer in fxs.c; irq_status_word, oldirq7, checkirq7 in irq7.c) (2026-12-04).
+- **`#line` inside a function body is unreliable in WCC 10.5.** For `__FILE__` use a file-level
+  `#line N "name.c"`; write the `__LINE__` values the game pushes as literals (dma6.c).
+- **A field written in both arms of an if/else is not a ternary.** add_fx2 0x1cb63 stores the
+  clamped volume from BL inside the loop's offset register: `if (vol < max) f = vol; else f = max;`
+  MATCHes, `f = vol < max ? vol : max` is 14 rows (2026-12-04).
 - **A jump table's pad belongs to the object, not the function.** Watcom 4-aligns a switch's jump
   table inside its own object, so the pad before it (a 2-byte `mov eax,eax` or a 3-byte
   `lea eax,[eax]`) depends on the size mod 4 of everything the object holds before it. That is the
