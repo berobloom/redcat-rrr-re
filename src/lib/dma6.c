@@ -4,7 +4,7 @@
 
    CONFIRMED: the whole module, 0x1c5af-0x1e3c5 (0x1e16 bytes), is REKEN's 0x1ae4b-0x1cc61 at a
    constant 0x1764 below, byte-identical apart from fixups; every function of REKEN's module 22 is
-   there in the same order, including six rrr_libmap.tsv leaves `unknown` because they are under 16
+   there in the same order, including five rrr_libmap.tsv leaves `unknown` because they are under 16
    bytes: get_sb_init_status_ 0x1c5af, get_mixer_frequency_ 0x1d2a0 (src/lib/tracker.c's fn_1d2a0),
    set_mixer_frequency_ 0x1d2a6, irq7_set_chain_varp_ 0x1dae2, snd_irq_busyp_ 0x1dae8. Its CONST
    (0x51c28, 0x2d0 bytes) and _DATA (0x5fe10, 0xa8 bytes) are identical to REKEN's too, so this file
@@ -16,7 +16,13 @@
    literals, because WCC 10.5 does not apply a `#line` inside a function body reliably (one was
    ignored, one came out one lower).
    Error codes as the game returns them: 1000 file not found, 2000 no DMA buffer, 3000 general,
-   3001 bad DMA channel, 3002 bad IRQ, 3010 bad track, 3011 track busy. */
+   3001 bad DMA channel, 3002 bad IRQ, 3010 bad track, 3011 track busy.
+
+   47 of 58 MATCH (src/check.sh, 2026-12-04); the other eleven are in src/nearmiss.txt (2 to 16
+   instruction rows each). Five of the game's functions end in another's code - dsp_set_rate in
+   dsp_set_time_const's last write, register_mod in add_fx2's returns, check_stereo_file in
+   get_frequency_file's epilogue, init_snd in init_irq7's, newirq7_stereo_rm in newirq7_mono_rm's
+   tail - and WCC reproduces each of those jumps once the two functions sit in one object. */
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -142,7 +148,7 @@ int set_dsp_vars(short port, short irq, short dma)
         }
     if (i == 8)
         return 3000;
-    if (dma != 0 && dma != 1 && dma != 3) {
+    if ((unsigned short)dma > 1 && dma != 3) {
         dma_channel_8 = 1;
         return 3001;
     }

@@ -59,6 +59,13 @@ Short: where the project stands, and what is next. History is in git; no diary.
    davilex-diff functions between). Gates **290** = baseline, 0 WRONG, DATA **11634** =
    data.baseline; `src/lib/` 161 MATCH, 20 near misses. Next in Q7's group-4 order: dma6.c (53,
    7,672 B).
+   2026-12-04: **`src/lib/dma6.c` 47 of 58 MATCH**, with its CONST, _DATA and _BSS identical in place
+   (883 bytes; DATA 11634 -> **12517**). The module is 58 functions: rrr_libmap.tsv's 53 plus five
+   under its 16-byte floor, named from REKEN's debug info. 11 near misses of 2-16 rows (the IRQ
+   handlers, the SB Pro volume functions, InitDMADSP, set_dsp_vars, same_pagep, add_track_fx).
+   WCC lays out _BSS by where a symbol is first declared, not by definition order: the module's
+   globals of the included fxs.c and irq7.c are defined at those files' starts. Gates **337** =
+   baseline, 0 WRONG; `src/lib/` 208 MATCH, 31 near misses. Q7 group 4 is written in full.
 
 0. **Overnight pass of 2026-11-28 (01:06-10:00), QUEUE Q5** (detail in its notes and `src/nearmiss.txt`).
    `player_tick` 0x11eb5 (`src/drive.c`) 136 -> **54 rows**: `want = 0;` first (the game's zero

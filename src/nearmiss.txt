@@ -641,3 +641,38 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   c as short/int/none, jn[0].f0e as c+62 or f0a+62, the two f10 stores split or chained, six
   spellings of t's sum. Best (applied): `int bk, fg`, no c, f0e = f0a + 62: 25 -> 22. message_, the
   same block for one button, MATCHes with the same t.
+2 0x1dda9 newirq7_stereo_rm  SKIP: 2026-12-04 (QUEUE Q7 group 4, src/lib/dma6.c): 474 bytes, the game
+  473. The DSP-status test is `and al,1` (0x1de08), ours `and eax,1`: an `int st = inp(..) & 1` temp
+  gives the game's stack slots for end/poll and this one row; `unsigned char st` gives `and al,1` but
+  swaps the two slots (5 rows); no temp, 6. Tried (.work/pi/dma6/v24-v28.py): 120 declaration
+  orders with and without the temp, six spellings of the test, casts on the `& 1`.
+6 0x1d2ac mixer_voice_volume  SKIP: 2026-12-04 (src/lib/dma6.c): 123 bytes, the game 125; the same
+  6 rows in mixer_master/midi/line/cd_volume 0x1d329/0x1d3a6/0x1d423/0x1d4a0. The game indexes
+  sb_addresses with EDX in the read-back branch (0x1d2ca, 0x1d2dd), ours with EAX: in the game the
+  parameter stays live in AL for the `else v = vol` path. Tried (.work/pi/dma6/v7-v10.py, ~70):
+  param and temp types, else/ternary/pre-assigned v, the masking split four ways. Best (applied):
+  `v = inp(); vol &= 0xee; v &= 0x11; v |= vol;` (16 -> 6), the shape that MATCHes in the SB16
+  pair functions.
+6 0x1d329 mixer_master_volume  SKIP: 2026-12-04 (src/lib/dma6.c): the same 6 rows as mixer_voice_volume 0x1d2ac.
+6 0x1d3a6 mixer_midi_volume  SKIP: 2026-12-04 (src/lib/dma6.c): the same 6 rows as mixer_voice_volume 0x1d2ac.
+6 0x1d423 mixer_line_volume  SKIP: 2026-12-04 (src/lib/dma6.c): the same 6 rows as mixer_voice_volume 0x1d2ac.
+6 0x1d4a0 mixer_cd_volume  SKIP: 2026-12-04 (src/lib/dma6.c): the same 6 rows as mixer_voice_volume 0x1d2ac.
+7 0x1daee newirq7_mono_rm  SKIP: 2026-12-04 (src/lib/dma6.c): 698 bytes, the game 699. The two
+  stereo-sample arms (identical code, 0x1dc48-0x1dcd7) must not merge: with one temp they merge
+  whole (42 rows); with two temps w/w2 they stay apart but the second gets its own slot (-0x18,
+  frame 0x18 not 0x14) and their common `shr ecx,1` is cross-jumped; block-scoped temps, volatile
+  (77-99 rows), `>>1` vs `/2` do not do better. Plus the `and al,1` of newirq7_stereo_rm.
+10 0x1d060 same_pagep  SKIP: 2026-12-04 (src/lib/dma6.c): 47 bytes, the game 49. The game spills the
+  end address to [esp] and reloads it (0x1d078); ours spills seg<<4 instead. Tried (v1, v15, v16:
+  22): start/end spellings, unsigned/unsigned long, a union for end, volatile, early return.
+13 0x1cd62 add_track_fx  SKIP: 2026-12-04 (src/lib/dma6.c): 160 bytes, same length. Only the
+  scratch register for the stack-passed stereo/left/right bytes (game CH, ours DL) and where the
+  mode store is scheduled. Tried (v20: 175 store orders) without a change.
+13 0x1cf52 InitDMADSP  SKIP: 2026-12-04 (src/lib/dma6.c): 270 bytes, the game 262. The game keeps
+  page, offset and the 0xff mask in stack slots and loads dma_channel_8/dma_buffer_size as words
+  (`mov ax,word`) for the first three port writes. Tried (v12, v13: 52): casts, mask types and
+  declaration orders; `volatile int mask` (applied, a stand-in) 22 -> 13.
+16 0x1c5e4 set_dsp_vars  SKIP: 2026-12-04 (src/lib/dma6.c): 153 bytes, the game 155. `(unsigned
+  short)dma > 1 && dma != 3` gives the game's DMA test; left are the port/irq registers swapped
+  (game ESI/ECX) and the IRQ switch's store placed before its default. Tried (v5, v30, v31: 54):
+  switch shapes, parameter types, loop forms.

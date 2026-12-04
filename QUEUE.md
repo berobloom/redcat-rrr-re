@@ -1086,6 +1086,22 @@ Rules for the agent:
   `f0e = (screen_w - 62) / 2 + 62` instead of `f0a + 62` (21). New evidence on the button axes in
   open-questions.md (message_ fills +0x0a/+0x0e from screen_w). Next: dma6.c.
 
+- 2026-12-04: **dma6.c written, 47 of 58 MATCH** (`src/lib/dma6.c`; READY FOR REVIEW). The last
+  module of group 4. Check: `src/check.sh 2>&1 | grep -c ' MATCH at'` = 337 = `src/matched.baseline`
+  (290 -> 337), `grep -c WRONG` = 0, `DATA: 12517` = `src/data.baseline` (raised from 11634: the
+  module's 883 data bytes are identical in place). 11 near-miss lines in `src/nearmiss.txt`.
+  The module is REKEN's module 22 byte for byte (0x1764 below REKEN): 53 libmap rows plus five
+  functions under 16 bytes (get_sb_init_status_, get_/set_mixer_frequency_, irq7_set_chain_varp_,
+  snd_irq_busyp_), now in rrr_names.txt. The earlier commits' "of 59" is a miscount for 58.
+  Mutations that fail: the _BSS globals all defined at the top (irq_status_word lands after dsp_l);
+  `#line N` inside a function body for the error messages' line numbers (WCC 10.5 ignored one,
+  put another one lower: the literals are written out); add_fx2's volume clamp as a ternary
+  (14 rows) instead of an if/else; get_track_fx_progress with one combined `return -1` (5-13).
+  Two findings for other files, not acted on: track_busyp_ 0x1cd3f returns 1 while the track
+  plays (`sete` on the +0 free byte), so src/'s name mix_track_free reads backwards; and
+  load_wave_file_ freads a 0x2c-byte WAVE header into its second argument and reads +0x28 as the
+  data length, where src/lib/sndbuf.c declares that argument `char **end`. Next: per QUEUE.
+
 - [ ] **Q5 The six tick functions and ai_waypoint_action**
   Report: same question; these are the only near misses with one-sided rows (wrong C), per
   `tools/wc/nmclass.py`.
