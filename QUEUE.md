@@ -1194,6 +1194,12 @@ Rules for the agent:
     33 rows (and `rocket2:` too -> 64). New lever in MATCHING.md. muis_tick: a third batch (24
     spellings, .work/pi/q5/m1.py: the arithmetic heading test, the y cast and the abs mirror together,
     with a spare `t`) stays 24 at best.
+    Label sweep (`.work/pi/tools/labelsweep.py`, `.work/pi/q5/sweepall.sh`, log sweepall.log): one
+    unreferenced label before each statement line of all 46 open near misses (~2,300 compiles).
+    None improves. The only movement is init_objects at lines 113-120 (MUIS's block): 0 rows but
+    10 WRONG fixups, the same state the `stats[bodies[4].stats]` spelling already reaches (its
+    player-block order, Q6's exhaust search); not applied, per Q6's hands-off note. So the lever
+    is specific to ai_waypoint_action's shape so far (single labels only; pairs not swept).
 
 - [ ] **Q6 Overnight 2026-11-28/29: the near misses, smallest first**
   Report: the human wants a night of matching work from the local model. The block-split probe
