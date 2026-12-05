@@ -6,8 +6,16 @@ usage:
   wcperm.py setup SRC.c FUNC [--prog rrr]     make .work/perm/FUNC[.N]/ (base.c, target.o, compile.sh, settings.toml)
   wcperm.py cc IN.c -o OUT.obj                (compile.sh) compile one candidate in the emulator
   wcperm.py objdump --prog P --func F FILE    (objdump_command) list FILE as objdump -d text
+  wcperm.py run [--hours H] [--jobs N] SRC.c:FUNC ...
+                                              for each function in turn: setup, the permuter for at most H
+                                              hours (default 1; it stops earlier on a match), then every
+                                              candidate it kept compiled again and counted with fndiff.py
 
-then:  .work/venv/bin/python .work/ext-permuter/permuter.py .work/perm/FUNC -j 12
+by hand:  .work/venv/bin/python .work/ext-permuter/permuter.py .work/perm/FUNC -j 12 --stop-on-zero --best-only
+
+The permuter's own score (its weights: 5 per register field, 100 per inserted instruction) does not follow
+fndiff's row count closely (follower_tick: its best candidate had 36 rows against the base's 9), so `run`
+re-counts every output-* candidate and writes the list to rows.txt in the run's directory, best first.
 
 decomp-permuter scores 32-bit x86 ELF objects with GNU objdump. Neither fits here (Watcom writes OMF, and the
 target is a function inside RRR.EXE), so this file stands in for both ends:
@@ -121,6 +129,53 @@ def setup(a):
         'func_name = "%s"\ncompiler_type = "base"\nobjdump_command = "%s %s objdump --prog %s --func %s"\n'
         % (a.func, PY, me, a.prog, a.func))
     print(d)
+    return d
+
+
+def rows_of(c_file, func, prog):
+    import subprocess
+    obj = c_file + '.obj'
+    if cc(argparse.Namespace(input=c_file, o=obj)):
+        return None
+    r = subprocess.run([PY, os.path.join(HERE, 'fndiff.py'), prog, obj, func + '_'], capture_output=True, text=True)
+    m = re.search(r', (\d+) instruction diffs', r.stdout)
+    return int(m.group(1)) if m else None
+
+
+def run(a):
+    import signal
+    import subprocess
+    permuter = os.path.join(ROOT, '.work', 'ext-permuter', 'permuter.py')
+    for job in a.jobs_:
+        src, func = job.rsplit(':', 1)
+        d = setup(argparse.Namespace(src=src, func=func, prog=a.prog))
+        base = rows_of(os.path.join(d, 'base.c'), func, a.prog)
+        print('%s: base %s rows; permuter for at most %g h' % (func, base, a.hours), flush=True)
+        with open(d + '.log', 'w') as log:
+            p = subprocess.Popen([PY, permuter, d, '-j', str(a.jobs), '--stop-on-zero', '--best-only'],
+                                 cwd=os.path.dirname(permuter), stdout=log, stderr=subprocess.STDOUT,
+                                 start_new_session=True)
+            try:
+                p.wait(timeout=a.hours * 3600)
+            except subprocess.TimeoutExpired:
+                os.killpg(p.pid, signal.SIGINT)         # the permuter's workers are in its process group
+                try:
+                    p.wait(timeout=60)
+                except subprocess.TimeoutExpired:
+                    os.killpg(p.pid, signal.SIGKILL)
+                    p.wait()
+        found = []
+        for o in sorted(x for x in os.listdir(d) if x.startswith('output-')):
+            n = rows_of(os.path.join(d, o, 'source.c'), func, a.prog)
+            if n is not None:
+                found.append((n, o))
+        found.sort(key=lambda t: (t[0], t[1]))
+        with open(os.path.join(d, 'rows.txt'), 'w') as f:
+            f.write('base %s\n' % base)
+            f.writelines('%d %s\n' % t for t in found)
+        best = found[0] if found else None
+        print('%s: %d candidates; best %s (base %s); %s' % (
+            func, len(found), '%d rows, %s' % best if best else '-', base, os.path.join(d, 'rows.txt')), flush=True)
 
 
 def cc(a):
@@ -195,11 +250,18 @@ def main():
     o.add_argument('--prog', default='rrr')
     o.add_argument('--func', required=True)
     o.add_argument('file')
+    r = sub.add_parser('run')
+    r.add_argument('jobs_', nargs='+', metavar='SRC.c:FUNC')
+    r.add_argument('--hours', type=float, default=1.0)
+    r.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
+    r.add_argument('--prog', default='rrr')
     a = ap.parse_args()
     if a.cmd == 'setup':
         return setup(a)
     if a.cmd == 'cc':
         return cc(a)
+    if a.cmd == 'run':
+        return run(a)
     return listing(a)
 
 
