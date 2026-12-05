@@ -18,6 +18,14 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
+0. **2026-12-05: near-miss session, analysis only, no code change.** The first OPEN near miss
+   `clear_repeats` 0x35524 (7 rows) is decomposed in its `src/nearmiss.txt` line: the game's 22
+   bytes are a precomputed base a+i (dead `mov eax,edx` + `lea eax,[edx+ecx]`), an entry jmp +
+   bottom test, and a body walking TWO induction variables with the store `[eax+0xb]` - the 0xb
+   pins the source to `a->repeat[i - 1]` after `i++`. Untried leads are listed there (score
+   try.py's `forbody`/`while-inc-store` with fndiff; the explicit two-induction spelling); REKEN
+   carries no line-number evidence. Gates untouched: 338 = baseline, 0 WRONG.
+
 0. **2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`** (rules: MATCHING.md section 2).
    Done (MATCH/written): beep 7/7, pal 2/3, fileio 1/1, filepath 1/2, stdlib 6/6, rcimgret 4/4,
    rcobj 6/6, rcpcx 9/9, easy 1/1, notes 1/1, automato 4/5, support 5/5, tracker 0/2 (11 and 6 rows,
