@@ -153,6 +153,7 @@ void camera_ease_to(int x, int y, int vx, int vy)
     unsigned t;
 
     vw = view_tiles_w + 1;
+    t = (map_w - vw) << 5;      /* 15 -> 3 rows; the clamp below repeats it (dropping either costs 55+) */
     vh = view_tiles_h + 1;
     tx = x - (vw << 4) + ((vx < 0 ? -1 : vx > 0) << 6);
     ty = y - vh * 20 + (vy < 0 ? -1 : vy > 0) * 80;

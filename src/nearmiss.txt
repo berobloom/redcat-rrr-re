@@ -257,7 +257,11 @@ reach. ON: 2026-11-29 20 variants (argint, framecast, framensu, testzero,
    indices (no ox/oy locals) put n in ESI and the height/divisor in EDI; holders for the product,
    the x column or a second row local, casts, operand orders and 720 declaration orders stayed at
    13-15 (.work/probe/gc5-gcb, .work/gc/v1-v8).
-15 0x13a78 camera_ease_to  ON2: 2026-11-28 18 variants (ushorts, tint, regvw, mullead, txparens, txsplit,
+3 0x13a78 camera_ease_to  OPEN 2026-12-05: 15 -> 3 rows, 320 B = the game's size. Found by decomp-permuter driving
+  the emulated wcc386 (tools/wc/wcperm.py, ~21,000 iterations): `t = (map_w - vw) << 5;` right after vw is set, the
+  clamp's identical assignment kept (early only 58, a separate mx local 54, after vh 62). It gives the tie order
+  regswap.py forced (t15 x - (vw << 4) before t33 vh * 20). The 3 left: vy's sign in EAX where the game has EBX,
+  0x13ab8..0x13ac5. Was: 15 0x13a78 camera_ease_to  ON2: 2026-11-28 18 variants (ushorts, tint, regvw, mullead, txparens, txsplit,
 txlast, vhshift, vhsplit, clampsSwap, clampopX, mapmul, vwload, vhload, headswap, nested, txshort,
 bothload), best 15 rows (control; regvw, mullead, txparens, vhsplit, mapmul, headswap, nested and
 txshort also 15), OPEN: round 2 adds nothing, the three EAX/EBX mirrors stay WCC's. New negative
