@@ -388,6 +388,11 @@ Three more Davilex Redcat discs, extracted with `7z x -o.work/extra/<dir>` from 
   both score best against topo's camera_follow_mid_sprite; cos_sin_init ~ init_directions (0.71,
   sizes 134 vs 253); the free_*_anims family all look like RKLEUR's free_defaultmenu_cfg_anims.
 
+CONFIRMED (2026-12-05): the siblings' debug info is globals and address ranges only. Each module
+entry's three demand-info pointers (locals, types, lines; Open Watcom wdbginfo.h) are zero for
+every C module in RKLEUR.EXE, topo.exe and REKEN.EXE; only topo's trans.asm and cpy732.asm carry
+one entry each. No line numbers or local names for any C function, game or library.
+
 ## Archives (IND/IMG)
 
 - CONFIRMED: the same Davilex IND/IMG pair as A2 Racer II (1998) uses, in both

@@ -674,6 +674,10 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   gives the game's stack slots for end/poll and this one row; `unsigned char st` gives `and al,1` but
   swaps the two slots (5 rows); no temp, 6. Tried (.work/pi/dma6/v24-v28.py): 120 declaration
   orders with and without the temp, six spellings of the test, casts on the `& 1`.
+  2026-12-05 (scratchpad st1/st2): `char st` / `signed char st` give `and al,1` and the game's 473
+  bytes, but end and poll swap [ebp-8]/[ebp-0xc] (5 rows); short/unsigned short 11; st declared
+  inside the else block 11 (char) or 2 (int); `if (!(st = inp(..) & 1) && ..)`, `st == 0`,
+  `(unsigned char)inp(..) & 1` 2-6. Still 2 rows.
 6 0x1d2ac mixer_voice_volume  SKIP: 2026-12-04 (src/lib/dma6.c): 123 bytes, the game 125; the same
   6 rows in mixer_master/midi/line/cd_volume 0x1d329/0x1d3a6/0x1d423/0x1d4a0. The game indexes
   sb_addresses with EDX in the read-back branch (0x1d2ca, 0x1d2dd), ours with EAX: in the game the
@@ -681,6 +685,14 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   param and temp types, else/ternary/pre-assigned v, the masking split four ways. Best (applied):
   `v = inp(); vol &= 0xee; v &= 0x11; v |= vol;` (16 -> 6), the shape that MATCHes in the SB16
   pair functions.
+  2026-12-05 round 2 (~35 more, scratchpad mx1-mx7): a second variable `unsigned char m = vol;`
+  masked in the read-back branch (`m &= 0xee; v &= 0x11; v |= m;`) gives the game's EDX for all
+  four std_add loads (the game's AL stays reserved for the else path), but WCC then masks a DL copy
+  of m (`mov dl,bl; and dl,0xee; or ah,dl`) where the game masks BL in place: 5 rows at 127 bytes
+  (not applied: it moves the size away from 125). No change from: the copy's position (top, before
+  the if, inside the branch), `v |= m & 0xee`, `v |= (m &= 0xee)`, `m = m & 0xee`, the operand
+  order of the or, declaration order, parameter types char/int/unsigned/short, the parameter as the
+  output value with m the original, the condition inverted or `<= 3`, a goto form, `register`.
 6 0x1d329 mixer_master_volume  SKIP: 2026-12-04 (src/lib/dma6.c): the same 6 rows as mixer_voice_volume 0x1d2ac.
 6 0x1d3a6 mixer_midi_volume  SKIP: 2026-12-04 (src/lib/dma6.c): the same 6 rows as mixer_voice_volume 0x1d2ac.
 6 0x1d423 mixer_line_volume  SKIP: 2026-12-04 (src/lib/dma6.c): the same 6 rows as mixer_voice_volume 0x1d2ac.
