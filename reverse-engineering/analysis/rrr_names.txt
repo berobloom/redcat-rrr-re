@@ -1178,3 +1178,4 @@
 0x41220 SmackGetSizeDeltas       # CONFIRMED: RKLEUR debug info unsmack.ASM, 32 bytes byte-identical (tools/modmatch.py)
 0x41240 SmackGetRect             # CONFIRMED: RKLEUR debug info unsmack.ASM, 288 bytes byte-identical (tools/modmatch.py)
 0x41360 SmackRemapTables         # CONFIRMED: RKLEUR debug info unsmack.ASM, 208 bytes byte-identical (tools/modmatch.py)
+0x84dd8 image_bytes              # CONFIRMED: RKLEUR's rcbutton.c `_image_bytes` (2:0x25200), stored by load_button_pcc (RKLEUR 0x21495 = RRR 0x2dfb9 `mov [0x84dd8],eax`)

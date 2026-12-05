@@ -602,6 +602,13 @@ OPEN 0x1ec03 play_sound_fx  OPEN 2026-12-05: 112 -> 27 rows, 865 of 874 B (the l
   (frame 4 slots vs 3, vol in bl/cl vs spilled to [esp+8], offset built once vs IMUL, results parked
   in [esp+4]/[esp+8] vs registers), none of it steerable from C without the original's local structure.
 0 0x2dcec init_mem_button  MATCH 2026-12-05 (QUEUE Q7 group 4, src/lib/rcbutton.c): 30 -> 0 rows, 244 -> 260 bytes = the game's size. Two content fixes, both read off the bytes' shape. (a) The case-4 animation arm: the image index is a SHORT - `short n = ((short *)xvga_anims[b[i].u.id].tab)[b[i].anim * 2 + 1];` - so WCC loads it `mov bx` + `movsx ecx,bx` (the game's 0x2dd98/0x2dd9d) instead of `movsx ebx` out of an `int`, AND the three image fields are read straight from `xvga_mem_images[n].bits/.w04/.w06` with no `img_rec *im` local, so WCC reloads xvga_mem_images per access (0x2dda3/0x2ddaf/0x2ddc2) as the game does instead of caching it; `short n` with the local kept is 33, direct accesses with an `int n` are 13, both together 5. (b) The return tests `i == 0` with 0x1f40 first (`return i == 0 ? 0x1f40 : 0;`), which lands the game's `test dx,dx; jne` with 0x1f40 in the fall-through arm; `return i ? 0 : 0x1f40;` and `i != 0 ? 0 : 0x1f40` compile to the inverted `je` (5 rows). The record still needs its +0x06 field (0x16 = 22 bytes, the imul at 0x2dd10). Check: `src/check.sh` 339 MATCH = baseline, 0 WRONG, DATA 12517.
+OPEN 0x2de85 load_button_pcc  OPEN 2026-12-05 (src/lib/rcbutton.c, named by RKLEUR's/topo's debug info): 378 of
+  385 bytes, 9 rows. Written from the bytes; it puts rcbutton.c's CONST (1161 B) in place. Left: the game
+  keeps w (xmax-xmin+1) in a stack slot ([esp+0x80], read 3 times) and h in ECX; ours keeps w in a register
+  and 7 bytes less. Floor 9 over all 24 declaration orders, 40 w/h type pairs (int/unsigned/long/short),
+  four computation/store orders, a pcx_header struct instead of the byte array, and the malloc assigned
+  inside its test (15). The split `b->bits = malloc(..); if (b->bits == NULL)` is what took it 15 -> 9.
+
 OPEN 0x2e006 load_index_button  OPEN 2026-12-05 (QUEUE Q7 group 4, src/lib/rcbutton.c): 556 bytes
   = the game's 556, 7 instruction rows (was 557/13). init_mem_button 0x2dcec's MATCH (30 -> 0) landed
   the epilogue merge this was waiting on - the game ends `pop ebp; jmp 0x2ddea` into init_mem_button's

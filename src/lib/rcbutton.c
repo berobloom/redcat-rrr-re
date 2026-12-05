@@ -4,9 +4,9 @@
    load_index_button_ 0x2e006, free_active_buttons_ 0x2e232, SET_BUTTON 0x2e2af,
    activate_xvga_buttons_ 0x2e369, ACTIVATE_BUTTONS 0x2e4af, show_active_buttons_ 0x2e555,
    handle_buttons_ 0x2e614.
-   NOT IN THIS FILE: 0x2de85-0x2e006 (385 bytes, the `davilex-diff` row - RRR's own variant of
-   load_mem_button, no REKEN twin, out of scope per QUEUE Q7) and the two gaps the TSV leaves
-   unknown, 0x2e541-0x2e555 (20 bytes) and 0x2e66b-0x2e670 (5 bytes). Nothing else in
+   Also load_button_pcc 0x2de85 (2026-12-05: no REKEN twin, but Kleurboek's RKLEUR.EXE and
+   Stedentocht's topo.exe have it byte for byte and name it; it was `load_mem_button` here before).
+   NOT IN THIS FILE: the two gaps the TSV leaves unknown, 0x2e541-0x2e555 (20 bytes) and 0x2e66b-0x2e670 (5 bytes). Nothing else in
    0x2dcec-0x2e66b is not ours.
 
    CONFIRMED: WINLIB's capitalised entry points are `_pascal`. INIT_BUTTON_INDEX 0x2ddf0 uses no
@@ -23,10 +23,10 @@
    pushes i, 0x32 = 50, fmt) and the #%d line-59 one (0x5489b) are the same shape. Only
    '%s(%d) : write to null button ptr' (0x5484b) really takes the file name.
    CONFIRMED: init_mem_button's two load calls are tested the other way round from what their message
-   says. 0x2dd50 calls load_mem_button, 0x2dd55 `add edx,ebx` (the counter, see below), 0x2dd57
+   says. 0x2dd50 calls load_button_pcc, 0x2dd55 `add edx,ebx` (the counter, see below), 0x2dd57
    `test ax,ax`, 0x2dd5a `je 0x2dd0d` - a zero result continues quietly and a non-zero one prints
    "load mem buton #%d failed"; load_index_button's arm is the same (0x2dd6a-0x2dd73). So the C is
-   `r = load_mem_button(); i += type; if (r) rc_error(...)`, and the increment between the call and
+   `r = load_button_pcc(); i += type; if (r) rc_error(...)`, and the increment between the call and
    the test is what lets the game keep the result in AX (declaring the local and testing it the other
    way round makes WCC spill it and duplicate the increment: 55 rows against 30).
    Status at 2026-12-05: all nine written, six MATCH. INIT_BUTTON_INDEX 0x2ddf0, free_active_buttons_
@@ -34,9 +34,8 @@
    init_mem_button 0x2dcec MATCH; load_index_button 0x2e006 13, SET_BUTTON 0x2e2af 10 and
    show_active_buttons_ 0x2e555 12 (src/nearmiss.txt).
    The module's CONST run is 0x54840-0x54c15 in the game; 779 of our 1013 bytes of literals sit where
-   the game's do, but the run cannot be identical while this file leaves out the davilex-diff
-   load_mem_button 0x2de85: its 148 bytes of messages (0x54930-0x549c4) push every later literal of
-   ours 0x94 too low. That function is the last thing between this module and a whole-module match.
+   the game's do. 2026-12-05: with load_button_pcc 0x2de85 written (its 148 bytes of messages are
+   0x54930-0x549c4) the run sits in place.
    CONFIRMED: the button record's field roles - SET_BUTTON 0x2e2af passes +0x0c/+0x0a as x/y and
    +0x10-+0x0c / +0x0e-+0x0a as w/h to draw_frame, and handle_buttons_ 0x2e614 compares its two
    parameters against +0x0a..+0x0e (first parameter, EAX) and +0x0c..+0x10 (second, EDX) and writes
@@ -45,7 +44,7 @@
    CONFIRMED: ferror() is Watcom's macro `(fp)->_flag & _SFERR` (H/STDIO.H 135, 252) and the FILE
    struct puts _flag at +0xc - every 'read/write error' call in this module is gated on
    `test byte [fp+0xc],0x20` (0x2e0a3, 0x2e0d7, 0x2e16a, 0x2e1df ...).
-   CONFIRMED: load_mem_button (0x2de85, the davilex-diff variant) takes the record pointer - both
+   CONFIRMED: load_button_pcc (0x2de85) takes the record pointer - both
    call sites reach it with the loop's record address already in EAX (0x2dd50, 0x2e576) and its body
    does `mov esi,eax; mov eax,[esi]; call xvga_src_fopen` 0x2de90-0x2de9c. */
 
@@ -54,14 +53,17 @@
 #include <string.h>
 
 extern void rc_error(char *fmt, ...);                    /* 0x1be78, rctools.c */
-extern short load_mem_button(void *b);           /* 0x2de85, the davilex-diff variant, out of scope */
+extern FILE *xvga_src_fopen(char *name);                 /* 0x22c71, WINLIB fileio.c */
+extern void xvga_src_fclose(FILE *fp);                   /* 0x22e32, WINLIB fileio.c (src/lib/fileio.c) */
+extern void unpack_pcc_file_buffer(FILE *f, void *buf, int w);   /* 0x23607, WINLIB rcpcx.c */
+extern int image_bytes;                                  /* 0x84dd8, RKLEUR's rcbutton.c `_image_bytes` */
 extern char *file_path(char *path, const char *name);    /* 0x218e4, WINLIB filepath.c */
 
 /* A button record. CONFIRMED from init_mem_button_: the records are 0x16 bytes (0x2dd10
    `imul eax,eax,0x16`), +0x00 is tested as a dword (0x2dd15) and read as a short (0x2dd83), +0x04
    is the type word the switch dispatches on, +0x08/+0x0a/+0x0c/+0x0e/+0x10 are shorts and +0x12 is
    a dword. The names are ours. */
-typedef union { int all; short id; } button_id_u;   /* +0x00: init_mem_button tests the whole dword
+typedef union { int all; short id; char *name; } button_id_u;   /* +0x00: init_mem_button tests the whole dword
                                                      (0x2dd15), the two ACTIVATE entry points and
                                                      SET_BUTTON use the low word (0x2e43d, 0x2e4ec,
                                                      0x2e2ba, 0x2e0c5) */
@@ -77,6 +79,7 @@ typedef struct {
     void  *bits;      /* +0x12 */
 } button_s;                                              /* 0x16 */
 
+short load_button_pcc(button_s *b);                     /* 0x2de85, below */
 short load_index_button(button_s *b);                    /* 0x2e006, below */
 
 /* The module's own globals (BSS), named after REKEN's rcbutton.c data globals (wdbg.py globals:
@@ -116,7 +119,7 @@ extern anim_rec *xvga_anims;                             /* 0x804bc */
 extern img_rec  *xvga_mem_images;                        /* 0x600d0 */
 
 /* 0x2dcec. Walks the button array until a record's +0x00 is 0 and loads each one by its type:
-   types 0, 3 and 5 are skipped (0x2dd1e-0x2dd31), 1 is a memory button (load_mem_button), 2 an
+   types 0, 3 and 5 are skipped (0x2dd1e-0x2dd31), 1 is a memory button (load_button_pcc), 2 an
    indexed button (load_index_button), 4 an animation button whose image is looked up through
    xvga_anims and xvga_mem_images. Anything else is skipped. The counter is a SHORT (DX): every read
    of it is `movsx eax,dx` (0x2dd0d, 0x2dd5c, 0x2dd75) and the error arguments print it that way.
@@ -137,7 +140,7 @@ int init_mem_button(button_s *b)
         type = b[i].type;
         switch (type) {
         case 1:
-            r = load_mem_button(&b[i]);
+            r = load_button_pcc(&b[i]);
             i += type;
             if (r)
                 rc_error("%s(%d) : load mem buton #%d failed.rcbutton.c", 50, i - 1);
@@ -181,6 +184,46 @@ void _pascal INIT_BUTTON_INDEX(char *filename, char *indexfilename)
     strcpy(d, indexfilename);
     d = (char *)0x84d98;
     strcpy(d, filename);
+}
+
+/* 0x2de85. load_button_pcc (CONFIRMED: RKLEUR's and topo's rcbutton.c `load_button_pcc_`, 385 bytes
+   byte-identical). Loads a button's picture from its own PCC file, named by the record's +0x00: reads
+   the 128-byte PCX header, sets the far corners from the image size, allocates (w+3)*(h+3) bytes and,
+   for a version-5 file whose byte at end-769 is the 256-colour palette marker 12, unpacks it. It ends
+   in init_mem_button's epilogue (0x2e001 `jmp 0x2ddea`), so it is in this object. */
+short load_button_pcc(button_s *b)
+{
+    int w;
+    int h;
+    unsigned char hdr[0x80];
+    FILE *f;
+
+    if (b == NULL)
+        rc_error("%s(%d) : write to null button ptr", "rcbutton.c", 102);
+    if ((f = xvga_src_fopen(b->u.name)) == NULL)
+        rc_error("%s(%d) : could not load file <%s> in rcs.img", "rcbutton.c", 108, b->u.name);
+    fread(hdr, 0x80, 1, f);
+    if (ferror(f)) {
+        xvga_src_fclose(f);
+        return 0x3e9;
+    }
+    w = *(short *)&hdr[8] - *(short *)&hdr[4] + 1;
+    h = *(short *)&hdr[10] - *(short *)&hdr[6] + 1;
+    b->x2 = b->x1 + h;
+    b->y2 = b->y1 + w;
+    b->bits = malloc((w + 3) * (h + 3));
+    if (b->bits == NULL)
+        rc_error("%s(%d) : memory overlfow error :%ld bytes", "rcbutton.c", 129, (w + 3) * (h + 3));
+    if (hdr[0] == 10 && hdr[1] == 5 && fseek(f, -769, SEEK_END) == 0) {
+        if (fgetc(f) == 12) {
+            fseek(f, 128, SEEK_SET);
+            image_bytes = *(short *)&hdr[0x42];
+            unpack_pcc_file_buffer(f, b->bits, w);
+        } else
+            rc_error("%s(%d) : read/write error.", "rcbutton.c", 144, (w + 3) * (h + 3));
+    }
+    xvga_src_fclose(f);
+    return 0;
 }
 
 /* 0x2e006. Reads the button's image out of the image file at the offset the index file gives.
@@ -354,7 +397,7 @@ int show_active_buttons(void)
 
     for (i = 0; i < max_current_buttons; i++) {
         if (current_buttons[i].type == 0) {
-            if (load_mem_button(&current_buttons[i]))
+            if (load_button_pcc(&current_buttons[i]))
                 rc_error("%s(%d) : read/write error for button <%d>", "rcbutton.c", 402, i);
             SET_BUTTON(&current_buttons[i]);
             free(current_buttons[i].bits);
