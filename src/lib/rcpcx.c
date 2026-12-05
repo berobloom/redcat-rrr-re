@@ -226,7 +226,7 @@ extern int mouse_on;                                          /* 0x80cf8, REKEN 
 
 /* A register call (REKEN `save_pcx_file_`, no stack parameters read, `ret` with no byte count).
    The five pushes at 0x23c8c-0x23ca1 are Fastgraph's, right to left, so the source order is
-   fg_makepcx(0, screen_w - 1, 0, screen_h - 1, name) exactly as main.c's screenshot 0x1075a spells
+   fg_makepcx(0, screen_w - 1, 0, screen_h - 1, name) exactly as main.c's make_screenshot 0x1075a spells
    it, and `add esp,0x14` (20 bytes) says __cdecl. Its one caller is 0x1f139 (WINLIB, E8 scan). */
 int save_pcx_file(char *name)
 {

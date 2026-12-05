@@ -28,7 +28,7 @@ unsigned char lookup_color(unsigned char r, unsigned char g, unsigned char b)
 
 /* ---- 0x11ca2 -------------------------------------------------------------------------------- */
 
-void trans_generate(void)
+void init_trans_tables(void)
 {
     short b, a, g, r;
 
@@ -51,7 +51,7 @@ void trans_generate(void)
 
 /* ---- 0x11db8 -------------------------------------------------------------------------------- */
 
-int trans_save(char *name)
+int save_shade_tables(char *name)
 {
     FILE *f;
     short a, b;
@@ -68,7 +68,7 @@ int trans_save(char *name)
 
 /* ---- 0x11e2a -------------------------------------------------------------------------------- */
 
-short trans_load(char *name)
+short load_shade_tables(char *name)
 {
     FILE *f;
     short a, b;

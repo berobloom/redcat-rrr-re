@@ -38,7 +38,7 @@
  * short/int/unsigned mixes, an unsigned short alias for view_tiles_w/h,
  * vw * 16, sx * 128, (map_w - vw) * 32, renamed locals, an int txs
  * intermediate, sx/sy locals, register keyword, int t). Same class as
- * draw_view 0x11526's homes (watcom-levers "register tie"); take the next
+ * MB_EXTRA_FAST_SCREEN_UPDATE 0x11526's homes (watcom-levers "register tie"); take the next
  * line.
  *
  * 2026-11-28, 35 more in-module variants (.work/pi/cf/v.py, v2.py, v3.py, control 19): the
@@ -182,7 +182,7 @@ void step_and_draw_view(int racer)
 {
     DO_OBJECT_ANIM_CYCLE();
     camera_ease_to(objects[racer].x, objects[racer].y, (short)(bodies[racer].vx >> 16), (short)(bodies[racer].vy >> 16));
-    draw_view(scroll_y % 40, scroll_x % 32);
+    MB_EXTRA_FAST_SCREEN_UPDATE(scroll_y % 40, scroll_x % 32);
 }
 
 
@@ -212,7 +212,7 @@ void cos_sin_init(void)
 
 /* ---- 0x13cba -------------------------------------------------------------------------------- */
 
-void dir_tbl_init(void)
+void create_dir_table(void)
 {
     int r, c, d;
     for (r = 0; r < 33; r++) {
@@ -227,7 +227,7 @@ void dir_tbl_init(void)
 
 /* ---- 0x13d60 -------------------------------------------------------------------------------- */
 
-int direction_to_waypoint(int racer, int x, int y)
+int get_obj_2_pos_direction(int racer, int x, int y)
 {
     int i, j;
     float dy, dx, d;
@@ -375,7 +375,7 @@ int ai_unstick(int racer)
 
 /* ---- 0x1475f -------------------------------------------------------------------------------- */
 
-void camera_start(int racer)
+void center_camera(int racer)
 {
     scroll_x = (short)(bodies[racer].x >> 16) - view_tiles_w * 32 / 2;
     if (scroll_x < 0)

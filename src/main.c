@@ -80,7 +80,7 @@ void cd_dir_create(void)
 
 /* ---- 0x10078 -------------------------------------------------------------------------------- */
 
-int wav_lookup(char *name)
+int search_sound_string(char *name)
 {
     int i;
     for (i = 0; i < 34; i++)
@@ -133,7 +133,7 @@ int get_env_dma(void)
 
 /* ---- 0x10177 -------------------------------------------------------------------------------- */
 
-int snd_cfg_load(char *name)
+int load_sb_data(char *name)
 {
     FILE *f = fopen(name, "rb");
     if (f == NULL)
@@ -151,7 +151,7 @@ int snd_cfg_load(char *name)
 
 /* ---- 0x1023d -------------------------------------------------------------------------------- */
 
-int snd_cfg_save(char *name)
+int save_sb_data(char *name)
 {
     FILE *f = fopen(name, "wb+");
     if (f == NULL)
@@ -171,7 +171,7 @@ int snd_cfg_save(char *name)
 
 int sound_on(void);
 
-int snd_track_free(int track)
+int check_track(int track)
 {
     if (sound_on()) {
         if (track < 0 || track >= 4)
@@ -184,7 +184,7 @@ int snd_track_free(int track)
 
 /* ---- 0x10350 -------------------------------------------------------------------------------- */
 
-int snd_play(int track, int sample, int vol)
+int play_track(int track, int sample, int vol)
 {
     if (!sound_on())
         return 0;
@@ -192,7 +192,7 @@ int snd_play(int track, int sample, int vol)
         rc_error("%s(%d): track out of bounds %d (0..4)\n", "sndman.c", 176, track);
     if (sample < 0 || sample >= 34)
         rc_error("%s(%d): sample index out of bounds %d (0..%d)\n", "sndman.c", 179, sample, 33);
-    if (tracks[track] != -1 && !snd_track_free(track))
+    if (tracks[track] != -1 && !check_track(track))
         return 0;
     tracks[track] = sample;
     play_sound_fx(track, sample, (unsigned char)vol);
@@ -215,8 +215,8 @@ int play_fx(int sample, int dist)
     else if (vol < 0)
         vol = 0;
     for (t = 1; t < 4; t++) {
-        if (snd_track_free(t)) {
-            snd_play(t, sample, vol);
+        if (check_track(t)) {
+            play_track(t, sample, vol);
             return 1;
         }
     }
@@ -225,7 +225,7 @@ int play_fx(int sample, int dist)
 
 /* ---- 0x1043a -------------------------------------------------------------------------------- */
 
-int sound_init(short argc, char **argv)
+int install_sound_manager(short argc, char **argv)
 {
     int dma, port, irq, i, err;
 
@@ -235,7 +235,7 @@ int sound_init(short argc, char **argv)
         return -1;
     if (check_arg_strs("/NS", argc, argv))
         return -1;
-    snd_cfg_load("sb.ins");
+    load_sb_data("sb.ins");
     if (snd_cfg_b == -1) {
         snd_cfg_b = get_env_port();
         if (snd_cfg_b == -1)
@@ -311,7 +311,7 @@ int sound_on(void)
 
 /* ---- 0x1075a -------------------------------------------------------------------------------- */
 
-void screenshot(void)
+void make_screenshot(void)
 {
     char name[16];
     fn_1f579();
@@ -347,7 +347,7 @@ void init_game(char **argv, int argc);
 /* stack arguments, callee pops (ret 8), saves only ESI/EDI: race_main pushes argc, then argv */
 #pragma aux init_game parm routine [] modify [eax ebx ecx edx];
 
-/* main.c's own declaration of sndman.c's sound_init: an int argc, which init_game passes without
+/* main.c's own declaration of sndman.c's install_sound_manager: an int argc, which init_game passes without
    the movsx that sndman.c's short parameter gets (0x10a45) */
 int main_sound_init(int argc, char **argv);
 #pragma aux main_sound_init "sound_init_";
@@ -380,10 +380,10 @@ void init_game(char **argv, int argc)
     xvga_store_screen();
     debug_printf("Palette loaded and stored ok.\n");
     debug_printf("Loading trans-tables.\n");
-    if (trans_load("trans.dat")) {
+    if (load_shade_tables("trans.dat")) {
         debug_printf("Load trans-tables failed, generating tables.\n");
-        trans_generate();
-        trans_save("trans.dat");
+        init_trans_tables();
+        save_shade_tables("trans.dat");
         debug_printf("Trans-tables generated & saved ok.\n");
     } else {
         debug_printf("Trans-tables loaded ok.\n");
@@ -397,7 +397,7 @@ void init_game(char **argv, int argc)
     fn_24879(15);
     fn_24942(0);
     debug_printf("Ascii sets loaded ok.\n");
-    rrrio_load();
+    load_overdracht();
     set_keys();
     debug_printf("Init sound manager.\n");
     if ((rrrio.sound & 1) && main_sound_init(argc, argv) == 0) {
@@ -415,7 +415,7 @@ void init_game(char **argv, int argc)
     if (alloc_objects(306))
         rc_error("not enough memory for objects");
     debug_printf("Objects alloc'd ok.\n");
-    map_no = stage_map_index();
+    map_no = get_current_track();
     if (map_no < 0 || map_no > 22) {
         map_no = rand() % 22;
         if (map_no < 0 || map_no > 22)
@@ -458,22 +458,22 @@ void init_game(char **argv, int argc)
     tile_x = 0;
     debug_printf("Init direction tables.\n");
     cos_sin_init();
-    dir_tbl_init();
+    create_dir_table();
     turn_tbl_init();
     merge_tbl_init();
     debug_printf("Init objects.\n");
     clear_objects();
     init_objects();
     debug_printf("Objects initialised ok.\n");
-    camera_start(0);
+    center_camera(0);
     debug_printf("Searching bonus objects in map\n");
     find_bonus_objects();
     debug_printf("Bonus search returned.\n");
     music_on = (!check_arg_strs("/NOMUSIC", argc, argv) && (rrrio.sound & 2)) ? 1 : 0;
     stereo = check_arg_strs("/STEREO", argc, argv);
-    if (sound_enabled && stage_is_first()) {
+    if (sound_enabled && first_track()) {
         debug_printf("Starting music.\n");
-        snd_play(0, 31, 64);
+        play_track(0, 31, 64);
         do {
             if (key_pressed(0x1f)) {
                 while (key_pressed(0x1f))
@@ -508,12 +508,12 @@ void init_game(char **argv, int argc)
         debug_printf("Starting music.\n");
         if (stereo) {
             debug_printf("playing stereo music\n");
-            snd_play(0, 11, 64);
+            play_track(0, 11, 64);
             if (!mix_track_free(0))
                 music_on = 0;
         } else {
             debug_printf("playing mono music\n");
-            snd_play(0, 12, 64);
+            play_track(0, 12, 64);
             if (!mix_track_free(0))
                 music_on = 0;
         }
@@ -569,19 +569,19 @@ void start_lights(void)
     delay_ms(1500);
     f = &frames[animset[0x56].steps[1].frame];
     draw_frame(screen_buf, f->img, 226, 50, f->w, f->h);
-    snd_play(1, 30, 64);
+    play_track(1, 30, 64);
     delay_ms(1000);
     g = &frames[animset[0x56].steps[2].frame];
     draw_frame(screen_buf, g->img, 226, 50, g->w, g->h);
-    snd_play(1, 30, 64);
+    play_track(1, 30, 64);
     delay_ms(1000);
     g = &frames[animset[0x56].steps[3].frame];
     draw_frame(screen_buf, g->img, 226, 50, g->w, g->h);
-    snd_play(1, 30, 64);
+    play_track(1, 30, 64);
     delay_ms(1000);
     f = &frames[animset[0x56].steps[4].frame];
     draw_frame(screen_buf, f->img, 226, 50, f->w, f->h);
-    snd_play(1, 32, 64);
+    play_track(1, 32, 64);
     delay_ms(500);
 }
 
@@ -620,10 +620,10 @@ int main(int argc, char **argv)
             rc_error("%s(%d) : Error switching anims", "main.c", 503);
         DO_OBJECT_ANIM_CYCLE();
         camera_follow(camera_racer);
-        sort_draw_order();
+        determine_object_order();
         joystick_to_keys();
         hud_update();
-        draw_view(scroll_y % 40, scroll_x % 32);
+        MB_EXTRA_FAST_SCREEN_UPDATE(scroll_y % 40, scroll_x % 32);
         if (!lights_done) {
             start_lights();
             lights_done = 1;
@@ -631,26 +631,26 @@ int main(int argc, char **argv)
         if (finish_check()) {
             mix_stop_track(0);
             if (sound_enabled && music_on)
-                snd_play(0, 29, 64);
+                play_track(0, 29, 64);
             do {
                 DO_OBJECT_ANIM_CYCLE();
                 camera_follow(0);
-                sort_draw_order();
-                draw_view(scroll_y % 40, scroll_x % 32);
-            } while (!snd_track_free(0) && music_on && !key_pressed(0x01));
+                determine_object_order();
+                MB_EXTRA_FAST_SCREEN_UPDATE(scroll_y % 40, scroll_x % 32);
+            } while (!check_track(0) && music_on && !key_pressed(0x01));
             break;
         }
         if (key_pressed(0x14))
             play_fx(4, 0);
         if (key_pressed(0x44) && key_pressed(0x2a) && key_pressed(0x1d))
-            screenshot();
+            make_screenshot();
         if (sound_enabled && music_on) {
             if (stereo) {
                 debug_printf("playing Stereo Music\n");
-                snd_play(0, 11, 64);
+                play_track(0, 11, 64);
             } else {
                 debug_printf("playing Stereo Music\n");
-                snd_play(0, 12, 64);
+                play_track(0, 12, 64);
             }
         }
     }
@@ -676,7 +676,7 @@ int main(int argc, char **argv)
     if (quit)
         DO_USER_EXIT(42);
     high_score(rrrio.names[0], rrrio.points[0]);
-    if (stage_is_last()) {
+    if (last_track()) {
         for (i = 0; i < 3; i++) {
             if (best_points < rrrio.points[i]) {
                 best = i;

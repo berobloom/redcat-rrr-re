@@ -10,7 +10,7 @@
    'player_direction : %d wp: %d\n' (0x50e04, pushed at 0x14b15), sits at the head of the init.c
    string block: 0x50e04 + 29 + 1 = 0x50e22, where 'init.c' starts, and the four bytes before
    0x50e04 are zero (the end of the previous module's block, and the two doubles 0x50de3/0x50deb
-   that direction_to_waypoint 0x13d60 uses sit just before them).
+   that get_obj_2_pos_direction 0x13d60 uses sit just before them).
    STRONGLY SUPPORTED, 2026-11-26: the module is 0x148db-0x15c02 - start_crash, switch_anims and
    draw_hud_counts (0x14f3e-0x1517a) and race_end, winner_film, podium (0x1585e-0x15c02) moved here from
    rrr.c, and the module's CONST (1106 bytes at 0x50e04) is then identical in place, once
@@ -26,7 +26,7 @@
  * waypoint0[0], bodies[2] waypoint2[0], bodies[4] waypoint4[0]). stats[i].mass is 16.16 too
  * (0x3c0000 = 60 for RedCat and Snitch, 0x5a0000 = 90 for Brutus); the computer racers' fuel,
  * boosts, rockets and the +0x18/+0x20 counters are the same 3 and their top speed comes from a
- * per-map table (0x57b18) indexed by map_no. direction_to_waypoint gets EAX = body number,
+ * per-map table (0x57b18) indexed by map_no. get_obj_2_pos_direction gets EAX = body number,
  * EDX/EBX = the target x/y (open question 30).
  *
  * The player's stats block is written drops, top_speed, f24, fuel, DAMAGE, boosts, f10, vx, f14,
@@ -137,7 +137,7 @@ void init_objects(void)
     bodies[0].speed = 0;
     bodies[0].stats = 0;
     stats[0].mass = 0x3c0000;
-    stats[bodies[0].stats].heading = direction_to_waypoint(0,
+    stats[bodies[0].stats].heading = get_obj_2_pos_direction(0,
         waypoint0[waypoint_index0].x, waypoint0[waypoint_index0].y);
     debug_printf("player_direction : %d wp: %d\n", stats[bodies[0].stats].heading,
         waypoint_index0 + 1);
@@ -169,7 +169,7 @@ void init_objects(void)
     stats[1].rockets = 3;
     stats[1].drops = 3;
     stats[1].mass = 0x5a0000;
-    stats[bodies[2].stats].heading = direction_to_waypoint(2,
+    stats[bodies[2].stats].heading = get_obj_2_pos_direction(2,
         waypoint2[waypoint_index2].x, waypoint2[waypoint_index2].y);
     stats[bodies[2].stats].f24 = 0;
     stats[bodies[2].stats].damage = 100;
@@ -190,7 +190,7 @@ void init_objects(void)
     stats[2].rockets = 3;
     stats[2].drops = 3;
     stats[2].mass = 0x3c0000;
-    stats[bodies[4].stats].heading = direction_to_waypoint(4,
+    stats[bodies[4].stats].heading = get_obj_2_pos_direction(4,
         waypoint4[waypoint_index4].x, waypoint4[waypoint_index4].y);
     stats[bodies[4].stats].f24 = 0;
     stats[bodies[4].stats].damage = 100;
@@ -486,7 +486,7 @@ void find_bonus_objects(void)
  * into the RRRIO block (fuel fixed point >> 16, negative damage and fuel to
  * 0), the waypoints reached per racer to +0x208..+0x210, race_done +0x1f8 = 1,
  * the finishing order to +0x1fc, then 3/2/1 points per place to
- * rrrio.points[racer >> 1], and rrrio_save (discoveries.md "race end").
+ * rrrio.points[racer >> 1], and save_overdracht (discoveries.md "race end").
  * -------------------------------------------------------------------------------------------- */
 
 void race_end(int quit)
@@ -527,7 +527,7 @@ void race_end(int quit)
             rrrio.points[finish_order[2] >> 1] += 1;
         }
         debug_printf("rc:%d b:%d m:%d\n", waypoint_index0, waypoint_index2, waypoint_index4);
-        rrrio_save();
+        save_overdracht();
     }
 }
 

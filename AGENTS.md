@@ -90,6 +90,8 @@ python3 -m venv .work/venv && .work/venv/bin/pip install capstone unicorn pillow
 7z x -o.work/extra/stedentocht "Redcat Spannende Stedentocht.iso"   # topo.exe
 7z x -o.work/extra/kleurboek "Redcat - Het Levende Kleurboek.iso"   # RKLEUR.EXE
 7z x -o.work/extra/rcwoord RCWOORD.ISO                               # rww.exe (no debug info)
+python3 reverse-engineering/tools/leparse.py .work/extra/kleurboek/RKLEUR.EXE .work/le/rkleur
+python3 reverse-engineering/tools/leparse.py .work/extra/stedentocht/topo.exe .work/le/topo
 for p in RRR REKEN RRRMENU INTRO; do
   python3 reverse-engineering/tools/leparse.py .work/iso/$p.EXE .work/le/${p,,}
 done

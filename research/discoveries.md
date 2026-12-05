@@ -367,7 +367,26 @@ Three more Davilex Redcat discs, extracted with `7z x -o.work/extra/<dir>` from 
   VBPASTE.ASM, not game code).
 - The rest of topo's engine modules (new2io.c, map.c, init.c, main.c's INIT_GAME/main) do not match
   byte for byte: rebuilt for another game. They are name candidates for RRR's functions by
-  similarity, not by identity. No similarity match has been run yet.
+  similarity, not by identity. `tools/simnames.py` (2026-12-05; output
+  `reverse-engineering/analysis/rrr_simnames.txt`) scores every RRR game function against every
+  game-module function of REKEN, RKLEUR and topo: mnemonic-sequence similarity, shared string
+  literals, shared callee names. REKEN's own game modules count too: its infio.c and main.c share
+  RRR's code without being byte-identical. 27 renames applied, with the confidence in each
+  rrr_names.txt comment. STRONGLY SUPPORTED (same or nearly the same instruction sequence, same
+  size within a few bytes): order_clear -> reset_order, order_alloc -> get_free_order,
+  stage_is_last/stage_map_index/stage_is_first -> last_track/get_current_track/first_track (REKEN
+  infio.c), wav_lookup -> search_sound_string, snd_cfg_load/save -> load_sb_data/save_sb_data,
+  rrrio_save/load -> save_overdracht/load_overdracht (REKEN infio.c), screenshot -> make_screenshot,
+  direction_to_waypoint -> get_obj_2_pos_direction (topo tool.c), sound_init ->
+  install_sound_manager, sort_draw_order -> determine_object_order, dir_tbl_init ->
+  create_dir_table, snd_play -> play_track, snd_track_free -> check_track, next_module_of ->
+  peek_next_module, next_module_set -> get_next_module, draw_view -> MB_EXTRA_FAST_SCREEN_UPDATE
+  (topo new2io.c), trans_save -> save_shade_tables, blit_sprite_trans -> TRANS_ASM (topo
+  trans.asm). LIKELY: trans_generate -> init_trans_tables, trans_load -> load_shade_tables,
+  next_module -> do_get_next_module, alloc_object -> get_free_object, camera_start ->
+  center_camera. Not applied (ambiguous or template look-alikes): camera_follow and camera_ease_to
+  both score best against topo's camera_follow_mid_sprite; cos_sin_init ~ init_directions (0.71,
+  sizes 134 vs 253); the free_*_anims family all look like RKLEUR's free_defaultmenu_cfg_anims.
 
 ## Archives (IND/IMG)
 

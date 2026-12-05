@@ -3,8 +3,8 @@
 0x10817 init_game            # STRONGLY SUPPORTED: its last debug line is "exit init_game : %d,%d"; picks + loads the map, sound, anims, objects, music
 0x1517a find_waypoints       # STRONGLY SUPPORTED: result picks 'Waypoint-search found missing waypoint!'
 0x15c02 init_anims           # LIKELY: logged as 'Init anims.'
-0x1ae44 stage_map_index      # CONFIRMED: table 0x57b8c[group][stage] - 1
-0x1ae67 stage_is_last        # CONFIRMED: scans the 0x57b8c row from the stage itself for a race, 1 if it reaches column 4: in effect stage == 4
+0x1ae44 get_current_track      # CONFIRMED: table 0x57b8c[group][stage] - 1 [renamed from stage_map_index 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN infio.c get_current_track, same instruction sequence, 35 B both; tools/simnames.py, analysis/rrr_simnames.txt]
+0x1ae67 last_track        # CONFIRMED: scans the 0x57b8c row from the stage itself for a race, 1 if it reaches column 4: in effect stage == 4 [renamed from stage_is_last 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN infio.c last_track, same instruction sequence, 62 B both; tools/simnames.py, analysis/rrr_simnames.txt]
 0x1bb27 fopen                # CONFIRMED: CLIB3R.LIB 10.5 module fopen found byte for byte (libnames.py)
 0x1be78 rc_error             # STRONGLY SUPPORTED: every '%s(%d) : ...' failure goes here
 0x1c0d1 fread                # CONFIRMED: CLIB3R.LIB 10.5 module fread found byte for byte (libnames.py)
@@ -19,8 +19,8 @@
 0x26a9e key_pressed          # CONFIRMED: (scancode on stack, ret 4) -> key state array 0x804c0
 0x26beb delay_ms             # LIKELY: start lights wait 0x5dc/1000/500 between lamps
 0x138ed camera_follow        # CONFIRMED: scroll [0x7f984],[0x7f980] eases 1/16 toward racer + 128 px lead
-0x11526 draw_view            # LIKELY: args scroll_y%40, scroll_x%32 (sub-tile offsets)
-0x11b0e sort_draw_order      # STRONGLY SUPPORTED: order.c 'illegal add to order', 0x132 objects
+0x11526 MB_EXTRA_FAST_SCREEN_UPDATE            # LIKELY: args scroll_y%40, scroll_x%32 (sub-tile offsets) [renamed from draw_view 2026-12-05: STRONGLY SUPPORTED by similarity, topo new2io.c MB_EXTRA_FAST_SCREEN_UPDATE, sequence 0.82, same strings, 1030 vs 1081 B, same module; tools/simnames.py, analysis/rrr_simnames.txt]
+0x11b0e determine_object_order      # STRONGLY SUPPORTED: order.c 'illegal add to order', 0x132 objects [renamed from sort_draw_order 2026-12-05: STRONGLY SUPPORTED by similarity, topo order.c determine_object_order, sequence 0.94, same strings; tools/simnames.py, analysis/rrr_simnames.txt]
 0x1b536 joystick_to_keys     # CONFIRMED: joystick buttons/axes set entries of key array 0x804c0
 0x1918d hud_update           # CONFIRMED: damage bar, fuel gauge, speedometer, boost/rocket counters
 0x25c55 DO_OBJECT_ANIM_CYCLE # CONFIRMED: rcobj.c; per object: period, callback, anim frame -> sprite [renamed from objects_tick 2026-12-05: CONFIRMED by RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcobj.c, 982 bytes byte-identical (tools/modmatch.py)]
@@ -29,10 +29,10 @@
 0x1103e start_lights         # CONFIRMED: 1500/1000/1000/1000/500 ms lamp sequence
 0x14861 clear_objects        # CONFIRMED: every object slot inactive (period -1)
 0x148db init_objects         # CONFIRMED: racers 0/2/4, followers 1/3/5, free pool 6..305
-0x13d60 direction_to_waypoint # LIKELY: initial racer direction ('player_direction : %d wp: %d')
+0x13d60 get_obj_2_pos_direction # LIKELY: initial racer direction ('player_direction : %d wp: %d') [renamed from direction_to_waypoint 2026-12-05: STRONGLY SUPPORTED by similarity, topo tool.c get_obj_2_pos_direction, sequence 0.94, same callees, 220 vs 221 B; tools/simnames.py, analysis/rrr_simnames.txt]
 0x15597 find_bonus_objects   # STRONGLY SUPPORTED: 'Searching bonus objects in map'
-0x1ab7f rrrio_save           # CONFIRMED: writes 0x228 bytes from 0x75178 to RRRIO.INF
-0x1abb6 rrrio_load           # CONFIRMED: reads RRRIO.INF; defaults when absent or version != 3
+0x1ab7f save_overdracht           # CONFIRMED: writes 0x228 bytes from 0x75178 to RRRIO.INF [renamed from rrrio_save 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN infio.c save_overdracht, same instructions, strings and callees, 55 B both; tools/simnames.py, analysis/rrr_simnames.txt]
+0x1abb6 load_overdracht           # CONFIRMED: reads RRRIO.INF; defaults when absent or version != 3 [renamed from rrrio_load 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN infio.c load_overdracht, instruction sequence 0.99, same strings, 484 B both; tools/simnames.py, analysis/rrr_simnames.txt]
 0x11eb5 player_tick          # CONFIRMED: object 0's callback (init_objects)
 0x12826 bull_tick            # CONFIRMED: object 2's callback (Brutus)
 0x130f8 muis_tick            # CONFIRMED: object 4's callback (Snitch)
@@ -53,10 +53,10 @@
 0x13e3d aim_at_player        # LIKELY: heading from atan via 0x73ee0 toward racer 0
 0x18759 spawn_dropped_object # CONFIRMED: anim 16, 25 px ahead, speed 25, life 150
 0x11bb4 BLT_SPRITE           # CONFIRMED: opaque copy, skips 0xFF. STRONGLY SUPPORTED assembly, not this compiler's output: one of only two `enter` frames in 0x10010-0x1B915 (with blit_sprite_trans 0x17d94); EBP-relative arguments re-read per row, no -ox register promotion [renamed from blit_sprite 2026-12-05: CONFIRMED by topo debug info cpy732.asm, 93 bytes byte-identical (tools/modmatch.py)]
-0x17d94 blit_sprite_trans    # CONFIRMED: dst = trans[dst*256 + src], skips 0xFF; assembly, see blit_sprite 0x11bb4
-0x11e2a trans_load           # CONFIRMED: reads 255x255 TRANS.DAT (shade.c)
-0x11ca2 trans_generate       # CONFIRMED: nearest colour to the average of two
-0x11db8 trans_save           # CONFIRMED: writes the generated table
+0x17d94 TRANS_ASM    # CONFIRMED: dst = trans[dst*256 + src], skips 0xFF; assembly, see blit_sprite 0x11bb4 [renamed from blit_sprite_trans 2026-12-05: STRONGLY SUPPORTED by similarity, topo trans.asm TRANS_ASM, same instruction sequence (120 vs 119 B); tools/simnames.py, analysis/rrr_simnames.txt]
+0x11e2a load_shade_tables           # CONFIRMED: reads 255x255 TRANS.DAT (shade.c) [renamed from trans_load 2026-12-05: LIKELY by similarity, topo shade.c load_shade_tables, sequence 0.76, strings 0.67; tools/simnames.py, analysis/rrr_simnames.txt]
+0x11ca2 init_trans_tables       # CONFIRMED: nearest colour to the average of two [renamed from trans_generate 2026-12-05: LIKELY by similarity, topo shade.c init_trans_tables, sequence 0.76, same strings; tools/simnames.py, analysis/rrr_simnames.txt]
+0x11db8 save_shade_tables           # CONFIRMED: writes the generated table [renamed from trans_save 2026-12-05: STRONGLY SUPPORTED by similarity, topo shade.c save_shade_tables, sequence 0.87, same callees; tools/simnames.py, analysis/rrr_simnames.txt]
 0x26ef4 fg_vbpaste           # LIKELY: copies the view buffer to screen (x0,x1,y0,y1,...) [renamed from present_view 2026-12-05: CONFIRMED by topo debug info VBPASTE.ASM, 1880 bytes byte-identical (tools/modmatch.py)]
 0x15084 switch_anims         # CONFIRMED: racer out -> crash mode (0x14f3e); computer racers' damage back to 100
 0x14f3e start_crash          # CONFIRMED: top speed -2, crash callback, anim heading+22 / heading/2+54 / +70
@@ -74,7 +74,7 @@
 0x181ba new_boost_pickup     # CONFIRMED: cell type 13 -> anim 8, period 2
 0x18276 new_cactus           # CONFIRMED: cell 15/16 -> anim 12 at +16,-10 px, life -1
 0x18445 new_sign             # CONFIRMED: start (anim 10) / finish (anim 11) signs
-0x17e0b alloc_object         # CONFIRMED: first free slot from 6
+0x17e0b get_free_object         # CONFIRMED: first free slot from 6 [renamed from alloc_object 2026-12-05: LIKELY by similarity, topo gameobj.c get_free_object, sequence 0.93, 51 vs 66 B; tools/simnames.py, analysis/rrr_simnames.txt]
 0x17e4d free_object          # CONFIRMED: slots 6..305 only
 0x1585e race_end             # CONFIRMED: player counters, order, points, race_done into RRRIO (discoveries "the round")
 0x15a14 winner_film          # CONFIRMED (strings): after a stage-4 race plays wredcat/wbrutus/wsnitch.smk for the points leader x 2
@@ -82,10 +82,10 @@
 0x15a9f podium               # CONFIRMED: picture by first two places + points, 4 s (port podium.c, pixel-identical)
 0x1be17 user_exit            # CONFIRMED: exit(code) for MOTOR.EXE
 0x1b6bf high_score           # LIKELY: 'Save score %d for', 'New place = %d' in DEBUG.TXT (RRRHIGH.DAT?)
-0x10303 snd_track_free       # CONFIRMED: sndman.c; 1 when sound is off, the track is unused or done
-0x10350 snd_play             # CONFIRMED: sndman.c (track, sample, vol); only on a free track
+0x10303 check_track       # CONFIRMED: sndman.c; 1 when sound is off, the track is unused or done [renamed from snd_track_free 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN/topo main.c check_track, same instruction sequence and strings, 77 B both; tools/simnames.py, analysis/rrr_simnames.txt]
+0x10350 play_track             # CONFIRMED: sndman.c (track, sample, vol); only on a free track [renamed from snd_play 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN/topo main.c play_track, same instruction sequence and strings, 129 B both; tools/simnames.py, analysis/rrr_simnames.txt]
 0x103d1 play_fx              # CONFIRMED: first free of tracks 1..3, vol from 1500/distance (unused by the mixer)
-0x1043a sound_init           # CONFIRMED: /NOSOUND /NS, BLASTER, 4 tracks, 34 samples at 11025 Hz, /VMIN.. /VMAX
+0x1043a install_sound_manager           # CONFIRMED: /NOSOUND /NS, BLASTER, 4 tracks, 34 samples at 11025 Hz, /VMIN.. /VMAX [renamed from sound_init 2026-12-05: STRONGLY SUPPORTED by similarity, topo main.c install_sound_manager, sequence 0.98, same strings, 782 vs 794 B; tools/simnames.py, analysis/rrr_simnames.txt]
 0x17faa explode_objects      # CONFIRMED: (count, at): explosions at an object, explo_m.wav each
 0x1cd3f mix_track_free       # CONFIRMED: irq7.c track table 0x7f16c (0x12 bytes) +0 free flag
 0x1cd62 mix_add_track        # CONFIRMED: data, size, vol (+0xe), stereo flag (+0xf)
@@ -322,12 +322,12 @@
 0x10029 open_file            # CONFIRMED (code): return fopen(name, mode) (a jmp). Never called: no call/jmp and no pointer to it in either object (name from the body)
 0x1002e cd_dir_exists        # LIKELY: _dos_findfirst("d:\\MOVIE", _A_SUBDIR) == 0. Only caller: movie_dir_make, which is never called [renamed from movie_dir_exists 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 36 bytes byte-identical (tools/modmatch.py)]
 0x10052 cd_dir_create        # LIKELY: mkdir("d:\\MOVIE"), else "Couldn't create directory %s". Never called: no call/jmp and no pointer to it in either object [renamed from movie_dir_make 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 38 bytes byte-identical (tools/modmatch.py)]
-0x10078 wav_lookup           # LIKELY: index of a .wav name in wav_names (stricmp) -> wav_handles[i], else -1
+0x10078 search_sound_string           # LIKELY: index of a .wav name in wav_names (stricmp) -> wav_handles[i], else -1 [renamed from wav_lookup 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN/topo main.c search_sound_string, same instruction sequence, 54 B both; tools/simnames.py, analysis/rrr_simnames.txt]
 0x100ae get_env_port         # CONFIRMED (code): index of "A210".."A260" in getenv("BLASTER"), else -1 [renamed from blaster_port 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 67 bytes byte-identical (tools/modmatch.py)]
 0x100f1 get_env_irq          # CONFIRMED (code): index of "I2".."I10" in BLASTER, else -1 [renamed from blaster_irq 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 67 bytes byte-identical (tools/modmatch.py)]
 0x10134 get_env_dma          # CONFIRMED (code): index of "D0","D1","D3" in BLASTER, else -1 [renamed from blaster_dma 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 67 bytes byte-identical (tools/modmatch.py)]
-0x10177 snd_cfg_load         # LIKELY: reads seven shorts from a file (1000 when it cannot open it)
-0x1023d snd_cfg_save         # LIKELY: writes the same seven shorts ("wb+")
+0x10177 load_sb_data         # LIKELY: reads seven shorts from a file (1000 when it cannot open it) [renamed from snd_cfg_load 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN/topo main.c load_sb_data, same instructions (save_sb_data has the same bytes; load is first in REKEN and topo); tools/simnames.py, analysis/rrr_simnames.txt]
+0x1023d save_sb_data         # LIKELY: writes the same seven shorts ("wb+") [renamed from snd_cfg_save 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN/topo main.c save_sb_data, same instructions and strings, second of the pair; tools/simnames.py, analysis/rrr_simnames.txt]
 0x55e58 wav_names            # CONFIRMED: 34 char* to .wav names (shot.wav .. tropical.wav)
 0x55ef5 blaster_ports        # CONFIRMED: 6 char*, "A210".."A260"
 0x55f1f blaster_irqs         # CONFIRMED: 5 char*, "I2".."I10"
@@ -342,12 +342,12 @@
 0x6fc64 snd_cfg_g            # LIKELY: short, 7th
 0x6fc66 snd_cfg_a            # LIKELY: short, 1st
 0x55e3a movie_dir            # CONFIRMED: char[] "d:\\MOVIE" in _DATA (movie_dir_exists, movie_dir_make)
-0x10303 snd_track_free       # CONFIRMED (code): sndman.c line 157 'track out of bounds'; frees a track unless mix_track_free fails
-0x10350 snd_play             # CONFIRMED (code): (track, sample, vol) -> tracks[track] = sample, sndbuf_play
+0x10303 check_track       # CONFIRMED (code): sndman.c line 157 'track out of bounds'; frees a track unless mix_track_free fails [renamed from snd_track_free 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN/topo main.c check_track, same instruction sequence and strings, 77 B both; tools/simnames.py, analysis/rrr_simnames.txt]
+0x10350 play_track             # CONFIRMED (code): (track, sample, vol) -> tracks[track] = sample, sndbuf_play [renamed from snd_play 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN/topo main.c play_track, same instruction sequence and strings, 129 B both; tools/simnames.py, analysis/rrr_simnames.txt]
 0x103d1 play_fx              # CONFIRMED (code): (sample, dist): vol = 1500/dist*64 clamped 0..64, first free track 1..3
-0x1043a sound_init           # CONFIRMED (code): /NOSOUND /NS /SBP: /IRQ: /DMA: /STEREO /VMIN.. options, sb.ins, BLASTER
+0x1043a install_sound_manager           # CONFIRMED (code): /NOSOUND /NS /SBP: /IRQ: /DMA: /STEREO /VMIN.. options, sb.ins, BLASTER [renamed from sound_init 2026-12-05: STRONGLY SUPPORTED by similarity, topo main.c install_sound_manager, sequence 0.98, same strings, 782 vs 794 B; tools/simnames.py, analysis/rrr_simnames.txt]
 0x10754 sound_on             # CONFIRMED (code): returns sound_ready
-0x1075a screenshot           # CONFIRMED (code): screen%#2.2d.pcx, number wraps after 99
+0x1075a make_screenshot           # CONFIRMED (code): screen%#2.2d.pcx, number wraps after 99 [renamed from screenshot 2026-12-05: STRONGLY SUPPORTED by similarity, RKLEUR diskio.c / topo main.c make_screenshot, sequence 0.92, same strings and callees; tools/simnames.py, analysis/rrr_simnames.txt]
 0x107c1 banner               # CONFIRMED (code): prints the 'Redcats Razende Rekenrace V1.2' box
 0x107f6 goodbye              # CONFIRMED (code): 'U kunt het spel opstarten door RCRACE...', exit(0)
 0x1bc7f has_arg              # STRONGLY SUPPORTED: (opt, short argc, argv): index of argv[i] equal to opt (stricmp), i >= 1, else 0
@@ -392,7 +392,7 @@
 0x56060 scroll_step_x        # LIKELY: this frame's scroll_x delta ((target - scroll_x) >> 4); written only by camera_follow 0x138ed and camera_ease_to 0x13a78, never read here
 0x56064 scroll_step_y        # LIKELY: the same for scroll_y
 0x1b929 sprintf              # STRONGLY SUPPORTED: the matched copy_to_strbuf and screenshot call it; inside the clib sprintf module at 0x1b916 (one byte differs from 10.5 CLIB3R)
-0x1475f camera_start         # STRONGLY SUPPORTED: puts the camera on the player after init_objects, scroll clamped to the map (discoveries.md)
+0x1475f center_camera         # STRONGLY SUPPORTED: puts the camera on the player after init_objects, scroll clamped to the map (discoveries.md) [renamed from camera_start 2026-12-05: LIKELY by similarity, topo tool.c center_camera, sequence 0.79, 224 vs 258 B; tools/simnames.py, analysis/rrr_simnames.txt]
 0x2425d draw_frame           # CONFIRMED: (dst, img, x, y, w, h), w and h on the stack; start_lights' lamps; -> 0x32c78 (discoveries.md HUD). The axis roles from its own head, 0x24271-0x2427e: `movsx eax,[0x7f95e]; imul eax,ecx; lea ecx,[ebx+eax]` - ECX scales by the screen width so it is the row, EBX is the column; 0x24294-0x242c8 then clamps EBX against the 0x80484/0x8048c pair and ECX against 0x80488/0x80490.
 0x55f93 finish_order         # CONFIRMED (code): int[3], racer numbers in finishing order
 0x55f9f finish_count         # CONFIRMED (code): racers finished so far
@@ -412,8 +412,8 @@
 0x70f90 trans                # CONFIRMED (code): the translucency table blit_sprite_trans gets
 0x7f944 map_w                # CONFIRMED (code): map width in cells (row stride of map)
 0x7f964 num_sprites          # LIKELY: highest valid sprite number in draw_view's check
-0x1195f order_clear          # CONFIRMED (code): every element -1, order_head = -1
-0x119a0 order_alloc          # CONFIRMED (code): first element with sprite == -1, marks it -2
+0x1195f reset_order          # CONFIRMED (code): every element -1, order_head = -1 [renamed from order_clear 2026-12-05: STRONGLY SUPPORTED by similarity, topo order.c reset_order, same instruction sequence, 65 B both; tools/simnames.py, analysis/rrr_simnames.txt]
+0x119a0 get_free_order          # CONFIRMED (code): first element with sprite == -1, marks it -2 [renamed from order_alloc 2026-12-05: STRONGLY SUPPORTED by similarity, topo order.c get_free_order, same instruction sequence, 46 B both; tools/simnames.py, analysis/rrr_simnames.txt]
 0x119ce insert_order         # CONFIRMED (code): (e, n) links n in front of e [renamed from order_insert_before 2026-12-05: CONFIRMED by topo debug info C:\work\topo\prog\order.c, 76 bytes byte-identical (tools/modmatch.py)]
 0x11a1a add_to_order         # CONFIRMED (code): (sprite, key) inserts before the first element with a smaller key; 'illegal free order element' (order.c 71) [renamed from order_add 2026-12-05: CONFIRMED by topo debug info C:\work\topo\prog\order.c, 201 bytes byte-identical (tools/modmatch.py)]
 0x11ae3 in_order             # CONFIRMED (code): 1 when the sprite is in the list [renamed from order_has 2026-12-05: CONFIRMED by topo debug info C:\work\topo\prog\order.c, 43 bytes byte-identical (tools/modmatch.py)]
@@ -421,7 +421,7 @@
 0x7fd38 palette              # CONFIRMED (code): 256 x RGB bytes, read by nearest_colour and trans_generate
 0x13a78 camera_ease_to       # CONFIRMED (code): camera_follow's twin for a pixel position: eases scroll_x/scroll_y 1/16 toward (x, y) with a 64/80 px lead by the sign of vx/vy, clamps to the map, recomputes tile_x/tile_y. Only caller: step_and_draw_view, which is never called
 0x13c34 cos_sin_init         # CONFIRMED (code): cos_tbl/sin_tbl[h] = cos/sin(-(h+8)*pi/16) * 65536
-0x13cba dir_tbl_init         # CONFIRMED (code): dir_tbl[r][c] = (56 - round(atan2(c-16, r-16)*16/pi + 16)) & 31, printed with %2d
+0x13cba create_dir_table         # CONFIRMED (code): dir_tbl[r][c] = (56 - round(atan2(c-16, r-16)*16/pi + 16)) & 31, printed with %2d [renamed from dir_tbl_init 2026-12-05: STRONGLY SUPPORTED by similarity, topo tool.c create_dir_table, same instruction sequence and strings, 163 vs 166 B; tools/simnames.py, analysis/rrr_simnames.txt]
 0x13f00 turn_tbl_init        # CONFIRMED (code): turn_tbl[target][current]: one step toward target the short way
 0x13f91 merge_tbl_init       # CONFIRMED (code): merge_tbl, the same with the step the other way
 0x1401d left_of              # LIKELY: sign of the cross product of (p1 - p3) and (p3 - p2), > 0 -> 1
@@ -488,13 +488,13 @@
 0x19391 hud_count            # CONFIRMED (code): draws boosts (13) or rockets (23) as two digits at (389|494, 415); any other value draws with uninitialised locals
 0x15166 draw_hud_counts      # CONFIRMED (code): hud_count(13) and hud_count(23), the boosts and rockets counters; called once by init_game
 0x18886 range_sign           # CONFIRMED (code): -1 below lo, 1 above hi, else 0; called twice by ground_check (0x18962, 0x18a31)
-0x1aea5 stage_is_first       # STRONGLY SUPPORTED: walks stage_table[world-1] down from the stage while entries are non-zero, 1 if it did not move: stage 0 or a non-race entry, in effect stage == 0 for a race (stage_is_last's mirror); init_game plays start.wav when it is 1
+0x1aea5 first_track       # STRONGLY SUPPORTED: walks stage_table[world-1] down from the stage while entries are non-zero, 1 if it did not move: stage 0 or a non-race entry, in effect stage == 0 for a race (stage_is_last's mirror); init_game plays start.wav when it is 1 [renamed from stage_is_first 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN infio.c first_track, same instruction sequence, 58 B both; tools/simnames.py, analysis/rrr_simnames.txt]
 0x1b67b check_object_nr      # CONFIRMED (code): ' %s(%d) : objectnr %d error' unless 0..255; returns n
 0x1b69d check_waypoint_nr    # CONFIRMED (code): ' %s(%d) : Waypointnr %d error' unless 0..150; returns n
 0x1696c still_smoke_tick     # CONFIRMED (code): the static-pickup tick (as boost_pickup_tick) with anim 7, the smoke cloud. Never set: no pointer to it in either object
 0x57c90 script2              # CONFIRMED: Brutus's waypoint script, 24-byte entries, 720 bytes per world (ai_script_find)
 0x5bd40 script4              # CONFIRMED: Snitch's, the same layout
-0x1ad9a next_module          # CONFIRMED: the next enabled module after the stage (discoveries.md, REKEN 0x10cad)
+0x1ad9a do_get_next_module          # CONFIRMED: the next enabled module after the stage (discoveries.md, REKEN 0x10cad) [renamed from next_module 2026-12-05: LIKELY by similarity, REKEN infio.c do_get_next_module, sequence 0.85, 108 vs 134 B; tools/simnames.py, analysis/rrr_simnames.txt]
 0x57c30 module_table         # STRONGLY SUPPORTED: int [6][4], next_module reads [world][stage - 1] (the code's base 0x57c2c is that -4 folded in), 0 = off; 6 rows of 0/1 flags in the game
 0x1b82c high_load            # CONFIRMED (code): reads RRRHIGH.DAT (380 bytes) into high, else 10 random default entries
 0x753b0 high                 # CONFIRMED (code): 10 x 38-byte high-score entries {name[30], score, world}
@@ -543,8 +543,8 @@
 0x142dc on_screen            # CONFIRMED (code): 1 when (x, y) is at least 40 px inside the screen. Never called: no call/jmp and no pointer to it in either object
 0x16e46 smoke_tick           # CONFIRMED: callback of the exhaust's anim 7 smoke (damage > 50, spawn_puffs): life - 1, drifts, settles on the ground (discoveries 'smoke')
 0x175b4 rocket_tick          # CONFIRMED: the rocket callback (discoveries.md): life, hit_test against 2, 4, 0, walls and cacti
-0x1ae20 next_module_set      # CONFIRMED (code): next_module(1, -1, -1). Never called: no call/jmp and no pointer to it in either object
-0x1ae36 next_module_of       # CONFIRMED (code): next_module(0, world, groep). Never called: no call/jmp and no pointer to it in either object
+0x1ae20 get_next_module      # CONFIRMED (code): next_module(1, -1, -1). Never called: no call/jmp and no pointer to it in either object [renamed from next_module_set 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN infio.c get_next_module, same instruction sequence, 22 B both; tools/simnames.py, analysis/rrr_simnames.txt]
+0x1ae36 peek_next_module       # CONFIRMED (code): next_module(0, world, groep). Never called: no call/jmp and no pointer to it in either object [renamed from next_module_of 2026-12-05: STRONGLY SUPPORTED by similarity, REKEN infio.c peek_next_module, same instruction sequence, 14 B both; tools/simnames.py, analysis/rrr_simnames.txt]
 0x17e87 spawn_puffs          # CONFIRMED (code): heap.c; count exhaust/dust puffs around a racer (anim 7 / 17 by the third argument, life 6)
 0x185d4 fire_rocket          # CONFIRMED: the rocket key fires it (discoveries.md); a rocket_tick object 25 px ahead along the racer's heading, life 100
 0x55fd8 key_right            # STRONGLY SUPPORTED (code): player_tick stores key_pressed(keymap[6]) here (0x11fcd)

@@ -20,7 +20,7 @@
 /* RRRIO.INF: RRR's globals 0x75178..0x753a0, dumped to and read from disk as one block
    (reverse-engineering/file-formats.md "RRRIO.INF") */
 struct rrrio {
-    int  version;               /* 0x00: 3; anything else and rrrio_load writes the defaults */
+    int  version;               /* 0x00: 3; anything else and load_overdracht writes the defaults */
     int  damage;                /* 0x04: 100 */
     int  f08;                   /* 0x08: not set by the defaults */
     int  boosts;                /* 0x0c: 5 */
@@ -84,7 +84,7 @@ int mix_track_free(int track);                                /* 0x1cd3f */
 int fn_1c5e4(short port, short irq, short dma);
 void fn_1c85b(int stereo);
 /* 0x1d2a6 is literally `mov [0x5fe99], eax; ret`, so it clobbers only EAX, and `modify exact`
-   (plain `modify` only adds to the default clobber set) lets sound_init 0x1043a reuse the
+   (plain `modify` only adds to the default clobber set) lets install_sound_manager 0x1043a reuse the
    ECX/EBX/EDX it set for this call as fast_snd_init's arguments, which is what the game does at
    0x10624-0x10638. Watcom materialises arguments in reverse parm order, so the list is written back
    to front to land the game's EAX,ECX,EBX,EDX; the registers holding the values do not change.
@@ -102,7 +102,7 @@ void fn_1f5a0(void);
 int fast_snd_init(int a, int n, int *handles, char **names, int last);   /* 0x20b80 */
 void __cdecl fg_makepcx(int x0, int x1, int y0, int y1, char *name);   /* 0x20d1f, Fastgraph */
 void goodbye(void);
-int sound_init(short argc, char **argv);
+int install_sound_manager(short argc, char **argv);
 void fn_1f210(int a);
 void cd_check(char *dir, char *name);                         /* 0x21815 */
 void fn_1f1fe(int a);
@@ -116,9 +116,9 @@ void fn_22ec9(int ind, int img);
 void fn_1f329(int a);
 void fn_2369f(char *name, int a);
 void xvga_store_screen(void);
-short trans_load(char *name);
-void trans_generate(void);
-int trans_save(char *name);
+short load_shade_tables(char *name);
+void init_trans_tables(void);
+int save_shade_tables(char *name);
 short fn_24a9a(char *name);
 void fn_246b5(char *name);
 #pragma aux fn_246b5 parm routine [] modify [eax ecx edx];
@@ -127,11 +127,11 @@ void fn_24879(int a);
 #pragma aux fn_24879 parm routine [] modify [eax ecx edx];
 void fn_24942(int a);
 #pragma aux fn_24942 parm routine [] modify [eax ecx edx];
-int rrrio_load(void);
-void rrrio_save(void);                    /* 0x1ab7f */
+int load_overdracht(void);
+void save_overdracht(void);                    /* 0x1ab7f */
 short fn_1f83f(int n);
 short alloc_objects(int n);           /* 0x25bbd, WINLIB rcobj.c (was fn_25bbd) */
-int stage_map_index(void);
+int get_current_track(void);
 short load_map(char *name);
 short load_xvga_map_images(char *name);
 int find_waypoints(void);
@@ -143,15 +143,15 @@ int load_muis_drive_anims(void);
 void RESET_ANIM_BASE(void);
 #pragma aux RESET_ANIM_BASE modify [eax ebx ecx edx];
 void cos_sin_init(void);
-void dir_tbl_init(void);
+void create_dir_table(void);
 void turn_tbl_init(void);
 void merge_tbl_init(void);
 void clear_objects(void);
 void init_objects(void);
-void camera_start(int racer);
+void center_camera(int racer);
 int ai_unstick(int racer);
 void find_bonus_objects(void);
-int stage_is_first(void);
+int first_track(void);
 int key_pressed(int scancode);
 #pragma aux key_pressed parm routine [] modify [eax ecx edx];
 void mix_stop_track(int track);
@@ -163,8 +163,8 @@ void camera_follow(int racer);
 
 void joystick_to_keys(void);
 void hud_update(void);
-void draw_view(short dy, short dx);
-#pragma aux draw_view parm routine [] modify [eax ebx ecx edx];
+void MB_EXTRA_FAST_SCREEN_UPDATE(short dy, short dx);
+#pragma aux MB_EXTRA_FAST_SCREEN_UPDATE parm routine [] modify [eax ebx ecx edx];
 void race_end(int quit);
 void DO_USER_EXIT(int code);
 #pragma aux DO_USER_EXIT parm routine [];
@@ -173,7 +173,7 @@ void winner_film(int racer);
 void podium(int quit);
 void draw_tile(int tile, int x, int y);                       /* 0x1fa94 */
 void __cdecl BLT_SPRITE(void *dst, unsigned char *src, int x, int y, int w, int h, int skip, int pitch);
-void __cdecl blit_sprite_trans(void *dst, unsigned char *src, unsigned char *trans, int x, int y, int w, int h, int skip, int pitch);
+void __cdecl TRANS_ASM(void *dst, unsigned char *src, unsigned char *trans, int x, int y, int w, int h, int skip, int pitch);
 void __cdecl fg_vbpaste(int x0, int x1, int y0, int y1, int sx, int sy);
 void draw_frame(void *dst, void *img, int x, int y, int w, int h);  /* 0x2425d */
 void delay_ms(int ms);
@@ -311,15 +311,15 @@ extern struct rrrio   rrrio;                /* 0x75178 */
 extern struct object *objects;              /* 0x804b8 */
 
 /* new2io.c */
-/* draw_view: above, with its pragma */
+/* MB_EXTRA_FAST_SCREEN_UPDATE: above, with its pragma */
 
 /* order.c */
-int order_clear(void);
-int order_alloc(void);
+int reset_order(void);
+int get_free_order(void);
 int insert_order(int e, int n);
 int add_to_order(int sprite, int key);
 int in_order(int sprite);
-int sort_draw_order(void);
+int determine_object_order(void);
 
 /* shade.c */
 extern unsigned char  palette[256][3];      /* 0x7fd38 */
@@ -384,7 +384,7 @@ void hud_count(int a);
 void draw_hud_counts(void);
 int free_object_tick(short n);
 int range_sign(int v, int lo, int hi);
-int stage_is_first(void);
+int first_track(void);
 int check_object_nr(int n, char *file, int line);
 int check_waypoint_nr(int n, char *file, int line);
 int still_smoke_tick(short n);
@@ -399,7 +399,7 @@ extern struct script  script4[][30];        /* 0x5bd40: Snitch (racer 4) */
 int ai_script_find(int racer, int n);
 void buffer_play_smack_sound_xy(void *buf, int x, int y, int w, int h, char *name, int flags, int track, int sample);
 extern int            module_table[][4];    /* 0x57c30: [world][stage - 1], 0 = module off */
-int next_module(int set, int world, int groep);
+int do_get_next_module(int set, int world, int groep);
 struct high {                               /* 38 bytes: one RRRHIGH.DAT entry */
     char    name[30];
     int     score;                              /* +0x1e */
@@ -420,7 +420,7 @@ int new_orb_pickup(int x, int y);
 int new_mine(int x, int y);
 int new_sign(int x, int y, int anim);
 int new_bomb(int x, int y);
-int direction_to_waypoint(int racer, int x, int y);
+int get_obj_2_pos_direction(int racer, int x, int y);
 int aim_at_player(int racer, int target);
 extern int            crash0, crash2, crash4;   /* 0x56078, 0x56080, 0x5607c: set when that racer's
                                            damage or fuel runs out (muis_tick 0x13177), and its tick
@@ -478,8 +478,8 @@ void camera_ease_to(int x, int y, int vx, int vy);
 void step_and_draw_view(int racer);
 int on_screen(int x, int y);
 int hit_test(int a, int b, int size);              /* 0x1430e */
-int next_module_set(void);
-int next_module_of(int world, int groep);
+int get_next_module(void);
+int peek_next_module(int world, int groep);
 int explode_objects(int count, int racer);
 int spawn_puffs(int count, int racer, int kind);
 int follower_tick(short n);

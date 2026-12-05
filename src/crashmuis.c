@@ -123,7 +123,7 @@ int muis_crash_tick(short n)
                     waypoint_index4++;
             }
             if (!ai_unstick(n)) {
-                h = direction_to_waypoint(4, waypoint4[waypoint_index4].x,
+                h = get_obj_2_pos_direction(4, waypoint4[waypoint_index4].x,
                                           waypoint4[waypoint_index4].y);
                 if (h - stats[bodies[n].stats].heading && h != -1)
                     stats[bodies[n].stats].heading =

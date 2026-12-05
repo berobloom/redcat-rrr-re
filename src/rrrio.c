@@ -1,4 +1,4 @@
-/* rrrio.c (our name; the original's is not known): 0x1ab7f-0x1af52, from rrrio_save to
+/* rrrio.c (our name; the original's is not known): 0x1ab7f-0x1af52, from save_overdracht to
    ai_script_find; crashmuis.c's muis_crash_tick ends at 0x1ab7f, and ai.c's two switch tables start
    at 0x1af53. Its CONST runs 0x51984-0x51a59, from just after map.c's padding up to guard.c's: first
    the literals of the two name tables below (Watcom puts initialisers' literals ahead of the
@@ -21,7 +21,7 @@ char *world_names[6] = {
 
 /* ---- 0x1ab7f -------------------------------------------------------------------------------- */
 
-void rrrio_save(void)
+void save_overdracht(void)
 {
     FILE *f = fopen("RRRIO.INF", "wb");
     fwrite(&rrrio, 0x228, 1, f);
@@ -30,7 +30,7 @@ void rrrio_save(void)
 
 /* ---- 0x1abb6 -------------------------------------------------------------------------------- */
 
-int rrrio_load(void)
+int load_overdracht(void)
 {
     FILE *f;
     int i;
@@ -83,13 +83,13 @@ int rrrio_load(void)
     rrrio.points[2] = 0;
     rrrio.f220 = 0;
     rrrio.f224 = 0;
-    rrrio_save();
+    save_overdracht();
     return 0;
 }
 
 /* ---- 0x1ad9a -------------------------------------------------------------------------------- */
 
-int next_module(int set, int world, int groep)
+int do_get_next_module(int set, int world, int groep)
 {
     int i;
 
@@ -115,23 +115,23 @@ int next_module(int set, int world, int groep)
 
 /* ---- 0x1ae20 -------------------------------------------------------------------------------- */
 
-int next_module_set(void)
+int get_next_module(void)
 {
-    return next_module(1, -1, -1);
+    return do_get_next_module(1, -1, -1);
 }
 
 
 /* ---- 0x1ae36 -------------------------------------------------------------------------------- */
 
-int next_module_of(int world, int groep)
+int peek_next_module(int world, int groep)
 {
-    return next_module(0, world, groep);
+    return do_get_next_module(0, world, groep);
 }
 
 
 /* ---- 0x1ae44 -------------------------------------------------------------------------------- */
 
-int stage_map_index(void)
+int get_current_track(void)
 {
     return stage_table[rrrio.world][rrrio.stage] - 1;
 }
@@ -140,7 +140,7 @@ int stage_map_index(void)
 
 /* the spelling matters: a `for (i = stage; i < 5; i++) if (...) break;` is rotated by -ol and
    tests at the bottom; the game tests at the top */
-int stage_is_last(void)
+int last_track(void)
 {
     int i = rrrio.stage;
     while (i <= 4 && stage_table[rrrio.world][i] == 0)
@@ -150,7 +150,7 @@ int stage_is_last(void)
 
 /* ---- 0x1aea5 -------------------------------------------------------------------------------- */
 
-int stage_is_first(void)
+int first_track(void)
 {
     int i = rrrio.stage;
     while (i > 0 && stage_table[rrrio.world - 1][i] != 0)

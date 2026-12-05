@@ -10,7 +10,7 @@
 /* ---- 0x130f8 -------------------------------------------------------------------------------- */
 
 /* Snitch driving normally. Roughly three fifths of this is muis_crash_tick 0x1a42a below - the
-   waypoint/ai_unstick/direction_to_waypoint block, the v56018-v5602c tick state, the f24/want pair,
+   waypoint/ai_unstick/get_obj_2_pos_direction block, the v56018-v5602c tick state, the f24/want pair,
    the throttle/brake/turn handling and the z/friction tail - and the rest is what only the living
    have: the damage and fuel test at the head that sets crash4 and hands the racer over to the crash
    tick, the drive sound (play_fx 7 with the distance to RedCat as its volume), puffs whose kind is
@@ -79,7 +79,7 @@ int muis_tick(short n)
                     waypoint_index4++;
             }
             if (!ai_unstick(n)) {
-                h = direction_to_waypoint(4, waypoint4[waypoint_index4].x,
+                h = get_obj_2_pos_direction(4, waypoint4[waypoint_index4].x,
                                           waypoint4[waypoint_index4].y);
                 if (h != stats[bodies[n].stats].heading && h != -1)
                     stats[bodies[n].stats].heading =

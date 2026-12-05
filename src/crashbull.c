@@ -75,7 +75,7 @@ int bull_crash_tick(short n)
                     waypoint_index2++;
             }
             if (!ai_unstick(n)) {
-                h = direction_to_waypoint(2, waypoint2[waypoint_index2].x,
+                h = get_obj_2_pos_direction(2, waypoint2[waypoint_index2].x,
                                           waypoint2[waypoint_index2].y);
                 if (h - stats[bodies[n].stats].heading && h != -1)
                     stats[bodies[n].stats].heading =

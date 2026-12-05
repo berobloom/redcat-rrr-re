@@ -1,6 +1,6 @@
 /*
  * new2io.c (the game's own name, from its error strings): drawing the race view, 0x1150e-0x1195e
- * (draw_view's jump table first, at 0x1150e, right after main.c's last ret). Its strings start on
+ * (MB_EXTRA_FAST_SCREEN_UPDATE's jump table first, at 0x1150e, right after main.c's last ret). Its strings start on
  * their own boundary (0x50c30, main.c's end at 0x50c2f).
  */
 #include "rrr.h"
@@ -41,7 +41,7 @@
    module compile) - every local stays `int`; and the cx clip spelled with its true arm first
    (`if (cx >= 0) ox = 0; else { ox = -cx; if (ox < sprites[n].w) cx = 0; else continue; }`) costs 56,
    so the clip keeps its `if (cx < 0)` form. Nothing below 51. */
-void draw_view(short dy, short dx)
+void MB_EXTRA_FAST_SCREEN_UPDATE(short dy, short dx)
 {
     int cx, hh, ww, e, sx, ty, tx, sy, n, ox, oy, cy, row, col, px, py;
 
@@ -105,13 +105,13 @@ void draw_view(short dy, short dx)
                         sprites[n].w - (ww - ox), screen_w);
             break;
         case 4:
-            blit_sprite_trans(screen_buf, sprites[n].img + ox + sprites[n].w * oy, trans, cx, cy, ww - ox,
+            TRANS_ASM(screen_buf, sprites[n].img + ox + sprites[n].w * oy, trans, cx, cy, ww - ox,
                               hh - oy, sprites[n].w - (ww - ox), screen_w);
         case 5:
-            blit_sprite_trans(screen_buf, sprites[n].img + ox + sprites[n].w * oy, trans, cx, cy, ww - ox,
+            TRANS_ASM(screen_buf, sprites[n].img + ox + sprites[n].w * oy, trans, cx, cy, ww - ox,
                               hh - oy, sprites[n].w - (ww - ox), screen_w);
         case 6:
-            blit_sprite_trans(screen_buf, sprites[n].img + ox + sprites[n].w * oy, trans, cx, cy, ww - ox,
+            TRANS_ASM(screen_buf, sprites[n].img + ox + sprites[n].w * oy, trans, cx, cy, ww - ox,
                               hh - oy, sprites[n].w - (ww - ox), screen_w);
             break;
         default:

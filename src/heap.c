@@ -7,7 +7,7 @@
 
 /* ---- 0x17e0b -------------------------------------------------------------------------------- */
 
-int alloc_object(void)
+int get_free_object(void)
 {
     int i;
     if (free_objects != 0) {
@@ -43,7 +43,7 @@ int spawn_puffs(int count, int racer, int kind)
     if (count <= 0)
         rc_error(" %s(%d) : illegal amount of objects requested (%d)\n", "heap.c", __LINE__, count);
     while (count-- > 0) {
-        n = alloc_object();
+        n = get_free_object();
         if (n == -1)
             return -1;
         objects[n].period = 2;
@@ -77,7 +77,7 @@ int explode_objects(int count, int racer)
     if (count <= 0)
         rc_error(" %s(%d) : illegal amount of objects requested (%d)\n", "heap.c", __LINE__, count);
     while (count-- > 0) {
-        n = alloc_object();
+        n = get_free_object();
         if (n == -1)
             return -1;
         objects[n].period = 1;
@@ -108,7 +108,7 @@ int spawn_trail(int count, int racer)
     if (count <= 0)
         rc_error(" %s(%d) : illegal amount of objects requested (%d)\n", "heap.c", __LINE__, count);
     while (count-- > 0) {
-        n = alloc_object();
+        n = get_free_object();
         if (n == -1)
             return -1;
         objects[n].period = 1;
@@ -133,7 +133,7 @@ int new_boost_pickup(int x, int y)
 {
     int n;
 
-    n = alloc_object();
+    n = get_free_object();
     if (n == -1)
         return -1;
     objects[n].period = 2;
@@ -156,7 +156,7 @@ int new_cactus(int x, int y)
 {
     int n;
 
-    n = alloc_object();
+    n = get_free_object();
     if (n == -1)
         return -1;
     objects[n].period = 1;
@@ -180,7 +180,7 @@ int new_orb_pickup(int x, int y)
 {
     int n;
 
-    n = alloc_object();
+    n = get_free_object();
     if (n == -1)
         return -1;
     objects[n].period = 2;
@@ -203,7 +203,7 @@ int new_mine(int x, int y)
 {
     int n;
 
-    n = alloc_object();
+    n = get_free_object();
     if (n == -1)
         return -1;
     debug_printf("object %d created mijn \n", n);
@@ -228,7 +228,7 @@ int new_sign(int x, int y, int anim)
 {
     int n;
 
-    n = alloc_object();
+    n = get_free_object();
     if (n == -1)
         return -1;
     objects[n].period = 3;
@@ -251,7 +251,7 @@ int new_bomb(int x, int y)
 {
     int n;
 
-    n = alloc_object();
+    n = get_free_object();
     if (n == -1)
         return -1;
     objects[n].period = 3;
@@ -275,7 +275,7 @@ int fire_rocket(int racer)
 {
     int n;
 
-    n = alloc_object();
+    n = get_free_object();
     if (n == -1)
         return -1;
     objects[n].period = 1;
@@ -301,7 +301,7 @@ int fire_rocket(int racer)
    tree (`test edx,edx; jbe` first) and a default arm that recomputes n << 4. Every if-shaped
    spelling (if/else-if, !kind, braces, nested, goto, switch-then-if, if-then-switch) gives the
    game's tree at 299 bytes but mirrors the registers (n * 16 copied to ECX, objects into EAX): 11
-   rows. 2026-11-26, all >= 8: int/unsigned/long n, long kind, `if ((n = alloc_object()) == -1)`
+   rows. 2026-11-26, all >= 8: int/unsigned/long n, long kind, `if ((n = get_free_object()) == -1)`
    (128, .work/probe/sd2), six switch orders and hybrids (sd3), a second copy of n in the arms and
    the period store moved (sd4). Earlier: (*(objects + n)) and if/else-if 11 rows, a struct object
    pointer local, a short kind and a second n copy worse.
@@ -334,7 +334,7 @@ int spawn_dropped_object(int racer, int kind)
 {
     int n;
 
-    n = alloc_object();
+    n = get_free_object();
     if (n == -1)
         return -1;
     objects[n].period = 1;

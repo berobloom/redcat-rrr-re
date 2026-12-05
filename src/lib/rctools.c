@@ -129,7 +129,7 @@ void debugmsg(char *fmt, ...)
     }
 }
 
-/* 0x1f0d5. Alt held: Ctrl-Alt-X quits, Alt-F8 saves a screenshot fotoN.pcx. */
+/* 0x1f0d5. Alt held: Ctrl-Alt-X quits, Alt-F8 saves a make_screenshot fotoN.pcx. */
 void __pascal ALT_X_PRESSED(void)
 {
     char name[80];
