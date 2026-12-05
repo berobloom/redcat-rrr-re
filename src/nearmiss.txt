@@ -553,7 +553,13 @@ OPEN 0x1e9a8 add_stereo_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 
   comment. Tried (4 spellings, .work/pi/sndbuf2 v7.py plus the edit in src/): six parameters (ret 8),
   five (ret 4, one pushed argument short), four (compile error since `fifth` is used).
 
-OPEN 0x1ec03 play_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 853 bytes against the game's
+OPEN 0x1ec03 play_sound_fx  OPEN 2026-12-05: 112 -> 33 rows, 865 of 874 B. Two content fixes: debugmsg was
+  undeclared in sndbuf.c, so its calls compiled as register calls (`mov eax,@`) where the game pushes the
+  format (cdecl varargs) - declared, 112 -> 52; both load_wave_file results are assigned inside the test,
+  `if (!(snd_buff_ptr[i].start = load_wave_file(...)))`, so WCC tests EAX not the field - 52 -> 33. Left: the
+  infreq arm's `old` lives in a stack slot in the game ([esp], read before the n++) and `i` at [esp+0xc]
+  in a 0x10 frame (ours 0xc, `old` in EBP); short old 67, old at function scope 60, decl-then-assign 33,
+  address-taken 33, re-reading file 61 (.work scratch ps/3). Was: OPEN 0x1ec03 play_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 853 bytes against the game's
   874, 112 instruction rows, and the first 6 bytes already differ: the game's frame is `push ecx; push
   esi; push edi; push ebp; sub esp,0x10` (four local slots: [esp+4] check_snd_buff's result 0x1ec81,
   [esp+8] get_free_snd_buff's 0x1ecdf, [esp+0xc] get_infreq_snd_buff's 0x1edcf, [esp] the saved old file

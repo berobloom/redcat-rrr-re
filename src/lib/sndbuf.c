@@ -99,6 +99,8 @@ extern int num_tracks;            /* 0x5fe67, src/rrr.h */
 
 extern void rc_error(char *fmt, ...);     /* 0x1be78, WINLIB rctools.c: (fmt, file, line, ...) */
 extern void debug_printf(char *fmt, ...); /* 0x1f063, WINLIB rctools.c (debugmsg in REKEN) */
+extern void debugmsg(const char *fmt, ...);  /* 0x1f063 too: play_sound_fx calls it by REKEN's name,
+                                                 cdecl; undeclared it compiled as a register call */
 extern int  check_free_fx(void);          /* 0x1cb3c, dma6.c */
 extern short busy_fx(char *start, char *end);       /* 0x1cf21, dma6.c: the callers test AX (0x1e571,
                                            0x1e5de) and check_sound_fx cwde's it (0x1e73a) */
@@ -424,8 +426,7 @@ int play_sound_fx(int track, int sample, unsigned char vol)
         snd_info_ptr[sample].n++;
         snd_buff_ptr[i].avail = 0;
         snd_buff_ptr[i].file = sample;
-        snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[sample], &snd_buff_ptr[i].end, &dummy_);
-        if (!snd_buff_ptr[i].start) {
+        if (!(snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[sample], &snd_buff_ptr[i].end, &dummy_))) {
             debugmsg("load wave file failed\n");
             snd_info_ptr[sample].n--;
             snd_buff_ptr[i].avail = 1;
@@ -449,8 +450,7 @@ int play_sound_fx(int track, int sample, unsigned char vol)
         debugmsg("%d freeing %s\n", old, snd_info_ptr[old].name);
         free(snd_buff_ptr[i].start);
         debugmsg("loading %s\n", snd_info_ptr[sample].name);
-        snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[sample], &snd_buff_ptr[i].end, &dummy_);
-        if (!snd_buff_ptr[i].start) {
+        if (!(snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[sample], &snd_buff_ptr[i].end, &dummy_))) {
             debugmsg("null returned on %s\n", snd_info_ptr[sample].name);
             snd_info_ptr[sample].n--;
             snd_buff_ptr[i].avail = 1;
