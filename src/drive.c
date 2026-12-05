@@ -205,7 +205,7 @@ int player_tick(short n)
         if (!v55fc4) {
             racer_bounce(n, 4);
             play_fx(13, (short)(abs(bodies[n].speed) >> 16) * 10);
-            if (rand() % 100 < 10)
+            if (rand() % 100 >= 10)
                 play_fx(4, 0);
             v55fc4 = 1;
         }
@@ -213,7 +213,7 @@ int player_tick(short n)
         if (!v55fc4) {
             racer_bounce(n, 2);
             play_fx(13, (short)(abs(bodies[n].speed) >> 16) * 10);
-            if (rand() % 100 < 20)
+            if (rand() % 100 >= 20)
                 play_fx(4, 0);
             v55fc4 = 1;
         }
