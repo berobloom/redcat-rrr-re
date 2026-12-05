@@ -1292,3 +1292,7 @@
 0x7f988 black_pal                # CONFIRMED: RKLEUR smacker.c `_black_pal`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
 0x7fc88 local_smk_ptr            # CONFIRMED: RKLEUR smacker.c `_local_smk_ptr`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
 0x7fc8c smk_fp                   # CONFIRMED: RKLEUR smacker.c `_smk_fp`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x5fe05 fatal_format             # SPECULATIVE name; CONFIRMED role: stdlib.c _DATA char* to "\afatale fout: %s.\n", fatal_exit's printf format (0x1bee2)
+0x5fe09 fatal_heading            # SPECULATIVE name; CONFIRMED role: stdlib.c _DATA char* to "Het programma kon niet verder gaan vanwege de volgende fout:\n", logged by fatal_exit (0x1bf17)
+0x1be78 fatal_exit               # CONFIRMED: topo's D:\doslib\stdlib.c fatal_exit_ follows do_exit_proc_ (this slot); REKEN's name too (src/ callers spell it rc_error)
+

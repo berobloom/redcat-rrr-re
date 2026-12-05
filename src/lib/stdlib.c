@@ -3,13 +3,15 @@
    rrr_libmap.tsv, 0x1bc7f-0x1be41 in RRR.EXE, the same bytes as REKEN's copy; names from REKEN's
    debug info (it writes the register calls with WCC's trailing `_`, so the C names have none).
    Also do_exit_proc 0x1be41 (2026-12-05: REKEN's copy differs, Stedentocht's topo.exe has it byte for
-   byte and names it). Not in this file: fatal_exit 0x1be78 (src's rc_error), rctools.c's per
-   rrr_names.txt.
+   byte and names it). Also fatal_exit 0x1be78 (src's rc_error; topo names it), and the
+   module's _DATA with RRR's two extra string pointers.
    The upper-case entries are __pascal (arguments pushed left to right, the callee pops them:
    ADD_ARRAY_TO_ANIM_BASE 0x1bd71 `ret 8`, its two parameters read at [esp+0x10]/[esp+0x14] after
    three pushes, and the game's call sites at 0x15ca2 push anim_list first, then the set); the
    lower-case ones are register calls, which is what -3r makes an undecorated function (MATCHING.md
    section 2). */
+#include <stdio.h>
+#include <stdarg.h>
 #include <string.h>
 
 /* REKEN's names for the module's three globals (wdbg.py REKEN.EXE globals: `_anim_base_ptr`,
@@ -17,11 +19,16 @@
    names exactly three globals for stdlib.c and RRR's stdlib.c code touches exactly three, the count
    at 0x5fe00, the ready flag at 0x5fe04 and the list at 0x7552c (rrr_names.txt names the last two
    mem_images_count and mem_images). */
-extern int  anim_base_ptr;        /* 0x5fe00 */
-extern char reset_anim_base_ok;   /* 0x5fe04 */
+int  anim_base_ptr = 0;           /* 0x5fe00 */
+char reset_anim_base_ok = 0;      /* 0x5fe04 */
+/* RRR's stdlib.c _DATA goes on with two string pointers that topo's (8 bytes) does not have: the
+   console format and the heading fatal_exit prints (0x5fe05/0x5fe09, unaligned, pointing at the
+   module's first CONST strings 0x51af4/0x51b07). Their names are SPECULATIVE. */
+char *fatal_format = "\afatale fout: %s.\n";                                      /* 0x5fe05 */
+char *fatal_heading = "Het programma kon niet verder gaan vanwege de volgende fout:\n"; /* 0x5fe09 */
 extern int  anim_base[];          /* 0x7552c */
 
-extern void rc_error(char *fmt, ...);     /* 0x1be78, WINLIB rctools.c */
+extern void rc_error(char *fmt, ...);     /* 0x1be78 = fatal_exit below */
 
 /* The guard and the argument order are the game's: 0x1bc88 `test dx,dx; je` the shared epilogue,
    and 0x1bc97/0x1bc99 put the option in EDX and argv[i] in EAX, so the option is stricmp's second
@@ -146,4 +153,36 @@ void do_exit_proc(void)
         fg_mousefin();
     if (check_init_xvga_lib())
         fg_setmode(3);
+}
+
+/* 0x1be78, fatal_exit_ (topo's stdlib.c names it, after do_exit_proc_; src's callers call it
+   rc_error). Shuts everything down as do_exit_proc does, prints the message to the console and to
+   DEBUG.TXT (forcing the log on) and exits with -1. */
+extern int  debug_file_ok;                  /* 0x5ff3c, rctools.c */
+extern void debugmsg(char *fmt, ...);       /* 0x1f063, rctools.c */
+
+void fatal_exit(char *fmt, ...)
+{
+    char text[400];
+    va_list args;
+
+    va_start(args, fmt);
+    vsprintf(text, fmt, args);
+    va_end(args);
+    fast_snd_exit();
+    UNINSTALLINT9();
+    disable_vb();
+    if (check_mouse_installed())
+        fg_mousefin();
+    if (check_init_xvga_lib())
+        fg_setmode(3);
+    printf(fatal_format, text);
+    debug_file_ok = 1;
+    debugmsg("\n");
+    debugmsg("-------------------------------------------------------------------\n", text);
+    debugmsg("%s\n", fatal_heading);
+    debugmsg("%s\n", text);
+    debugmsg("-------------------------------------------------------------------\n", text);
+    debugmsg("\n");
+    exit(-1);
 }
