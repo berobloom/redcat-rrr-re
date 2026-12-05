@@ -576,25 +576,7 @@ OPEN 0x1ec03 play_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 853 by
   'assert : %s(%d) : get_infreq_snd_buf failed' must be the last string, hence the else-branch spelling
   at the end of the C). Tried (4 spellings, .work/pi/sndbuf2 v8.py): the third parameter as signed
   char / char / unsigned char (112 rows each, no change) and the sound index as unsigned (116).
-OPEN 0x2dcec init_mem_button  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcbutton.c): 244 bytes against
-  the game's 260, 30 instruction rows. The loop shape, the type dispatch, the four arms, the short
-  counter and both inverted load tests are reproduced; what is left is register homes and one push:
-  the game's prologue is `push ebx,ecx,edx,esi,edi` and it homes the button array in EDI (0x2dcf1
-  `mov edi,eax`) with the counter in EDX and the type word in EBX, ours pushes four registers and homes
-  the array in ESI, so the loop head is `add eax,esi` against `add eax,edi` and everything shifts. The
-  animation arm also differs: the game reads the image index with one `movsx ecx, word ptr [ebx+ecx*4+2]`
-  (0x2dd98, a short straight into a 32-bit index) and then `imul ecx,ecx,0xc`, while ours goes through
-  BX (`mov bx,...; movsx ecx,bx`) and folds the multiply into `imul ecx,ebx,0xc`; and it reloads
-  xvga_mem_images (0x600d0) three times per arm (0x2ddaf, 0x2ddc2 and 0x2dda3) where ours reuses it.
-  The last two rows are the return: the game tests `test dx,dx; jne` and puts 0x1f40 in the *fallthrough*
-  arm (0x2dddc-0x2ddea), ours the other way round. Tried (4 spellings, .work/pi/rcbutton/v2.py): the
-  switch on b[i].type directly (55 rows), a `short type` local used by the switch only (30, applied),
-  the same local also used by the type-0/5/3 skip test (36), and that with a different record field
-  (37). Earlier shapes: a `while (1)` with `break` and `continue` everywhere made WCC rotate the loop
-  so the test sits at the bottom (281 bytes, `imul` in the wrong place); `while (b[i].id)` with the
-  null-pointer check before the loop is the game's shape. The button record is 0x16 = 22 bytes and needs
-  a field at +0x06 that no arm here reads - leaving it out makes every `b[i]` scale by 0x14 instead of
-  0x16 (caught by the `imul` at 0x2dd10).
+0 0x2dcec init_mem_button  MATCH 2026-12-05 (QUEUE Q7 group 4, src/lib/rcbutton.c): 30 -> 0 rows, 244 -> 260 bytes = the game's size. Two content fixes, both read off the bytes' shape. (a) The case-4 animation arm: the image index is a SHORT - `short n = ((short *)xvga_anims[b[i].u.id].tab)[b[i].anim * 2 + 1];` - so WCC loads it `mov bx` + `movsx ecx,bx` (the game's 0x2dd98/0x2dd9d) instead of `movsx ebx` out of an `int`, AND the three image fields are read straight from `xvga_mem_images[n].bits/.w04/.w06` with no `img_rec *im` local, so WCC reloads xvga_mem_images per access (0x2dda3/0x2ddaf/0x2ddc2) as the game does instead of caching it; `short n` with the local kept is 33, direct accesses with an `int n` are 13, both together 5. (b) The return tests `i == 0` with 0x1f40 first (`return i == 0 ? 0x1f40 : 0;`), which lands the game's `test dx,dx; jne` with 0x1f40 in the fall-through arm; `return i ? 0 : 0x1f40;` and `i != 0 ? 0 : 0x1f40` compile to the inverted `je` (5 rows). The record still needs its +0x06 field (0x16 = 22 bytes, the imul at 0x2dd10). Check: `src/check.sh` 339 MATCH = baseline, 0 WRONG, DATA 12517.
 OPEN 0x2e006 load_index_button  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcbutton.c): 557 bytes
   against the game's 556, 13 instruction rows. The whole file/seek/read/error chain is reproduced,
   including `ferror(fp)` = `(fp)->_flag & _SFERR` (H/STDIO.H 135/252, `test byte [fp+0xc],0x20`) and

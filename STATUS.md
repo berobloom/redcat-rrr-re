@@ -18,20 +18,22 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
-0. **2026-12-05: near-miss session - `clear_repeats` 0x35524 SKIPped, no code change.** The first
-   OPEN near miss `clear_repeats` 0x35524 (7 rows) is decomposed in its `src/nearmiss.txt` line: the
-   game's 22 bytes are a precomputed base a+i (dead `mov eax,edx` + `lea eax,[edx+ecx]` with `a` saved
-   in ECX), an entry jmp + bottom test, and a body walking TWO induction variables with the store
-   `[eax+0xb]`. Two more variant batches (v3.py 11 + v4.py 10, `.work/pi/clear_repeats`) scored in
-   place: the floor is 7 under every one (~45 spellings over 4 sessions). try.py's never-scored
-   candidates land 8-12; the explicit two-induction spelling folds (`p++` + `+0xb` -> `[base+0xc]`);
-   some spellings produce a `push ecx` but it holds `n`/a temp, never the game's `mov ecx,eax` +
-   `lea [edx+ecx]` base, and none combines that prologue with the bottom test. The prologue is a WCC
-   register-allocation artifact (the class of camera_follow/draw_view/hit_test). Line is now `SKIP`.
-   Gates untouched: 338 = baseline, 0 WRONG, DATA 12517. The rest of the OPEN near misses are the same
-   class (register/scheduler/tail-merge ties, dozens-to-thousands of variants each); the only ones
-   with plausible real C left are the big first-draft sndbuf.c functions (add_stereo_sound_fx 232
-   rows, play_sound_fx 112, init_mem_button 30).
+0. **2026-12-05: near-miss session - `init_mem_button` 0x2dcec 30 -> 0 MATCH (baseline 338 -> 339);
+   `clear_repeats` 0x35524 SKIPped.** The win is `init_mem_button` (src/lib/rcbutton.c): two content
+   fixes read off the bytes' shape - the case-4 animation arm's image index is a SHORT (`short n =
+   ((short *)xvga_anims[b[i].u.id].tab)[b[i].anim * 2 + 1];`) read straight from
+   `xvga_mem_images[n].bits/.w04/.w06` with no `img_rec *im` local, so WCC reloads the global per
+   access as the game does instead of caching it; and the return tests `i == 0 ? 0x1f40 : 0` (the
+   game's `test dx,dx; jne` with 0x1f40 in the fall-through; `i ? 0 : 0x1f40` gives the inverted `je`).
+   244 -> 260 bytes = the game's size, 30 -> 0 rows. `add_sound_fx`'s apparent 265 -> 106 `si_local`
+   CSE is a trap (493 bytes, 126 short of the game's 619, drops `push edi`) - recorded, not applied.
+   `clear_repeats` (the first OPEN) is SKIPped after its 4th session: ~45 spellings, floor 7 under
+   every one; its `push ecx`/`lea [edx+ecx]`/dead-`mov eax,edx` prologue is a WCC register-allocation
+   artifact (the class of camera_follow/draw_view/hit_test). Gates: `src/check.sh` 339 MATCH =
+   `src/matched.baseline`, 0 WRONG, DATA 12517; PROGRESS.md regenerated (game C 130/147, src/lib 209
+   MATCH). The rest of the OPEN near misses are the same allocation class; the only ones with
+   plausible real C left are the big first-draft sndbuf.c functions (add_stereo_sound_fx 232 rows,
+   play_sound_fx 112).
 
 0. **2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`** (rules: MATCHING.md section 2).
    Done (MATCH/written): beep 7/7, pal 2/3, fileio 1/1, filepath 1/2, stdlib 6/6, rcimgret 4/4,

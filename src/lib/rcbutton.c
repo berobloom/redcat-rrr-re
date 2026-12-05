@@ -29,9 +29,9 @@
    `r = load_mem_button(); i += type; if (r) rc_error(...)`, and the increment between the call and
    the test is what lets the game keep the result in AX (declaring the local and testing it the other
    way round makes WCC spill it and duplicate the increment: 55 rows against 30).
-   Status at 2026-11-30: all nine written. INIT_BUTTON_INDEX 0x2ddf0, free_active_buttons_ 0x2e232,
-   activate_xvga_buttons_ 0x2e369, ACTIVATE_BUTTONS 0x2e4af and handle_buttons_ 0x2e614 MATCH;
-   init_mem_button 0x2dcec 30 rows, load_index_button 0x2e006 13, SET_BUTTON 0x2e2af 10 and
+   Status at 2026-12-05: all nine written, six MATCH. INIT_BUTTON_INDEX 0x2ddf0, free_active_buttons_
+   0x2e232, activate_xvga_buttons_ 0x2e369, ACTIVATE_BUTTONS 0x2e4af, handle_buttons_ 0x2e614 and
+   init_mem_button 0x2dcec MATCH; load_index_button 0x2e006 13, SET_BUTTON 0x2e2af 10 and
    show_active_buttons_ 0x2e555 12 (src/nearmiss.txt).
    The module's CONST run is 0x54840-0x54c15 in the game; 779 of our 1013 bytes of literals sit where
    the game's do, but the run cannot be identical while this file leaves out the davilex-diff
@@ -150,17 +150,16 @@ int init_mem_button(button_s *b)
             break;
         case 4:
             {
-                int   n = ((short *)xvga_anims[b[i].u.id].tab)[b[i].anim * 2 + 1];
-                img_rec *im = &xvga_mem_images[n];
-                b[i].bits = im->bits;
-                b[i].y2 = b[i].y1 + im->w04;
-                b[i].x2 = b[i].x1 + im->w06;
+                short n = ((short *)xvga_anims[b[i].u.id].tab)[b[i].anim * 2 + 1];
+                b[i].bits = xvga_mem_images[n].bits;
+                b[i].y2 = b[i].y1 + xvga_mem_images[n].w04;
+                b[i].x2 = b[i].x1 + xvga_mem_images[n].w06;
             }
             i++;
             break;
         }
     }
-    return i ? 0 : 0x1f40;
+    return i == 0 ? 0x1f40 : 0;
 }
 
 /* 0x2ddf0. Both names are checked against 0x14 = 20 characters (`repne scasb` at 0x2ddfd and 0x2de21,
