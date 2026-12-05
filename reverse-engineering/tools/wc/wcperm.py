@@ -3,7 +3,7 @@
 wcc386 10.5 in the emulator as its compiler and the game's bytes as its target.
 
 usage:
-  wcperm.py setup SRC.c FUNC [--prog rrr]     make .work/perm/FUNC/ (base.c, target.o, compile.sh, settings.toml)
+  wcperm.py setup SRC.c FUNC [--prog rrr]     make .work/perm/FUNC[.N]/ (base.c, target.o, compile.sh, settings.toml)
   wcperm.py cc IN.c -o OUT.obj                (compile.sh) compile one candidate in the emulator
   wcperm.py objdump --prog P --func F FILE    (objdump_command) list FILE as objdump -d text
 
@@ -79,8 +79,11 @@ def setup(a):
     addr = M.names(a.prog).get(a.func)
     if not addr:
         raise SystemExit('wcperm: %s has no address in %s_names.txt' % (a.func, a.prog))
-    d = os.path.join(ROOT, '.work', 'perm', a.func)
-    os.makedirs(d, exist_ok=True)
+    d, k = os.path.join(ROOT, '.work', 'perm', a.func), 1
+    while os.path.exists(d):            # a new directory per setup: earlier outputs stay where they are
+        k += 1
+        d = os.path.join(ROOT, '.work', 'perm', '%s.%d' % (a.func, k))
+    os.makedirs(d)
     used = set(re.findall(r'\b\w+\b', body)) & typedef_names()
     stubs = ''.join('typedef int %s;\n' % t for t in sorted(used))
     stubs += ''.join(e + '\n' for e in externs(set(re.findall(r'\b\w+\b', body))))
