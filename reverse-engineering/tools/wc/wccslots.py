@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """wccslots.py: show how wcc386 10.5 orders a function's stack slots, from inside the compiler (wccemu.py).
 
-usage: wccslots.py SRC.c [--func NAME ...] [--all] [--keep DIR]
+usage: wccslots.py SRC.c [--func NAME ...] [--all] [--regs] [--keep DIR]
 
 Compiles SRC.c (a src/ or src/lib/ module, with src/rrr.h) with -bt=dos -3r -s -ox in the emulator and watches
 the code generator decide where each local lives. Two sorts decide a stack slot (10.5 image offsets; the same
@@ -271,6 +271,7 @@ def main():
     ap.add_argument('src')
     ap.add_argument('--func', action='append', default=[])
     ap.add_argument('--all', action='store_true', help='list every name of the use-count sort, not only the stack slots')
+    ap.add_argument('--regs', action='store_true', help='also list each register sort (conflicts by savings)')
     ap.add_argument('--keep', help='work directory (default: a new temporary one)')
     ap.add_argument('--exe', default=wccemu.DEFAULT_EXE)
     ap.add_argument('--no-check', action='store_true')
@@ -306,6 +307,13 @@ def main():
                 continue
             pos = {r['p']: i + 1 for i, r in enumerate(us['after'])}
             f.setdefault('pos%d' % k, pos)
+        if a.regs:
+            for k, rs in enumerate(f.get('reg_sorts', [])):
+                before = {x['c']: i + 1 for i, x in enumerate(rs['before'])}
+                print('  register sort %d (savings descending; input position):' % (k + 1))
+                for i, x in enumerate(rs.get('after', [])):
+                    print('    %2d %-16s savings %-6d in %d' % (i + 1, pr.label(x['name']) if x['name'] else '-',
+                                                             x['savings'], before.get(x['c'], 0)))
         size = f['size_order'] or []
         if a.all:
             for k, us in enumerate(f['use_sorts']):

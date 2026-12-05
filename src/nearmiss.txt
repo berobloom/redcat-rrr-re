@@ -732,3 +732,18 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   declarations (tools/wc/pairswap.py, the lever that matched hit_test): none helps muis_crash_tick,
   camera_ease_to, camera_follow, muis_tick, bull_crash_tick, bull_tick, player_tick or player_crash_tick;
   dropped2_tick, follower_tick, spawn_dropped_object and init_objects have no same-type pair.
+  (3) The late round-robin register picker NHL95PC describes for 10.0 (one position per byte/word/dword
+  register list, never reset within a compile) cannot couple functions in 10.5: its three positions
+  (0x86770/0x86774/0x86778, used by 0x6c4bf) are zeroed at 0x6c81c, which 0x4c444 calls once per function
+  before the frame is laid out, and 0x6c4bf never runs at all in racer.c, rrr.c or dma6.c (emulator hooks:
+  4/13/58 resets, 0 picks). So splitting rrr.c's lumped modules or reordering functions does not move registers.
+  (4) Register tie order (tools/wc/regswap.py: exchange two equal-savings conflicts in the list ConfBefore
+  returns, inside the compiler, and score): the best single exchange per function is left_of 8 -> 8,
+  init_objects 2 -> 2, spawn_dropped_object 8 -> 8 (177 ties), dropped2_tick 2 -> 1 (sort 1 pos 44 with
+  65..71, savings 2), muis_crash_tick 6 -> 4 (88..93 with 148, savings 3), follower_tick 9 -> 6 (37 with
+  52..54), camera_ease_to 15 -> 3 (21 t33 = vh * 20 with 29 t15 = x - (vw << 4), savings 2; the 3 left are
+  vy's sign in EAX where the game has EBX, 0x13ab8..0x13ac5). So left_of, init_objects and
+  spawn_dropped_object are not tie order at all: their source gives other instructions. For camera_ease_to,
+  82 spellings of the tx/ty lines (operand order, `* 16`/`<< 4`, `* 64`/`<< 6`, named sign locals, if/else,
+  two-step assignments, ty before tx; .work/pi/cet1, cet2) score 14..58, none at 3: the tie order comes from
+  the conflict list's creation order, which no spelling tried moves.
