@@ -194,6 +194,14 @@ Levers seen so far (add to this list when one produces a MATCH):
   spellings (`tools/wc/sweeps/cos_sin_init_frames.py`, table in `reverse-engineering/analysis/
 cos_sin_init_frames.txt`, 2026-11-27).
 
+- **Option sweep as a diagnostic.** Compile the module under other option sets and see which one
+  turns a near miss into a MATCH. The option itself is almost never the answer: the game's and the
+  libraries' modules are all plain `-ox` (2026-12-05 sweep of 34 option sets over dma6.c, sndbuf.c,
+  rcbutton.c and tracker.c; every one costs MATCHes elsewhere in the module). But it names the kind
+  of difference. same_pagep 0x1d060 matched under `-oxa` (relaxed aliasing), and under `-ox` it
+  matched once the local `end` had its address taken (`unsigned long *p = &end; *p = ...;`),
+  after 22 earlier spellings had not. Tool: `tools/wc/optsweep.sh OUTDIR src/lib/x.c "fn ..."`.
+
 - **Loop shape.** `-ox` includes loop rotation: a `for` loop with the test at the bottom of the
   generated code becomes a test at the top only when written as `while (cond && ...)`
   (`stage_is_last`).

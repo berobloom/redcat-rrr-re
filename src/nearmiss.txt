@@ -654,9 +654,12 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   whole (42 rows); with two temps w/w2 they stay apart but the second gets its own slot (-0x18,
   frame 0x18 not 0x14) and their common `shr ecx,1` is cross-jumped; block-scoped temps, volatile
   (77-99 rows), `>>1` vs `/2` do not do better. Plus the `and al,1` of newirq7_stereo_rm.
-10 0x1d060 same_pagep  SKIP: 2026-12-04 (src/lib/dma6.c): 47 bytes, the game 49. The game spills the
-  end address to [esp] and reloads it (0x1d078); ours spills seg<<4 instead. Tried (v1, v15, v16:
-  22): start/end spellings, unsigned/unsigned long, a union for end, volatile, early return.
+0 0x1d060 same_pagep  MATCH 2026-12-05 (src/lib/dma6.c): 49 bytes. `end` written through a pointer
+  (`unsigned long end; ...; unsigned long *p = &end; *p = dma_buffer_size + start - 1;`), end declared
+  first: the address-taken local makes WCC spill the end address to [esp] like the game (0x1d078).
+  Found by an option sweep: `-oxa` matches the plain spelling, but dma6.c is not -oa (11 MATCHes break).
+  Mutation: the plain `unsigned long end = dma_buffer_size + start - 1;` = 10 rows; `*&end =`, `p` used
+  only for the read, or the ushort high-word read = 10-15. Was SKIP 2026-12-04 (22 spellings).
 13 0x1cd62 add_track_fx  SKIP: 2026-12-04 (src/lib/dma6.c): 160 bytes, same length. Only the
   scratch register for the stack-passed stereo/left/right bytes (game CH, ours DL) and where the
   mode store is scheduled. Tried (v20: 175 store orders) without a change.

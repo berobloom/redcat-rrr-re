@@ -547,11 +547,18 @@ unsigned char InitDMADSP(dma_rec *d, int rate)
     return 1;
 }
 
-/* 0x1d060. Non-zero (the linear address) if the buffer at seg:off does not cross a 64K page. */
+/* 0x1d060. Non-zero (the linear address) if the buffer at seg:off does not cross a 64K page.
+   `end` is written through a pointer: with its address taken WCC spills the end address to [esp]
+   as the game does (0x1d078). `-oxa` gives the same bytes from the plain spelling, but the module
+   is not -oa (11 dma6.c MATCHes break under it), so the address-taken local stands in for whatever
+   the original did to `end`. */
 unsigned long same_pagep(unsigned short seg, unsigned short off)
 {
+    unsigned long end;
     unsigned long start = ((unsigned long)seg << 4) + off;
-    unsigned long end = dma_buffer_size + start - 1;
+    unsigned long *p = &end;
+
+    *p = dma_buffer_size + start - 1;
 
     if ((start >> 16) != (end >> 16))
         start = 0;
