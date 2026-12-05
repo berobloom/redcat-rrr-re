@@ -18,13 +18,20 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
-0. **2026-12-05: near-miss session, analysis only, no code change.** The first OPEN near miss
-   `clear_repeats` 0x35524 (7 rows) is decomposed in its `src/nearmiss.txt` line: the game's 22
-   bytes are a precomputed base a+i (dead `mov eax,edx` + `lea eax,[edx+ecx]`), an entry jmp +
-   bottom test, and a body walking TWO induction variables with the store `[eax+0xb]` - the 0xb
-   pins the source to `a->repeat[i - 1]` after `i++`. Untried leads are listed there (score
-   try.py's `forbody`/`while-inc-store` with fndiff; the explicit two-induction spelling); REKEN
-   carries no line-number evidence. Gates untouched: 338 = baseline, 0 WRONG.
+0. **2026-12-05: near-miss session - `clear_repeats` 0x35524 SKIPped, no code change.** The first
+   OPEN near miss `clear_repeats` 0x35524 (7 rows) is decomposed in its `src/nearmiss.txt` line: the
+   game's 22 bytes are a precomputed base a+i (dead `mov eax,edx` + `lea eax,[edx+ecx]` with `a` saved
+   in ECX), an entry jmp + bottom test, and a body walking TWO induction variables with the store
+   `[eax+0xb]`. Two more variant batches (v3.py 11 + v4.py 10, `.work/pi/clear_repeats`) scored in
+   place: the floor is 7 under every one (~45 spellings over 4 sessions). try.py's never-scored
+   candidates land 8-12; the explicit two-induction spelling folds (`p++` + `+0xb` -> `[base+0xc]`);
+   some spellings produce a `push ecx` but it holds `n`/a temp, never the game's `mov ecx,eax` +
+   `lea [edx+ecx]` base, and none combines that prologue with the bottom test. The prologue is a WCC
+   register-allocation artifact (the class of camera_follow/draw_view/hit_test). Line is now `SKIP`.
+   Gates untouched: 338 = baseline, 0 WRONG, DATA 12517. The rest of the OPEN near misses are the same
+   class (register/scheduler/tail-merge ties, dozens-to-thousands of variants each); the only ones
+   with plausible real C left are the big first-draft sndbuf.c functions (add_stereo_sound_fx 232
+   rows, play_sound_fx 112, init_mem_button 30).
 
 0. **2026-11-29/30: QUEUE Q7, Davilex's libraries in `src/lib/`** (rules: MATCHING.md section 2).
    Done (MATCH/written): beep 7/7, pal 2/3, fileio 1/1, filepath 1/2, stdlib 6/6, rcimgret 4/4,
