@@ -1196,3 +1196,18 @@
 0x7fca8 snd_file_end_pos         # CONFIRMED: SOUNDLIB fileio.c `_file_end_pos` (prefix ours)
 0x7fcac snd_res_fp               # CONFIRMED: SOUNDLIB fileio.c `_snd_res_fp`; init_snd_fileio's first fopen (0x22f01)
 0x7fcb4 snd_files                # CONFIRMED: SOUNDLIB fileio.c `_files` (prefix ours), the entry count (word)
+0x23ff9 get_clipping_toggle      # STRONGLY SUPPORTED: RKLEUR's rcascii.c lists get_clipping_toggle_ (6 bytes) right after set_clipping_toggle_, as RRR's 6 bytes after set_clipping_toggle 0x23fc9; returns 0x60080
+0x60080 clipping_on              # STRONGLY SUPPORTED: RKLEUR rcascii.c `_clipping_on`, what get_clipping_toggle returns
+0x2948e set_mouse_anim_status    # CONFIRMED: RKLEUR mouse.c, the three functions between set_mouse_anim_frame_ and g_bk_mouse_get_ (6, 6, 12 bytes, as RRR's 24)
+0x29494 get_mouse_anim_status    # CONFIRMED: as set_mouse_anim_status
+0x2949a set_mouse_hotspot        # CONFIRMED: as set_mouse_anim_status; stores hotspotx/hotspoty
+0x29824 TMP_SET_MOUSE_OFF        # CONFIRMED: RKLEUR mouse.c, between get_bk_mouse_ and SET_MOUSE_ON (24 + 24 bytes, as RRR's)
+0x2983c TMP_SET_MOUSE_ON         # CONFIRMED: as TMP_SET_MOUSE_OFF
+0x299bc SET_MOUSE_ANIM_CTRL      # CONFIRMED: RKLEUR mouse.c, the four __pascal setters between SET_MOUSE_ANIM and check_mouse_installed_ (13, 22, 13, 22 bytes, as RRR's)
+0x299c9 SET_MOUSE_PRESS_1_ANIM   # CONFIRMED: as SET_MOUSE_ANIM_CTRL
+0x299df SET_MOUSE_DELAY          # CONFIRMED: as SET_MOUSE_ANIM_CTRL
+0x299ec SET_MOUSE_PRESS_2_ANIM   # CONFIRMED: as SET_MOUSE_ANIM_CTRL
+0x29b84 EXIT_MOUSE_SYSTEM        # CONFIRMED: RKLEUR mouse.c, the 1-byte function between set_mouse_alloc_buffer_size_ and update_mouse_cursor_ (a `ret`)
+0x60420 mouse_anim_allowedp      # CONFIRMED: RKLEUR mouse.c `_mouse_anim_allowedp`, the dword after hotspoty in RKLEUR's _DATA run as in RRR's
+0x6042c mouse_alloc_buffer_size  # CONFIRMED: RKLEUR mouse.c `_mouse_alloc_buffer_size` (same run); INIT_MOUSE_SYSTEM mallocs it
+0x60430 ms_set                   # CONFIRMED: RKLEUR mouse.c `_ms_set` (word, same run); set_bk_mouse/get_bk_mouse count it
