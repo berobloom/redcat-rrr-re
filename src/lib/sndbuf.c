@@ -26,9 +26,11 @@
    0x1e693 `lea esi,[edi+eax]` + 0x1e69b `shl esi,2` (= i * 0x24) and 0x1e771-0x1e781 in add_sound_fx.
    REKEN's fifth global, `_dummy` 2:0x26bac = 0x7f8c4 here, is passed as load_wave_file's SECOND
    argument (0x1e874 `mov edx,0x7f8c4`; EBX, the third, is &snd_buff_ptr[i].end): its wave_info
-   header buffer. load_wave_file (dma6.c) freads the 0x2c-byte WAV header into it, so a Davilex bug
-   overwrites the 40 bytes after this dword, and stores the data LENGTH through the third argument,
-   so snd_buff.end holds a length, not an end pointer. Its name is REKEN's.
+   header buffer: load_wave_file (dma6.c) freads the 0x2c-byte WAV header into it and stores the data
+   LENGTH through the third argument, so snd_buff.end holds a length, not an end pointer. LIKELY
+   `_dummy` is really a 0x2c-byte wave_info, not an int: the next global, rctools.c's msg_bk_clr, is
+   at 0x7f8f0 = 0x7f8c4 + 0x2c. Declaring it char[0x2c] or int[11] changes no code and does not fix
+   this module's _BSS placement either (2026-12-05), so the int stays. Its name is REKEN's.
    All five sit in one run whose delta from REKEN is +0x58d18, the same as every other sndbuf.c
    address (REKEN 1:0x0cc61 -> 0x1e3c5).
    num_tracks 0x5fe67 is src/'s (src/rrr.h, main.c sets it to 4); init_buffer_snd_system's third
