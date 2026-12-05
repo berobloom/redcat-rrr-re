@@ -24,8 +24,11 @@
    (read with movzx as a byte at 0x1e7c0/0x1e81a/0x1e916, stored as a dword at 0x1e6d6). The stride
    comes from the record-offset arithmetic WCC folds to *9 then *4: 0x1e68b `shl eax,3` +
    0x1e693 `lea esi,[edi+eax]` + 0x1e69b `shl esi,2` (= i * 0x24) and 0x1e771-0x1e781 in add_sound_fx.
-   REKEN's fifth global, `_dummy` 2:0x26bac = 0x7f8c4 here, is passed as load_wave_file's third
-   argument (0x1e874 `mov edx,0x7f8c4`) - a dword load_wave_file writes through, its name is REKEN's.
+   REKEN's fifth global, `_dummy` 2:0x26bac = 0x7f8c4 here, is passed as load_wave_file's SECOND
+   argument (0x1e874 `mov edx,0x7f8c4`; EBX, the third, is &snd_buff_ptr[i].end): its wave_info
+   header buffer. load_wave_file (dma6.c) freads the 0x2c-byte WAV header into it, so a Davilex bug
+   overwrites the 40 bytes after this dword, and stores the data LENGTH through the third argument,
+   so snd_buff.end holds a length, not an end pointer. Its name is REKEN's.
    All five sit in one run whose delta from REKEN is +0x58d18, the same as every other sndbuf.c
    address (REKEN 1:0x0cc61 -> 0x1e3c5).
    num_tracks 0x5fe67 is src/'s (src/rrr.h, main.c sets it to 4); init_buffer_snd_system's third
@@ -104,13 +107,15 @@ extern void debugmsg(const char *fmt, ...);  /* 0x1f063 too: play_sound_fx calls
 extern int  check_free_fx(void);          /* 0x1cb3c, dma6.c */
 extern short busy_fx(char *start, char *end);       /* 0x1cf21, dma6.c: the callers test AX (0x1e571,
                                            0x1e5de) and check_sound_fx cwde's it (0x1e73a) */
-extern short get_vol_fx2(char *start, unsigned char vol);  /* 0x1cee7, dma6.c: `movzx dx,byte [esp+4]`
-                                           before the call at 0x1e7df, result compared as a word */
+extern short get_vol_fx2(char *start);    /* 0x1cee7, dma6.c, ONE argument (its definition); the
+                                           `movzx dx,byte [esp+4]` before the call at 0x1e7df is vol,
+                                           the comparison's left side, loaded early (EDX survives the
+                                           call), and the result is compared as a word */
 extern void set_vol_fx2(char *start, unsigned char vol);   /* 0x1ceab, dma6.c: `movzx edx,byte [esp+4]` */
 extern void add_fx2(char *start, char *end, unsigned char vol, unsigned char stereo);
                               /* 0x1cb63, dma6.c: the stereo argument is loaded with movzx byte from the
                                  int field at +0x20 (0x1e7c0, 0x1e81a, 0x1e916) */
-extern char *load_wave_file(snd_info *si, char **end, int *dummy); /* 0x1d8b3 */
+extern char *load_wave_file(snd_info *si, int *wi, char **len); /* 0x1d8b3, dma6.c (name, wave_info *, int *len) */
 extern short check_stereo_file(char *name);           /* 0x1daa0; its result goes through cwde */
 extern int  get_frequency_file(char *name);           /* 0x1da61 */
 extern int  fn_1d2a0(void);                           /* 0x1d2a0, the output rate getter */
@@ -252,12 +257,16 @@ int add_sound_fx(short file, unsigned char vol, unsigned char stereo)
     i = check_snd_buff(file);
     if (i != -1) {
         snd_info_ptr[file].n++;
-        if (!stereo || !busy_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end)) {
-            add_fx2(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol, snd_info_ptr[file].stereo);
+        if (stereo) {
+            if (!busy_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end)) {
+                add_fx2(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol, snd_info_ptr[file].stereo);
+                return 0;
+            }
+            if (vol > get_vol_fx2(snd_buff_ptr[i].start))
+                set_vol_fx2(snd_buff_ptr[i].start, vol);
             return 0;
         }
-        if (vol > get_vol_fx2(snd_buff_ptr[i].start, vol))
-            set_vol_fx2(snd_buff_ptr[i].start, vol);
+        add_fx2(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol, snd_info_ptr[file].stereo);
         return 0;
     }
     i = get_free_snd_buff();
@@ -265,15 +274,14 @@ int add_sound_fx(short file, unsigned char vol, unsigned char stereo)
         snd_info_ptr[file].n++;
         snd_buff_ptr[i].avail = 0;
         snd_buff_ptr[i].file = file;
-        snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[file], &snd_buff_ptr[i].end, &dummy_);
-        if (!snd_buff_ptr[i].start) {
+        if (!(snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[file], &dummy_, &snd_buff_ptr[i].end))) {
             snd_info_ptr[file].n--;
             snd_buff_ptr[i].avail = 1;
             snd_buff_ptr[i].file = -1;
             return 0x7d0;
         }
         if (stereo && busy_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end)) {
-            if (vol > get_vol_fx2(snd_buff_ptr[i].start, vol))
+            if (vol > get_vol_fx2(snd_buff_ptr[i].start))
                 set_vol_fx2(snd_buff_ptr[i].start, vol);
             return 0;
         }
@@ -287,8 +295,7 @@ int add_sound_fx(short file, unsigned char vol, unsigned char stereo)
     snd_buff_ptr[i].avail = 0;
     snd_buff_ptr[i].file = file;
     free(snd_buff_ptr[i].start);
-    snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[file], &snd_buff_ptr[i].end, &dummy_);
-    if (!snd_buff_ptr[i].start) {
+    if (!(snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[file], &dummy_, &snd_buff_ptr[i].end))) {
         snd_info_ptr[file].n--;
         snd_buff_ptr[i].avail = 1;
         snd_buff_ptr[i].file = -1;
@@ -323,13 +330,13 @@ int add_stereo_sound_fx(short file, unsigned char vol, unsigned char stereo, uns
     i = check_snd_buff(file);
     if (i != -1) {
         snd_info_ptr[file].n++;
-        if (!stereo || !busy_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end)) {
-            add_stereo_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol,
-                          snd_info_ptr[file].stereo, fifth, fourth);
+        if (stereo && busy_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end)) {
+            if (vol > get_vol_fx2(snd_buff_ptr[i].start))
+                set_vol_fx2(snd_buff_ptr[i].start, vol);
             return 0;
         }
-        if (vol > get_vol_fx2(snd_buff_ptr[i].start, vol))
-            set_vol_fx2(snd_buff_ptr[i].start, vol);
+        add_stereo_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol,
+                      snd_info_ptr[file].stereo, fourth, fifth);
         return 0;
     }
     i = get_free_snd_buff();
@@ -337,20 +344,19 @@ int add_stereo_sound_fx(short file, unsigned char vol, unsigned char stereo, uns
         snd_info_ptr[file].n++;
         snd_buff_ptr[i].avail = 0;
         snd_buff_ptr[i].file = file;
-        snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[file], &snd_buff_ptr[i].end, &dummy_);
-        if (!snd_buff_ptr[i].start) {
+        if (!(snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[file], &dummy_, &snd_buff_ptr[i].end))) {
             snd_info_ptr[file].n--;
             snd_buff_ptr[i].avail = 1;
             snd_buff_ptr[i].file = -1;
             return 0x7d0;
         }
         if (stereo && busy_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end)) {
-            if (vol > get_vol_fx2(snd_buff_ptr[i].start, vol))
+            if (vol > get_vol_fx2(snd_buff_ptr[i].start))
                 set_vol_fx2(snd_buff_ptr[i].start, vol);
             return 0;
         }
         add_stereo_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol,
-                      snd_info_ptr[file].stereo, fifth, fourth);
+                      snd_info_ptr[file].stereo, fourth, fifth);
         return 0;
     }
     i = get_infreq_snd_buff();
@@ -360,15 +366,14 @@ int add_stereo_sound_fx(short file, unsigned char vol, unsigned char stereo, uns
     snd_buff_ptr[i].avail = 0;
     snd_buff_ptr[i].file = file;
     free(snd_buff_ptr[i].start);
-    snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[file], &snd_buff_ptr[i].end, &dummy_);
-    if (!snd_buff_ptr[i].start) {
+    if (!(snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[file], &dummy_, &snd_buff_ptr[i].end))) {
         snd_info_ptr[file].n--;
         snd_buff_ptr[i].avail = 1;
         snd_buff_ptr[i].file = -1;
         return 0x7d0;
     }
     add_stereo_fx(snd_buff_ptr[i].start, snd_buff_ptr[i].end, vol,
-                  snd_info_ptr[file].stereo, fifth, fourth);
+                  snd_info_ptr[file].stereo, fourth, fifth);
     return 0;
 }
 
@@ -426,7 +431,7 @@ int play_sound_fx(int track, int sample, unsigned char vol)
         snd_info_ptr[sample].n++;
         snd_buff_ptr[i].avail = 0;
         snd_buff_ptr[i].file = sample;
-        if (!(snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[sample], &snd_buff_ptr[i].end, &dummy_))) {
+        if (!(snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[sample], &dummy_, &snd_buff_ptr[i].end))) {
             debugmsg("load wave file failed\n");
             snd_info_ptr[sample].n--;
             snd_buff_ptr[i].avail = 1;
@@ -450,7 +455,7 @@ int play_sound_fx(int track, int sample, unsigned char vol)
         debugmsg("%d freeing %s\n", old, snd_info_ptr[old].name);
         free(snd_buff_ptr[i].start);
         debugmsg("loading %s\n", snd_info_ptr[sample].name);
-        if (!(snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[sample], &snd_buff_ptr[i].end, &dummy_))) {
+        if (!(snd_buff_ptr[i].start = load_wave_file(&snd_info_ptr[sample], &dummy_, &snd_buff_ptr[i].end))) {
             debugmsg("null returned on %s\n", snd_info_ptr[sample].name);
             snd_info_ptr[sample].n--;
             snd_buff_ptr[i].avail = 1;

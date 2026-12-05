@@ -521,7 +521,16 @@ do_cut 0x3512b (commands.c, SOUNDLIB) - 1 row, whole function otherwise byte-ide
   `-oxa` took the two-statement form 6 -> 2. Mutation: two statements (store, then `if (field)`) = 6 rows;
   a local `st` 10, `short st` 8, a `snd_info *` 15.
 
-OPEN 0x1e73d add_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 637 bytes against the game's
+OPEN 0x1e73d add_sound_fx  OPEN 2026-12-05: 265 -> 62 rows, 634 of 619 B. Three content fixes read off the game's bytes, shared by the three functions: load_wave_file's
+  2nd/3rd arguments were swapped (its dma6.c definition is (name, wave_info *wi, int *len): &dummy_ is 2nd,
+  EDX, and &snd_buff_ptr[i].end 3rd, EBX); get_vol_fx2 takes ONE argument (dma6.c `short get_vol_fx2(data)`;
+  the `movzx dx,[vol]` before the call is the comparison's left side); both load_wave_file results are
+  assigned inside the test (`if (!(snd_buff_ptr[i].start = load_wave_file(...)))`, game 0x1e88a/0x1e999).
+  Plus the first arm is nested, `if (stereo) { if (!busy_fx(..)) { add_fx2(..); return 0; } get/set vol;
+  return 0; } add_fx2(..); return 0;` - the game has two add_fx2 argument blocks (0x1e7b5, 0x1e80a).
+  Left: the game keeps file*36 in ECX and i<<4 in EBX/ESI for the whole function (frame 8); ours keeps
+  `file` in EDI and recomputes `movsx edx,di` in the free arm's add_fx2 block, frame 0xc. `int f = file;`
+  widening loses (131-159). Was: OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 637 bytes against the game's
   619, so the shape is nearly right but the register homes and the frame are not; the aligned-row number
   fndiff prints (265) is inflated by the size mismatch, the first block (0x1e73d-0x1e7c0) differs only
   in ECX/EDI and the order of `shl ebx,4` against the `inc [..+0x14]`. The three paths and their shared
@@ -540,7 +549,16 @@ OPEN 0x1e73d add_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 637 byt
    the spelling is 493 bytes, 126 SHORT of the game's 619, drops `push edi` (the game pushes
    ecx/esi/edi) and keeps the frame `sub esp,0x10` (the game `sub esp,8`). Same trap as the snd_buff
    local: the game re-reads, so a cached local comes out short. Row count alone must not drive this one.
-OPEN 0x1e9a8 add_stereo_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 688 bytes against the
+OPEN 0x1e9a8 add_stereo_sound_fx  OPEN 2026-12-05: 232 -> 134 rows, 640 of 603 B. Three content fixes read off the game's bytes, shared by the three functions: load_wave_file's
+  2nd/3rd arguments were swapped (its dma6.c definition is (name, wave_info *wi, int *len): &dummy_ is 2nd,
+  EDX, and &snd_buff_ptr[i].end 3rd, EBX); get_vol_fx2 takes ONE argument (dma6.c `short get_vol_fx2(data)`;
+  the `movzx dx,[vol]` before the call is the comparison's left side); both load_wave_file results are
+  assigned inside the test (`if (!(snd_buff_ptr[i].start = load_wave_file(...)))`, game 0x1e88a/0x1e999).
+  Plus the first arm is `if (stereo && busy_fx(..)) { get/set vol; return 0; }` then ONE add_stereo_fx
+  (unlike add_sound_fx: the game's 0x1ea06-0x1ea56 has a single add block; the nested form is 76 rows but
+  676 B), and add_stereo_fx gets (.., fourth, fifth): the game pushes the stack parameter first
+  (0x1ea56 `movzx eax,[esp+0x14]`). Left: the same register residue as add_sound_fx (file kept in EDI,
+  i spilled, frame 0x14 vs 0xc). Was: OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 688 bytes against the
   game's 603, 232 instruction rows. It is the twin of add_sound_fx - same three paths, same load-failure
   tail shared between two of them (0x1eae3 is the failure block both the free-slot path at 0x1eb0e
   `jne` and the infreq path at 0x1edf8... see add_stereo.txt `je 0x1eae3`), and its add call is
@@ -553,7 +571,8 @@ OPEN 0x1e9a8 add_stereo_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 
   comment. Tried (4 spellings, .work/pi/sndbuf2 v7.py plus the edit in src/): six parameters (ret 8),
   five (ret 4, one pushed argument short), four (compile error since `fifth` is used).
 
-OPEN 0x1ec03 play_sound_fx  OPEN 2026-12-05: 112 -> 33 rows, 865 of 874 B. Two content fixes: debugmsg was
+OPEN 0x1ec03 play_sound_fx  OPEN 2026-12-05: 112 -> 27 rows, 865 of 874 B (the load_wave_file argument
+  order fix below add_sound_fx's took it 33 -> 27). Two content fixes: debugmsg was
   undeclared in sndbuf.c, so its calls compiled as register calls (`mov eax,@`) where the game pushes the
   format (cdecl varargs) - declared, 112 -> 52; both load_wave_file results are assigned inside the test,
   `if (!(snd_buff_ptr[i].start = load_wave_file(...)))`, so WCC tests EAX not the field - 52 -> 33. Left: the
