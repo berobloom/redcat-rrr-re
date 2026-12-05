@@ -201,6 +201,11 @@ cos_sin_init_frames.txt`, 2026-11-27).
   of difference. same_pagep 0x1d060 matched under `-oxa` (relaxed aliasing), and under `-ox` it
   matched once the local `end` had its address taken (`unsigned long *p = &end; *p = ...;`),
   after 22 earlier spellings had not. Tool: `tools/wc/optsweep.sh OUTDIR src/lib/x.c "fn ..."`.
+  2026-12-05: the same 34 sets over the game's own near-miss modules (rrr.c, shadeobj.c,
+  shadeobj2.c, racer.c, heap.c, crashmuis.c, muis.c, init.c) move none of left_of, camera_ease_to,
+  camera_follow, dropped2_tick, follower_tick, hit_test, spawn_dropped_object, muis_crash_tick,
+  muis_tick or init_objects below its -ox count, and Watcom 10.6 (`WC=.work/watcom/dos/C106/WATCOM`)
+  gives the same counts as 10.5 for all eight modules. What is left in them is C, not the build.
 
 - **Loop shape.** `-ox` includes loop rotation: a `for` loop with the test at the bottom of the
   generated code becomes a test at the top only when written as `while (cond && ...)`
