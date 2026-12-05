@@ -394,7 +394,7 @@ allocation decision, tx's home = [esp+8] with frame 0xc: it frees ESI for ty (th
 `lea eax,[esi+edx]` 0x13991) and it is also why our `add esp,8`/`jmp` epilogue rows are unmatched;
 open question 36. SKIP 2026-11-26: two Watcom allocation ties, 62 -> 19; the C is established (see the differs note in src/rrr.c) - a declaration order either spills tx to the game's [esp+8] and mirrors vx/vy (ours EDX/ESI, the game ESI/EDX) or gets vx/vy right and keeps tx in ESI (frame 0x8); ~200 spellings incl. 50+ declaration orders; same class as MB_EXTRA_FAST_SCREEN_UPDATE 0x11526 (watcom-levers "register tie")
 0 0x1517a find_waypoints  MATCH 2026-11-27: the last thing it needed was its object's content - init_objects 0x148db (1635 B, 3 mod 4) in src/init.c makes Watcom land the game's three jump-table pad bytes at 0x1556c (open question 30). Spelling that got +0..+1009 identical: `unsigned short w` and no n local, `(w & 0xff)` written where used
-51 0x11526 MB_EXTRA_FAST_SCREEN_UPDATE  ON2: 2026-11-28 5 variants (shortoxoy, shorthhww, unsgcolrow, shortn,
+41 0x11526 MB_EXTRA_FAST_SCREEN_UPDATE  2026-12-05: 51 -> 41 by swapping the e and sx declarations in place (tools/wc/pairswap.py: 120 same-type pairs, this the only one better; no second swap helps). ON2: 2026-11-28 5 variants (shortoxoy, shorthhww, unsgcolrow, shortn,
 clipelsex), best 51 rows (control) - local TYPES are new negative evidence: `short ox, oy` 206,
 `short hh, ww` 164, `short n, e` 186, `unsigned row, col` 53; spelling the cx clip true-arm-first
 (`if (cx >= 0) ox = 0; else { ox = -cx; if (ox < w) cx = 0; else continue; }`) costs 56. The two
@@ -726,3 +726,9 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
 0 0x1be78 fatal_exit  MATCH 2026-12-05 (src/lib/stdlib.c): first compile. stdlib.c's _DATA (13 B: topo's two globals plus RRR's two unaligned string pointers) and CONST (305 B) defined and identical. WCC merges the repeated "\n" and "%s\n" but not the two identical 68-byte dash lines, as the game does.
 0 0x2a2ad/0x34ef2/0x353f0 mod_reset_ouput_buffer, do_nothing, mod_init_effects  MATCH 2026-12-05 (audio.c, commands.c; REKEN's debug info places all three in those modules): first compile; mod_init_effects stores index 14 before 13, as the game does.
 0 0x217b9/0x21815 get_cd_drive, locate_cd_rom (cd_check)  MATCH 2026-12-05 (src/lib/filepath.c): names from RKLEUR/topo/REKEN filepath.c. locate_cd_rom needed is_cdrom_drive to return short (`cmp ax,1`) and a `return;` after the in-loop exit(1), so WCC cross-jumps the two printf/exit tails (21 -> 0 rows; an if/else around access() also matches). filepath.c _DATA (12 B) and CONST (135 B) identical.
+2026-12-05 diagnostics over every near miss (scratchpad fillscan/pairswap): (1) compiling with leftover memory
+  (wccemu --fill 0x40, the uninitialised instruction id NHL95PC documents in BlkTooBig) changes no near miss in
+  src/ or src/lib/: the game was built in the same state as ours. (2) In-place swaps of two same-type local
+  declarations (tools/wc/pairswap.py, the lever that matched hit_test): none helps muis_crash_tick,
+  camera_ease_to, camera_follow, muis_tick, bull_crash_tick, bull_tick, player_tick or player_crash_tick;
+  dropped2_tick, follower_tick, spawn_dropped_object and init_objects have no same-type pair.

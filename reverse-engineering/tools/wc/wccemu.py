@@ -84,7 +84,11 @@ def gdt_entry(base, limit, access, flags):
 
 
 class WccEmu:
-    def __init__(self, root, args, exe=DEFAULT_EXE, env=None):
+    def __init__(self, root, args, exe=DEFAULT_EXE, env=None, fill=None):
+        """fill: a byte for memory the compiler gets without setting it (allocator blocks, stack), instead of
+        zeros: what a DOS session leaves behind after earlier programs (NHL95PC WCC_INTERNALS: BlkTooBig reads
+        an instruction id NewIns never sets)"""
+        self.fill = fill
         h, img = cf_load(exe, BASE)
         if h['size'] not in STUBS:
             raise SystemExit('wccemu: unknown compiler image size %#x' % h['size'])
@@ -105,6 +109,8 @@ class WccEmu:
         uc.mem_map(BASE, (len(img) + 0xFFFF) & ~0xFFFF)
         uc.mem_map(HEAP_LO, HEAP_HI - HEAP_LO)
         uc.mem_write(BASE, bytes(img))
+        if fill is not None:
+            uc.mem_write(STACK_LO, bytes([fill]) * (STACK_HI - STACK_LO))
         uc.mem_write(GDT, b'\0' * 8 + gdt_entry(0, 0xFFFFF, 0x9A, 0xC) + gdt_entry(0, 0xFFFFF, 0x92, 0xC))
         uc.reg_write(X.UC_X86_REG_GDTR, (0, GDT, 3 * 8 - 1, 0))
         uc.hook_add(U.UC_HOOK_CODE, self._int21, begin=self.int21_at, end=self.int21_at)
@@ -293,6 +299,8 @@ class WccEmu:
         if at + n > HEAP_HI:
             return self.err(8)
         self.heap = at + n
+        if self.fill is not None:
+            self.uc.mem_write(at, bytes([self.fill]) * n)
         self.w(X.UC_X86_REG_EAX, at)
         self.ok()
 
@@ -410,9 +418,10 @@ def main():
     ap.add_argument('--exe', default=DEFAULT_EXE)
     ap.add_argument('--root', default='.')
     ap.add_argument('--trace-dos', action='store_true')
+    ap.add_argument('--fill', type=lambda v: int(v, 0))
     ap.add_argument('args', nargs='*')
     a = ap.parse_args()
-    emu = WccEmu(a.root, a.args, a.exe)
+    emu = WccEmu(a.root, a.args, a.exe, fill=a.fill)
     emu.trace_dos = a.trace_dos
     code = emu.run()
     sys.stdout.write(emu.stdout.decode('latin-1').replace('\r', ''))

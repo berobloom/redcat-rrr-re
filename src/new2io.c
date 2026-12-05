@@ -43,7 +43,7 @@
    so the clip keeps its `if (cx < 0)` form. Nothing below 51. */
 void MB_EXTRA_FAST_SCREEN_UPDATE(short dy, short dx)
 {
-    int cx, hh, ww, e, sx, ty, tx, sy, n, ox, oy, cy, row, col, px, py;
+    int cx, hh, ww, sx, e, ty, tx, sy, n, ox, oy, cy, row, col, px, py;
 
     tx = tile_x;
     ty = tile_y;
