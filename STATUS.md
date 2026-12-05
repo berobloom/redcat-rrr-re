@@ -18,6 +18,22 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
+0. **2026-12-05 (evening): sibling Davilex titles (research/discoveries.md "Sibling Davilex
+   titles").** Kleurboek's RKLEUR.EXE and Stedentocht's topo.exe carry Watcom debug info. They are
+   evidence for RRR only: names and modules, never code to rebuild. Done: libmap.py uses them
+   (davilex-diff 14,975 -> 3,239 B, unknown 8,035 -> 1,337 B); 176 new names and 20 renames from
+   byte matches; 27 renames of RRR's own C by similarity (`tools/simnames.py`, confidence in each
+   rrr_names.txt comment); written and matched: next_tick 0x35614 (automato.c 6/6), stop_mod
+   0x3a511, do_exit_proc 0x1be41; written as a near miss: load_button_pcc 0x2de85 (9 rows), which put
+   rcbutton.c's CONST in place (DATA 12517 -> 13678). Gates: 344 MATCH = baseline, 0 WRONG, DATA
+   13678 = data.baseline.
+   **Next: write the rest of the newly named library functions, module by module in address order**
+   (names and sizes in rrr_libmap.tsv rows with evidence rkleur/topo): easy.c fast_snd_init 0x20b80
+   (351 B, not written yet; byte-identical to RKLEUR's and topo's), rcobj.c (4, 1,738 B),
+   rcimgret.c (3, 1,355 B), fileio.c (7, 1,396 B), mouse.c (9, 1,503 B), rctools.c (13, 1,992 B),
+   rcascii.c (9, 2,296 B), rcpcx.c (14, 2,492 B), smacker.c wrapper (15, 4,284 B). Writing a module's
+   missing functions also puts its CONST in place, as rcbutton.c showed.
+
 0. **2026-12-05 (later): option sweep + sndbuf content pass - baseline 339 -> 341.** `same_pagep`
    0x1d060 MATCH (an address-taken `end`) and `claim_snd_file` 0x1e65c MATCH (assignment inside the
    test). Both were pointed at by `tools/wc/optsweep.sh` (MATCHING.md "Option sweep"): `-oxa` matched
