@@ -6,9 +6,9 @@
    to 0x35182 and holds set_extended's 16-entry switch table 0x35142-0x35181), set_extended 0x35182,
    do_portamento 0x352ce, set_portamento 0x35309, do_portaslide 0x35337, set_portaslide 0x35348,
    do_vibratoslide 0x3536b, set_vibratoslide 0x35375, set_speed 0x35382, set_skip 0x35396,
-   set_fastskip 0x353bd, set_offset 0x353d1, set_volume 0x353de-0x353f0. All 24, in address order;
-   nothing of the module is missing. `mod_init_effects` (0x353f0) fills the table these names go into
-   and is NOT part of commands.c, it is the next row of the map.
+   set_fastskip 0x353bd, set_offset 0x353d1, set_volume 0x353de-0x353f0. All 24, in address order,
+   with REKEN's other two commands.c functions: do_nothing 0x34ef2 (before them) and mod_init_effects
+   0x353f0 (after), which fills the table these names go into.
 
    CONFIRMED: the two calling shapes. The `set_` functions take the automaton and the channel
    (EAX = automaton, EDX = channel) - the same shape as player.c's `eval[16]` table, which
@@ -118,9 +118,13 @@ extern int vibrato_table[64];                /* 0x6a3f4, 64 dwords (0x34f4c); no
 extern void set_current_pitch(channel_s *c, int pitch);   /* 0x2a5fb, audio.c */
 extern void set_current_volume(channel_s *c, int v);      /* 0x2a609, audio.c */
 extern void reset_note(channel_s *c, int v, int p);       /* 0x2a5d4, audio.c */
-extern void do_nothing(channel_s *c);          /* 0x34ef2, the one-byte `ret` the map leaves unknown;
-                                                    installed by do_latestart and by player.c */
 extern void debugmsg(const char *fmt, ...);               /* 0x1f063, WINLIB rctools.c; cdecl */
+
+/* 0x34ef2, a one-byte `ret` (REKEN's commands.c lists do_nothing_ here): the handler for effects 7
+   and 8, and what do_latestart and player.c install. */
+void do_nothing(channel_s *c)
+{
+}
 
 /* CONFIRMED: do_slide adds its delta to the period and pushes it, with no clamp at all (0x34ef7
    `add [eax+0x18],edx` straight into 0x34efc's set_current_pitch). */
@@ -401,4 +405,26 @@ void set_offset(automaton *a, channel_s *c)
 void set_volume(automaton *a, channel_s *c)
 {
     set_current_volume(c, a->fb5);
+}
+
+/* 0x353f0 (REKEN's commands.c mod_init_effects_, 1:0x20052): the effect table, in the game's store
+   order (14 before 13). */
+void mod_init_effects(void (**t)(automaton *, channel_s *))
+{
+    t[0] = set_arpeggio;
+    t[1] = set_downslide;
+    t[2] = set_upslide;
+    t[3] = set_portamento;
+    t[4] = set_vibrato;
+    t[5] = set_portaslide;
+    t[6] = set_vibratoslide;
+    t[7] = (void (*)(automaton *, channel_s *))do_nothing;
+    t[8] = (void (*)(automaton *, channel_s *))do_nothing;
+    t[9] = set_offset;
+    t[10] = set_slidevol;
+    t[11] = set_fastskip;
+    t[12] = set_volume;
+    t[14] = set_extended;
+    t[13] = set_skip;
+    t[15] = set_speed;
 }

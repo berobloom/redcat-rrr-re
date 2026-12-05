@@ -6,10 +6,9 @@
    0x2a2e4-0x2a331, mod_resample 0x2a331-0x2a562, mod_resample_silence 0x2a562-0x2a5d4, reset_note
    0x2a5d4-0x2a5fb, set_current_pitch 0x2a5fb-0x2a609, set_current_volume 0x2a609-0x2a621,
    setup_audio 0x2a621-0x2a6a2, close_audio 0x2a6a2-0x2a6c0.
-   In this file: all twelve, in address order (11 MATCH; mod_init_tables 1 byte, see its note). NOT in this file: the 11 bytes
-   0x2a2ad-0x2a2b8, an `unknown` row (REKEN's debug info has mod_reset_ouput_buffer_ at 1:0x16d93 in
-   that gap and its store hits audio.c's own write index at 0x60444 - see the rrr_names.txt line
-   0x2a2ad - but the row is not `soundlib`).
+   In this file: all twelve, in address order (11 MATCH; mod_init_tables 1 byte, see its note), and
+   mod_reset_ouput_buffer 0x2a2ad (REKEN's debug info has it at 1:0x16d93 in that gap; the libmap row
+   is `unknown` only because RRR's store address differs from REKEN's).
    REKEN writes every function name with a trailing `_`: Watcom register calls, arguments in EAX,
    EDX, EBX, ECX (MATCHING.md section 2), result in EAX.
    The module's globals, REKEN's names (wdbg.py globals for REKEN.EXE): _step_table 2:0x27d4c,
@@ -145,6 +144,13 @@ void readjust_pitch(channel_s *c)
 
     for (i = 0; i < 4; i++)
         c[i].step = step_table[c[i].pitch];
+}
+
+/* 0x2a2ad (REKEN's debug info names it, with its typo, between readjust_pitch_ and
+   mod_set_track_onoff_). */
+void mod_reset_ouput_buffer(void)
+{
+    output_buffer_ptr = 0;
 }
 
 /* EAX = track number, EDX = on. The guard is two tests, `test eax,eax; jl` + `cmp eax,4; jle`
