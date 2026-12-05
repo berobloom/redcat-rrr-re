@@ -18,6 +18,17 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
+0. **2026-12-05 (later): option sweep + sndbuf content pass - baseline 339 -> 341.** `same_pagep`
+   0x1d060 MATCH (an address-taken `end`) and `claim_snd_file` 0x1e65c MATCH (assignment inside the
+   test). Both were pointed at by `tools/wc/optsweep.sh` (MATCHING.md "Option sweep"): `-oxa` matched
+   or nearly matched them, while every module stays plain `-ox`. sndbuf.c content fixes read off the
+   game's bytes: debugmsg was undeclared (register calls instead of cdecl), load_wave_file's 2nd/3rd
+   arguments were swapped, get_vol_fx2 takes one argument, the load results are assigned inside the
+   test, and the first arms' shapes were fixed. add_sound_fx 265 -> 62, add_stereo_sound_fx 232 -> 134,
+   play_sound_fx 112 -> 27. What is left in all three is register residue (the game keeps file*36 in
+   ECX; ours keeps `file` in EDI). Gates: 341 MATCH = baseline, 0 WRONG, DATA 12517. Next: the
+   unwritten Davilex library code (Q7 group 4 / Q2), which also unblocks the LAYOUT near misses.
+
 0. **2026-12-05: near-miss session - `init_mem_button` 0x2dcec 30 -> 0 MATCH (baseline 338 -> 339);
    `clear_repeats` 0x35524 SKIPped.** The win is `init_mem_button` (src/lib/rcbutton.c): two content
    fixes read off the bytes' shape - the case-4 animation arm's image index is a SHORT (`short n =
