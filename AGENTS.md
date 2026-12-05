@@ -86,6 +86,10 @@ and logs to DEBUG.TXT. See `reverse-engineering/runtime-dosbox.md`.
 ```sh
 7z x -o.work/iso "Redcat Razende Rekenrace.iso"
 python3 -m venv .work/venv && .work/venv/bin/pip install capstone unicorn pillow
+# sibling titles with Watcom debug info (research/discoveries.md "Sibling Davilex titles")
+7z x -o.work/extra/stedentocht "Redcat Spannende Stedentocht.iso"   # topo.exe
+7z x -o.work/extra/kleurboek "Redcat - Het Levende Kleurboek.iso"   # RKLEUR.EXE
+7z x -o.work/extra/rcwoord RCWOORD.ISO                               # rww.exe (no debug info)
 for p in RRR REKEN RRRMENU INTRO; do
   python3 reverse-engineering/tools/leparse.py .work/iso/$p.EXE .work/le/${p,,}
 done

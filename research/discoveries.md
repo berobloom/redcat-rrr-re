@@ -318,6 +318,47 @@ All 32-bit programs are Watcom C, LE format, bound to DOS/4GW. Details in
   (and `/NOSMACK` in INTRO.EXE). Errors go to `debug.txt`, which the batch
   file shows with DAVIVIEW when present.
 
+## Sibling Davilex titles (2026-12-05)
+
+Three more Davilex Redcat discs, extracted with `7z x -o.work/extra/<dir>` from the user's ISOs:
+"Redcat Spannende Stedentocht" (`stedentocht/`, main program `topo.exe`, menu `RTTMENU.EXE`),
+"Redcat - Het Levende Kleurboek" (`kleurboek/`, `RKLEUR.EXE`) and RCWOORD (`rcwoord/`, `rww.exe`,
+`rww_menu.exe`). All are DOS/4GW LE programs with the Watcom C/C++32 run-time.
+
+- CONFIRMED: `topo.exe`, `RKLEUR.EXE` and each disc's `install.exe` carry a Watcom debug block
+  (format 3.0, trailer 0x8386, like REKEN.EXE): module, global and address tables, no locals or
+  line numbers (`tools/wdbg.py`). `rww.exe`, `rww_menu.exe`, `RTTMENU.EXE`, `INTRO.EXE` and
+  `prvintro.exe` do not.
+- CONFIRMED: Kleurboek links Davilex's libraries from REKEN's and RRR's paths
+  (`C:\PROTMOD\WINLIB\mgl2\fg2\*.c`, `C:\PROTMOD\SOUNDLIB\wc32\mod\*.c`). Stedentocht links WINLIB from
+  `D:\doslib\*.c` and SOUNDLIB from the same `C:\PROTMOD\SOUNDLIB` path. Its own modules are
+  `C:\work\topo\prog\`: shade.c, trans.asm, cpy732.asm, new2io.c, order.c, menuanim.c, main.c,
+  init.c, map.c and others, the same module names as RRR's game code.
+- CONFIRMED (`tools/modmatch.py SRC RRR.EXE --funcs`, byte matches with fixup sites at the same
+  offsets, pieces of 24 bytes or more with one placement; tables in
+  `reverse-engineering/analysis/topo_in_rrr.tsv` and `rkleur_in_rrr.tsv`). Bytes of RRR's library
+  region (0x1B916-0x4142F) matched by topo or RKLEUR and not by REKEN, by `rrr_libmap.tsv` owner:
+  davilex-diff 11,724 of 14,975; unknown 6,710 of 8,035; smacker 28,713 of 28,761 (named:
+  `D:\DEVEL\PROJECTS\SMACK\sndnone.c` DEFSMACKTIMER*, the RAD player modules); math 3,386 of 3,711;
+  clib 3,199 more. Examples: INIT_XVGA_LIB 0x1f222, xvga_store/restore_screen 0x1f367, scr_printf/
+  pixel_printf/scrprintf in 0x1fad6-0x201c0, fast_snd_init 0x20b80 (src's easy_init), the Davilex
+  smacker.c wrapper 0x21a67-0x22ab5 (open/close/buffer_play_smack*), xvga_src_fopen/fseek and
+  snd_src_fopen/fseek, rcpcx.c load_pcx_file/load_pcc_file*, rcascii.c blt_char/buffer_blt_char/
+  restore_blt_char, rcobj.c DO_OBJECT_ANIM_CYCLE 0x25c55 and hide_object 0x261a9, rcimgret.c
+  use_mem_images 0x2643f and init_mem_images 0x26782, mouse.c INIT_MOUSE_SYSTEM 0x29a08, rcbutton.c
+  load_button_pcc 0x2de85, automato.c next_tick 0x35614, tracker.c stop_mod 0x3a511.
+- CONFIRMED, RRR's own C: byte-identical functions with names. main.c (both titles): 0x10010
+  make_filename (src: copy_to_strbuf), 0x1002e cd_dir_exists, 0x10052 cd_dir_create, 0x100ae/
+  0x100f1/0x10134 get_env_port/irq/dma, 0x10177 and 0x1023d load_sb_data/save_sb_data (the two
+  have the same bytes, so which is which is LIKELY topo's order: load first). This agrees with
+  "sndman.c is included in main.c" above. order.c (topo): 0x119ce insert_order, 0x11a1a
+  add_to_order, 0x11ae3 in_order. shade.c: 0x11c11 lookup_color (src: nearest_colour).
+  menuanim.c: 0x15c02 init_anims. **cpy732.asm `_BLT_SPRITE` = blit_sprite 0x11bb4**, the assembly
+  function; topo also links trans.asm, LIKELY blit_sprite_trans 0x17d94's source (not a byte match).
+- The rest of topo's engine modules (new2io.c, map.c, init.c, main.c's INIT_GAME/main) do not match
+  byte for byte: rebuilt for another game. They are name candidates for RRR's functions by
+  similarity, not by identity. No similarity match has been run yet.
+
 ## Archives (IND/IMG)
 
 - CONFIRMED: the same Davilex IND/IMG pair as A2 Racer II (1998) uses, in both
