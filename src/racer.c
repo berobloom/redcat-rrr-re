@@ -104,10 +104,14 @@ int on_screen(int x, int y)
    size in 16.16); 0 when either object is free. Heights are not compared. The four products are
    (30 << 16) x cos_tbl[h], sin_tbl[h], cos_tbl[(h + 0x28) & 0x1f] and sin_tbl[(h + 0x28) & 0x1f]
    - the same +0x28 wrap (32 headings, 8 = a quarter turn) that racer_contact uses; for h >= 24 an
-   unmasked cos_tbl[h + 8] would read into sin_tbl, which holds the same values there. */
+   unmasked cos_tbl[h + 8] would read into sin_tbl, which holds the same values there.
+   MATCH (2026-12-05): x1 and h trade places in the declaration. Both have use count 3 in WCC's
+   stack-slot sort (tools/wc/wccslots.py), so their order there is the declaration order's; the
+   in-place swap exchanges only their two slots and their two places in the equal-savings
+   register tie (both stay in memory), where moving one of them shifts every name in between. */
 int hit_test(int a, int b, int size)
 {
-    int x, xl, xh, yl, yh, h, fx, fy, gx, gy, y1, x2, y2, x3, y3, x4, x1, y4;
+    int x, xl, xh, yl, yh, x1, fx, fy, gx, gy, y1, x2, y2, x3, y3, x4, h, y4;
 
     x = size << 16;
     xh = bodies[a].x + x;
