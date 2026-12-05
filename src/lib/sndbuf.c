@@ -222,8 +222,7 @@ int claim_snd_file(char *name)
     strncpy(snd_info_ptr[i].name, name, 20);
     snd_info_ptr[i].n = 0;
     snd_info_ptr[i].claimed = 1;
-    snd_info_ptr[i].stereo = check_stereo_file(name);
-    if (snd_info_ptr[i].stereo)
+    if (snd_info_ptr[i].stereo = check_stereo_file(name))
         debug_printf("%s is stereo\n", name);
     if (fn_1d2a0() != get_frequency_file(name))
         debug_printf("%s not the same frequency\n", name);

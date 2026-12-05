@@ -515,19 +515,12 @@ do_cut 0x3512b (commands.c, SOUNDLIB) - 1 row, whole function otherwise byte-ide
   0x35142), ours 3 bytes (8d 40 00 = lea eax,[eax+0]) so our table starts 1 byte later. Tried: switch on
   a->fb5 >> 4, (a->fb5 >> 4) & 0xf, (unsigned), (unsigned char), and a local int for the switch value -
   all give the 3-byte pad. Same shape in the game's other switch (set_offset 0x353e1) is not affected.
-6 0x1e65c claim_snd_file  OPEN 2026-11-30 (QUEUE Q7, new src/lib/sndbuf.c): 192 bytes, the game 185. The
-  get_unclaimed_file call, the rc_error arm, strncpy(snd_info_ptr[i].name, name, 20) with `mov ebx,0x14`,
-  the n = 0 / claimed = 1 stores, the check_stereo_file call with its cwde, both debug_printf arms and the
-  return of i through the merged epilogue at 0x1e619 are byte-identical. What is left is one store pair:
-  the game spills check_stereo_file's result (`mov dword [esp],eax` 0x1e6c9), then stores it as
-  `mov edx,[esp]; mov [esi+eax+0x20],edx` (0x1e6d1/0x1e6d4, ESI the record offset, EAX the reloaded
-  global) and re-reads the field for the test (`mov eax,[snd_info_ptr]; cmp dword [esi+eax+0x20],0`,
-  0x1e6d8/0x1e6dd); ours keeps it in a register and tests that. Tried (9 spellings, .work/pi/sndbuf2
-  v3.py..v5.py): a `snd_info *si` local in two forms (`&snd_info_ptr[i]`, `snd_info_ptr + i`), no local
-  at all (that one is in src/, 34 -> 10 rows), the stereo value written back through the struct
-  (`snd_info_ptr[i].stereo = check_stereo_file(name); stereo = snd_info_ptr[i].stereo;`, 7 rows), an
-  `int freq` local for the rate compare (10), `if (snd_info_ptr[i].stereo)` with no stereo local (6, in
-  src/), the same with `!= 0` (6) and a `short stereo` (16).
+0 0x1e65c claim_snd_file  MATCH 2026-12-05 (src/lib/sndbuf.c): 185 bytes. The stereo store is an
+  assignment inside the test, `if (snd_info_ptr[i].stereo = check_stereo_file(name))`, so WCC tests the
+  stored value in a register (`test esi,esi`) instead of re-reading the field. Hint from the option sweep:
+  `-oxa` took the two-statement form 6 -> 2. Mutation: two statements (store, then `if (field)`) = 6 rows;
+  a local `st` 10, `short st` 8, a `snd_info *` 15.
+
 OPEN 0x1e73d add_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 637 bytes against the game's
   619, so the shape is nearly right but the register homes and the frame are not; the aligned-row number
   fndiff prints (265) is inflated by the size mismatch, the first block (0x1e73d-0x1e7c0) differs only
