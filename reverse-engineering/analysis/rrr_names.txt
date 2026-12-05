@@ -1272,3 +1272,23 @@
 0x7fcb8 header                   # CONFIRMED: RKLEUR and topo rcpcx.c `_header`; RRR's rcpcx.c BSS (0x7fcb8 header 0x80, then the palette 0x300, and the three dwords at 0x80038) has their order and sizes
 0x8003c width                    # CONFIRMED: RKLEUR and topo rcpcx.c `_width`; RRR's rcpcx.c BSS (0x7fcb8 header 0x80, then the palette 0x300, and the three dwords at 0x80038) has their order and sizes
 0x80040 image_bytes              # CONFIRMED: RKLEUR and topo rcpcx.c `_image_bytes`; RRR's rcpcx.c BSS (0x7fcb8 header 0x80, then the palette 0x300, and the three dwords at 0x80038) has their order and sizes
+0x2198f set_radmalloc            # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c `set_radmalloc_`, same order and bytes
+0x21a26 RADFREE                  # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c `RADFREE`, same order and bytes
+0x21aa4 radseekbegin             # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c `_radseekbegin`, same order and bytes
+0x21ab2 radseekcur               # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c `_radseekcur`, same order and bytes
+0x21ac9 radseekend               # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c `_radseekend`, same order and bytes
+0x21af9 init_smack               # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c `init_smack_`, same order and bytes
+0x21b04 disable_smack            # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c `disable_smack_`, same order and bytes
+0x21b0f enable_smack             # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c `enable_smack_`, same order and bytes
+0x21e52 set_smack_remap          # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c `set_smack_remap_`, same order and bytes
+0x6004c radmalloc_old            # CONFIRMED: RKLEUR smacker.c `_radmalloc_old`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x60050 init_smacker_ok          # CONFIRMED: RKLEUR smacker.c `_init_smacker_ok`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x60054 smack_disabled           # CONFIRMED: RKLEUR smacker.c `_smack_disabled`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x60058 temp_fp                  # CONFIRMED: RKLEUR smacker.c `_temp_fp`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x6005c smk_open_ok              # CONFIRMED: RKLEUR smacker.c `_smk_open_ok`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x60060 smack_frame              # CONFIRMED: RKLEUR smacker.c `_smack_frame`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x60064 smack_open_ok            # CONFIRMED: RKLEUR smacker.c `_smack_open_ok`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x60068 smack_remap_toggle       # CONFIRMED: RKLEUR smacker.c `_smack_remap_toggle`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x7f988 black_pal                # CONFIRMED: RKLEUR smacker.c `_black_pal`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x7fc88 local_smk_ptr            # CONFIRMED: RKLEUR smacker.c `_local_smk_ptr`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
+0x7fc8c smk_fp                   # CONFIRMED: RKLEUR smacker.c `_smk_fp`; RRR's smacker.c _DATA (0x6004c, 0x20) and BSS (0x7f988) runs have RKLEUR's order and sizes
