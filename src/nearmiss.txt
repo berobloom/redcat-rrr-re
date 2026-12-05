@@ -577,17 +577,16 @@ OPEN 0x1ec03 play_sound_fx  OPEN 2026-11-30 (QUEUE Q7, src/lib/sndbuf.c): 853 by
   at the end of the C). Tried (4 spellings, .work/pi/sndbuf2 v8.py): the third parameter as signed
   char / char / unsigned char (112 rows each, no change) and the sound index as unsigned (116).
 0 0x2dcec init_mem_button  MATCH 2026-12-05 (QUEUE Q7 group 4, src/lib/rcbutton.c): 30 -> 0 rows, 244 -> 260 bytes = the game's size. Two content fixes, both read off the bytes' shape. (a) The case-4 animation arm: the image index is a SHORT - `short n = ((short *)xvga_anims[b[i].u.id].tab)[b[i].anim * 2 + 1];` - so WCC loads it `mov bx` + `movsx ecx,bx` (the game's 0x2dd98/0x2dd9d) instead of `movsx ebx` out of an `int`, AND the three image fields are read straight from `xvga_mem_images[n].bits/.w04/.w06` with no `img_rec *im` local, so WCC reloads xvga_mem_images per access (0x2dda3/0x2ddaf/0x2ddc2) as the game does instead of caching it; `short n` with the local kept is 33, direct accesses with an `int n` are 13, both together 5. (b) The return tests `i == 0` with 0x1f40 first (`return i == 0 ? 0x1f40 : 0;`), which lands the game's `test dx,dx; jne` with 0x1f40 in the fall-through arm; `return i ? 0 : 0x1f40;` and `i != 0 ? 0 : 0x1f40` compile to the inverted `je` (5 rows). The record still needs its +0x06 field (0x16 = 22 bytes, the imul at 0x2dd10). Check: `src/check.sh` 339 MATCH = baseline, 0 WRONG, DATA 12517.
-OPEN 0x2e006 load_index_button  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcbutton.c): 557 bytes
-  against the game's 556, 13 instruction rows. The whole file/seek/read/error chain is reproduced,
-  including `ferror(fp)` = `(fp)->_flag & _SFERR` (H/STDIO.H 135/252, `test byte [fp+0xc],0x20`) and
-  the always-zero return. Two things are left: (a) the seek argument, the game builds it in EDX
-  (`movsx edx,[esi]; shl edx,2; sub edx,2` 0x2e0c5-0x2e0cf) where `b->u.id * 4 - 2` gives EAX plus
-  `lea edx,[eax-2]`; (b) six rows of epilogue, ours ends with its own `pop edi/esi/edx/ecx/ebx/ret`
-  while the game ends `pop ebp; jmp 0x2ddea` into init_mem_button's pops - that merge needs
-  init_mem_button's own push set (`push ebx,ecx,edx,esi,edi`, base in EDI), so these six rows go with
-  the line above. Tried (8 spellings, .work/pi/rcb/v_loadidx_decl.py): the local declaration order -
-  `short depth, width, size; long where;` puts them at [esp+8], [esp+4], [esp+0xc] like the game and
-  is 22 -> 13 (the other five orders 13-28, `int` locals 23/28).
+OPEN 0x2e006 load_index_button  OPEN 2026-12-05 (QUEUE Q7 group 4, src/lib/rcbutton.c): 556 bytes
+  = the game's 556, 7 instruction rows (was 557/13). init_mem_button 0x2dcec's MATCH (30 -> 0) landed
+  the epilogue merge this was waiting on - the game ends `pop ebp; jmp 0x2ddea` into init_mem_button's
+  pops, which needs its push set, so those six rows went with it. The whole file/seek/read/error chain
+  is reproduced, including `ferror(fp)` = `(fp)->_flag & _SFERR` and the always-zero return. The 7 left
+  are register homes: (a) the seek argument, the game builds it in EDX (`movsx edx,[esi]; shl edx,2;
+  sub edx,2` 0x2e0c5-0x2e0cf) where `b->u.id * 4 - 2` gives EAX plus `lea edx,[eax-2]`; (b) the three
+  rc_error argument reads (0x2e1a6/0x2e1c3/0x2e1c8) pick different registers/stack slots than the
+  game's. The local declaration order `short depth, width, size; long where;` already puts the locals
+  at the game's [esp+8]/[esp+4]/[esp+0xc] (8 spellings tried, .work/pi/rcb/v_loadidx_decl.py).
 OPEN 0x2e2af SET_BUTTON  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcbutton.c): 186 bytes, the
   game's 186, 10 instruction rows. Type-4 lookup, the three reloads of xvga_mem_images (0x2e2d7,
   0x2e2e3, 0x2e2f6), the NULL-bits message and the mouse hide/restore pair around draw_frame are all
