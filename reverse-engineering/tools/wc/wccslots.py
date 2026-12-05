@@ -46,7 +46,7 @@ B = wccemu.BASE
 A = dict(names_temp=0x858E0, last_temp=0x858D0, curr_proc=0x85904,
          use_sort_call=0x62D13, use_sort_ret=0x62D18,
          size_sort_call=0x5EB55, size_sort_ret=0x5EB5A, other_locals_end=0x5EC82,
-         sym_get=0x1C622)
+         sym_get=0x1C622, conflicts=0x858F0, conf_sort_calls=(0x619CF, 0x61AA2))
 OPTS = ['-bt=dos', '-3r', '-s', '-ox']
 MAGIC = 0x0FF00          # return address for calls made by the probe (in the mapped low page)
 
@@ -64,6 +64,9 @@ class Probe:
             a = B + A[k]
             self.uc.hook_add(UC_HOOK_CODE, getattr(self, '_' + k), begin=a, end=a)
         self.uc.hook_add(UC_HOOK_CODE, self._magic, begin=MAGIC, end=MAGIC)
+        for a in A['conf_sort_calls']:
+            self.uc.hook_add(UC_HOOK_CODE, self._conf_sort_call, begin=B + a, end=B + a)
+            self.uc.hook_add(UC_HOOK_CODE, self._conf_sort_ret, begin=B + a + 5, end=B + a + 5)
 
     # memory
     def d32(self, a):
@@ -114,6 +117,23 @@ class Probe:
     def _use_sort_ret(self, uc, addr, size, _):
         f = self.cur()
         f['use_sorts'][-1]['after'] = self.walk(self.e.r(X.UC_X86_REG_EAX))
+
+    def conflicts(self, head):
+        out, p = [], head
+        while p:
+            nm = self.d32(p + 8)
+            r = self.rec(nm) if nm else None
+            out.append(dict(c=p, name=r, savings=self.d32(p + 0x14)))
+            p = self.d32(p)
+        return out
+
+    def _conf_sort_call(self, uc, addr, size, _):
+        f = self.cur()
+        f.setdefault('reg_sorts', []).append(dict(before=self.conflicts(self.d32(B + A['conflicts']))))
+
+    def _conf_sort_ret(self, uc, addr, size, _):
+        f = self.cur()
+        f['reg_sorts'][-1]['after'] = self.conflicts(self.e.r(X.UC_X86_REG_EAX))
 
     def _size_sort_call(self, uc, addr, size, _):
         f = self.cur()
