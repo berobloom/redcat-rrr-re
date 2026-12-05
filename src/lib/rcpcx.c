@@ -1,17 +1,14 @@
 /* rcpcx.c - Davilex WINLIB (C:\PROTMOD\WINLIB\mgl2\fg2\rcpcx.c): PCX/PCC loading, saving and the
-   palette fades. The `winlib` rows of rrr_libmap.tsv in this range are 0x23290-0x233f3,
-   0x234c6-0x23502, 0x23544-0x23595, 0x2365e-0x2369f and 0x23c7a-0x23ce4 (9 functions, 667 bytes, the
-   same bytes as REKEN's copy; names from REKEN's debug info - a lower-case `name_` is a register call
-   written without the `_`, an upper-case name is __pascal, cf. FADE_AWAY's `ret 0xc` at 0x23337 and
-   SET_PCX_PALETTE's `ret 4` at 0x234d6).
-   All nine `winlib` functions of the module are written and MATCH: xvga_set_palette 0x23290-0x2329e,
-   FADE_AWAY 0x2329e-0x2333a, FADE_IN 0x2333a-0x233f3, SET_PCX_PALETTE 0x234c6-0x23502,
-   UNPACK_PCC_FILE_SCREEN 0x23544-0x23595, UNPACK_PCC_FILE_BUFFER2 0x2365e-0x2368e,
-   UNPACK_PCC_BUFFER_BUFFER 0x2368e-0x2369f, save_pcx_file 0x23c7a-0x23cbe, save_gif_file
-   0x23cbe-0x23ce4.
-   Not in this file: the ranges rrr_libmap.tsv gives as `unknown` (0x233f3-0x23445, 0x23502-0x23544,
-   0x23595-0x2365e, 0x23ce4-0x23f2c) and as `davilex-diff` (0x23445-0x234c6, 0x2369f-0x23c7a: RRR's
-   own rcpcx.c variants, which REKEN's bytes are not). */
+   palette fades. All of RRR.EXE's 0x23290-0x23efe, 24 functions in RKLEUR's and topo's order
+   (rrr_names.txt). Names: REKEN's debug info for the nine functions whose bytes equal its copy,
+   RKLEUR's and topo's for the rest. A lower-case `name_` is a register call written without the `_`,
+   an upper-case name is __pascal (FADE_AWAY's `ret 0xc` at 0x23337, SET_PCX_PALETTE's `ret 4`).
+   Status 2026-12-05: 22 of 24 MATCH; read_pcx_line and read_pcx_line2 are near misses (a byte
+   register choice, src/nearmiss.txt). The module's globals (header, the palette, depth, width,
+   image_bytes) are BSS and stay extern. */
+#include <stdio.h>
+#include <stdlib.h>
+#include <errno.h>
 #include <string.h>
 
 /* Fastgraph 4.03 (rrr_libmap.tsv rows `libmatch`): SETDACS.ASM at 0x3211f (pal.c names its public
@@ -36,6 +33,38 @@ extern unsigned char palette[768];                      /* 0x7fd38 */
 
 /* pal.c (the previous WINLIB module): installed by SET_PCX_PALETTE's second arm. */
 void __pascal SET_VGA_PALETTE(unsigned char *rgb, int n);   /* 0x23293 */
+void __pascal GET_VGA_PALETTE(unsigned char *rgb, int n);   /* 0x3227c */
+
+/* The 128-byte PCX header rcpcx.c reads every file's start into (RKLEUR/topo rcpcx.c `_header`). */
+typedef struct {
+    char  manufacturer;     /* +0x00, 10 */
+    char  version;          /* +0x01, 5 */
+    char  encoding;
+    char  bits_per_pixel;
+    short xmin, ymin;       /* +0x04, +0x06 */
+    short xmax, ymax;       /* +0x08, +0x0a */
+    short hdpi, vdpi;
+    char  colormap[48];     /* +0x10 */
+    char  reserved;
+    char  nplanes;
+    short bytes_per_line;   /* +0x42 */
+    char  filler[60];
+} pcx_header;
+
+extern pcx_header header;                                     /* 0x7fcb8 */
+extern int depth;                                             /* 0x80038 */
+extern int width;                                             /* 0x8003c */
+extern int image_bytes;                                       /* 0x80040 */
+extern int mouse_on;                                          /* 0x80cf8, REKEN mouse.c `_mouse_on` */
+extern void set_bk_mouse(void);                               /* 0x29790 */
+extern void get_bk_mouse(void);                               /* 0x297c1 */
+extern void rc_error(char *fmt, ...);                         /* 0x1be78 */
+extern void debugmsg(char *fmt, ...);                         /* 0x1f063 */
+extern void xvga_do_screen_update(void);                      /* 0x1f604, rctools.c */
+extern FILE *xvga_src_fopen(char *name);                      /* 0x22c71, fileio.c */
+extern short xvga_src_fseek(FILE *fp, long offset, short whence);  /* 0x22b58 (`test ax,ax` at 0x235bf) */
+extern long xvga_src_filelength(FILE *fp);                    /* 0x22c2a */
+extern void xvga_src_fclose(FILE *fp);                        /* 0x22e32 */
 
 /* The one place RRR's rcpcx.c reaches Fastgraph's DAC write: EAX = the rgb table, EDX = the count and
    EBX = the first colour (0x233c6-0x233cf at FADE_IN's call site), and the three are pushed in that
@@ -127,6 +156,53 @@ void __pascal FADE_IN(unsigned char *pal, short colours, short steps)
     } while (changed);
 }
 
+/* 0x233f3. One RLE-packed PCX line into dst, image_bytes long; returns the bytes written. Its
+   epilogue (0x2343f) is shared by read_pcx_line2, load_pcx_file and write_pcx_line. */
+int read_pcx_line(unsigned char *dst, FILE *f)
+{
+    int n = 0;
+    unsigned char c;
+    int cnt;
+
+    do {
+        c = fgetc(f);
+        if ((c & 0xc0) == 0xc0) {
+            cnt = c & 0x3f;
+            memset(dst + n, (unsigned char)fgetc(f), cnt);
+            n += cnt;
+        } else {
+            dst[n] = c;
+            n++;
+        }
+    } while (n < image_bytes);
+    return n;
+}
+
+/* 0x23445. The same with colour 255 transparent (left as it is); line 155 is the game's. */
+int read_pcx_line2(unsigned char *dst, FILE *f)
+{
+    int n = 0;
+    unsigned char c;
+    int cnt;
+
+    if (screen_w * 2 < image_bytes)
+        rc_error("%s(%d) : read_pcx_line out of bounds", "rcpcx.c", 155);
+    do {
+        c = fgetc(f);
+        if ((c & 0xc0) == 0xc0) {
+            cnt = c & 0x3f;
+            c = fgetc(f);
+            if (c < 255)
+                memset(dst + n, c, cnt);
+            n += cnt;
+        } else if (c < 255)
+            dst[n++] = c;
+        else
+            n++;
+    } while (n < image_bytes);
+    return n;
+}
+
 /* __pascal (one 16-bit param, `ret 4`) and a two-case switch: case 0 fades the game's palette mirror
    in over 1000 steps (0x234d9-0x234e8: push palette 0x7fd38, 0x100, 0x3e8 - pascal pushes left to
    right, so FADE_IN's leftmost param is the palette), case 1 installs it at once through pal.c's
@@ -150,13 +226,25 @@ void __pascal SET_PCX_PALETTE(short n)
     }
 }
 
+/* 0x23502. depth PCX lines into the screen buffer. */
+void __pascal UNPACK_PCX_FILE_SCREEN(FILE *f)
+{
+    int i;
+    unsigned char *p = screen_buf;
+
+    if (screen_h <= depth)
+        depth = screen_h;
+    for (i = 0; i < depth; i++) {
+        read_pcx_line(p, f);
+        p += screen_w;
+    }
+}
+
 /* ---- 0x23544 -------------------------------------------------------------------------------- */
 
 /* The unpack helper this and the two functions below call: destination in EAX, source in EDX, so a
    register call (0x23583/0x23529). RRR's copy of it is the `unknown` row 0x233f3-0x23445, so it has
    no REKEN name to borrow and keeps its placeholder. */
-extern void fn_233f3(void *dst, void *src);                   /* 0x233f3 */
-extern void fn_23445(void *dst, void *src);                   /* 0x23445, the davilex-diff row */
 
 /* The image size rcpcx.c unpacks into: three adjacent dwords at 0x80038/0x8003c/0x80040, here the
    row count, clamped to the screen height at 0x23555-0x2355e (`if (screen_h <= depth)` - the load
@@ -165,8 +253,6 @@ extern void fn_23445(void *dst, void *src);                   /* 0x23445, the da
    2:0x27028/0x2702c/0x27030 (wdbg.py globals), and the rcpcx.c block here uses three adjacent dwords
    with the second one clamped against screen_w (0x237a3-0x237ab, in the davilex-diff variant) and the
    third loaded from the word at 0x7fcfa (0x237b0). STRONGLY SUPPORTED mapping, same order. */
-extern int depth;                                             /* 0x80038 */
-
 /* __pascal (src, x, row): unpack PCC rows into the screen buffer at column x, starting at row.
    The row index in the address is `row + i`: WCC strength-reduces that sum into a second counter,
    which is why the bytes have two counters - EBX holds row+i (the param loaded at 0x23563, `inc ebx`
@@ -177,14 +263,43 @@ extern int depth;                                             /* 0x80038 */
    9, `screen_buf + screen_w * (row + i) + x` 3, and no spelling of two explicit counters reaches 0
    (24 variants, .work/pi/UNPACK_PCC_FILE_SCREEN v.py/v2.py). Its one caller is 0x23c63, inside the
    davilex-diff row 0x2369f-0x23c7a (E8 scan of the code object). */
-void __pascal UNPACK_PCC_FILE_SCREEN(void *src, int x, int row)
+void __pascal UNPACK_PCC_FILE_SCREEN(FILE *src, int x, int row)
 {
     int i;
 
     if (screen_h <= depth)
         depth = screen_h - 1;
     for (i = 0; i < depth; i++)
-        fn_233f3(screen_buf + (screen_w * (row + i) + x), src);
+        read_pcx_line(screen_buf + (screen_w * (row + i) + x), src);
+}
+
+/* 0x23595. The 768-byte palette at the end of a PCX file into palette, as 6-bit DAC values. */
+int load_pcc_palette(char *name)
+{
+    FILE *f;
+    int i;
+
+    if ((f = xvga_src_fopen(name)) == NULL)
+        return 1000;
+    if (xvga_src_fseek(f, -768, SEEK_END))
+        if (fread(palette, 768, 1, f) == 768)
+            for (i = 0; i < 768; i++)
+                palette[i] = palette[i] >> 2;
+    xvga_src_fclose(f);
+    return 0;
+}
+
+/* 0x23607. n PCX lines into dst, stride bytes apart. */
+void unpack_pcc_file_buffer(FILE *f, char *dst, int stride, int n)
+{
+    unsigned char buf[1024];
+    int i;
+    int len;
+
+    for (i = 0; i < n; i++) {
+        len = read_pcx_line(buf, f);
+        memcpy(dst + stride * i, buf, len);
+    }
 }
 
 /* ---- 0x2365e -------------------------------------------------------------------------------- */
@@ -194,12 +309,12 @@ void __pascal UNPACK_PCC_FILE_SCREEN(void *src, int x, int row)
    (0x2366d, stride times the initial i) plus dst, and adds stride every round (0x23682). The two
    middle parameters are (dst, stride) in that order: 0x23669 reads the stride at [esp+0x14] = the
    third parameter pushed and 0x23672 the base at [esp+0x18] = the second (the reverse order is 2 rows). */
-void __pascal UNPACK_PCC_FILE_BUFFER2(void *src, char *dst, int stride, int n)
+void __pascal UNPACK_PCC_FILE_BUFFER2(FILE *src, char *dst, int stride, int n)
 {
     int i;
 
     for (i = 0; i < n; i++)
-        fn_23445(dst + stride * i, src);
+        read_pcx_line2(dst + stride * i, src);
 }
 
 /* ---- 0x2368e -------------------------------------------------------------------------------- */
@@ -214,15 +329,178 @@ void __pascal UNPACK_PCC_BUFFER_BUFFER(void *a, void *b, void *c, int n)
         ;
 }
 
+/* 0x2369f. A PCX file: flags 1 unpacks the image to the screen buffer, 2 reads the palette, 2|4 sets
+   it, 8 updates the display. Lines 294-332 are the game's. */
+int load_pcx_file(char *name, int flags)
+{
+    int i;
+    FILE *f;
+    unsigned char pal[768];
+
+    if ((f = xvga_src_fopen(name)) == NULL) {
+        rc_error("%s(%d) : file <%s> could not open", "rcpcx.c", 294, name);
+        return 1000;
+    }
+    fread(&header, 128, 1, f);
+    if (ferror(f)) {
+        rc_error("%s(%d) : file <%s> read/write error <%s>\n", "rcpcx.c", 303, name, sys_errlist[errno]);
+        xvga_src_fclose(f);
+        return 1001;
+    }
+    if ((flags & 1) && header.manufacturer == 10 && header.version == 5) {
+        width = header.xmax - header.xmin;
+        depth = header.ymax - header.ymin + 1;
+        if (screen_h < depth)
+            depth = screen_h;
+        if (screen_w < width)
+            width = screen_w;
+        image_bytes = header.bytes_per_line;
+        if (mouse_on)
+            set_bk_mouse();
+        UNPACK_PCX_FILE_SCREEN(f);
+        if (mouse_on)
+            get_bk_mouse();
+    }
+    if (flags & 2) {
+        xvga_src_fseek(f, -768, SEEK_END);
+        fread(pal, 768, 1, f);
+        if (ferror(f))
+            rc_error(" %s(%d) : error reading\n", "rcpcx.c", 332);
+        for (i = 0; i < 768; i++)
+            palette[i] = pal[i] >> 2;
+    }
+    if ((flags & 6) == 6)
+        xvga_set_palette(palette, 256, 0);
+    if (flags & 8)
+        xvga_do_screen_update();
+    xvga_src_fclose(f);
+    return 0;
+}
+
+/* 0x23883. A PCC (PCX) file into a new buffer of (w + 10) x (h + 2) bytes; *w and *h get its size.
+   Lines 361-389 are the game's. The buffer is not initialised: a file that is not PCX 5 returns
+   whatever the slot holds. */
+char *load_pcc_file_buffer(char *name, int *w, int *h)
+{
+    char *buf;
+    FILE *f;
+
+    if ((f = xvga_src_fopen(name)) == NULL) {
+        rc_error("%s(%d) : file <%s> could not open", "rcpcx.c", 361, name);
+        return NULL;
+    }
+    fread(&header, 128, 1, f);
+    debugmsg(" %s(%d)  : header read]\n", "rcpcx.c", 367);
+    if (ferror(f)) {
+        xvga_src_fclose(f);
+        return NULL;
+    }
+    debugmsg(" %s(%d)  : no error header read]\n", "rcpcx.c", 373);
+    if (header.manufacturer == 10 && header.version == 5) {
+        *w = header.xmax - header.xmin + 1;
+        *h = header.ymax - header.ymin + 1;
+        debugmsg(" %s(%d)  : size %d,%d\n", "rcpcx.c", 378, *w, *h);
+        if ((buf = malloc((*w + 10) * (*h + 2))) == NULL) {
+            xvga_src_fclose(f);
+            return NULL;
+        }
+        image_bytes = header.bytes_per_line;
+        debugmsg(" %s(%d)  : unpacking size %d,%d\n", "rcpcx.c", 384, *w, *h);
+        unpack_pcc_file_buffer(f, buf, *w, *h);
+        debugmsg(" %s(%d)  : unpacking size %d,%d done\n", "rcpcx.c", 386, *w, *h);
+    }
+    debugmsg(" %s(%d)  : closing\n", "rcpcx.c", 389, *w, *h);
+    xvga_src_fclose(f);
+    return buf;
+}
+
+/* 0x23a06. A whole file into a new buffer, screen_w bytes longer; line 404 is the game's. Two more
+   register parameters that are never read: the game saves ECX/ESI/EDI but not EDX/EBX, which it
+   uses (0x23a35, 0x23a58), so EDX and EBX are parameter registers. Their types are SPECULATIVE
+   (load_pcc_file_buffer's). */
+char *create_pcc_buffer(char *name, int *w, int *h)
+{
+    FILE *f;
+    char *buf;
+    long len;
+
+    if ((f = xvga_src_fopen(name)) == NULL) {
+        rc_error("%s(%d) : file <%s> could not open", "rcpcx.c", 404, name);
+        return NULL;
+    }
+    len = xvga_src_filelength(f);
+    if ((buf = malloc(len + screen_w)) == NULL) {
+        xvga_src_fclose(f);
+        return NULL;
+    }
+    fread(buf, 1, len, f);
+    if (ferror(f)) {
+        xvga_src_fclose(f);
+        return NULL;
+    }
+    xvga_src_fclose(f);
+    return buf;
+}
+
+/* 0x23a77. A PCC file into an existing w x h buffer; line 435 is the game's. The size message
+   passes no file and line, so its %s takes w (the game's own bug). */
+int load_pcc_file_buffer2(char *name, char *buf, int w, int h)
+{
+    FILE *f;
+
+    if ((f = xvga_src_fopen(name)) == NULL) {
+        rc_error("%s(%d) : file <%s> could not open", "rcpcx.c", 435, name);
+        return 1000;
+    }
+    fread(&header, 128, 1, f);
+    if (ferror(f)) {
+        xvga_src_fclose(f);
+        return 1001;
+    }
+    if (header.manufacturer == 10 && header.version == 5) {
+        image_bytes = header.bytes_per_line;
+        if (header.xmax - header.xmin + 1 > w || h < header.ymax - header.ymin + 1)
+            rc_error("%s(%d) : load_pcc_file_buffer2 pcx is groter dan :%d,%d", w, h);
+        UNPACK_PCC_FILE_BUFFER2(f, buf, w, h);
+    }
+    xvga_src_fclose(f);
+    return 0;
+}
+
+/* 0x23b68. A PCC file onto the screen buffer at (x, y), -1 centring; line 469 is the game's. */
+int load_pcc_file(char *name, int x, int y)
+{
+    FILE *f;
+
+    if ((f = xvga_src_fopen(name)) == NULL) {
+        rc_error("%s(%d) : file <%s> could not open", "rcpcx.c", 469, name);
+        return 1000;
+    }
+    fread(&header, 128, 1, f);
+    if (ferror(f)) {
+        xvga_src_fclose(f);
+        return 1001;
+    }
+    if (header.manufacturer == 10 && header.version == 5) {
+        width = header.xmax - header.xmin;
+        depth = header.ymax - header.ymin + 1;
+        if (x == -1)
+            x = (screen_w - width) / 2;
+        if (y == -1)
+            y = (screen_h - depth) / 2;
+        image_bytes = header.bytes_per_line;
+        UNPACK_PCC_FILE_SCREEN(f, x, y);
+    }
+    xvga_src_fclose(f);
+    return 0;
+}
+
 /* ---- 0x23c7a -------------------------------------------------------------------------------- */
 
 /* The two calls that bracket the PCX write are WINLIB mouse.c's set_bk_mouse (puts the background
    back: the cursor disappears) and get_bk_mouse (saves it and draws the cursor again), RRR's
    variants in the `unknown` row 0x295bb-0x29854; REKEN's SET_MOUSE_OFF/SET_MOUSE_ON call its
    set_bk_mouse_/get_bk_mouse_ where RRR's call these (src/lib/mouse.c, rrr_names.txt). */
-extern void set_bk_mouse(void);                               /* 0x29790 */
-extern void get_bk_mouse(void);                               /* 0x297c1 */
-extern int mouse_on;                                          /* 0x80cf8, REKEN mouse.c `_mouse_on` */
 
 /* A register call (REKEN `save_pcx_file_`, no stack parameters read, `ret` with no byte count).
    The five pushes at 0x23c8c-0x23ca1 are Fastgraph's, right to left, so the source order is
@@ -245,5 +523,87 @@ int save_pcx_file(char *name)
 int save_gif_file(char *name)
 {
     fg_makegif(0, screen_w - 1, 0, screen_h - 1, name);
+    return 0;
+}
+
+/* 0x23ce4. One pixel of the screen buffer; buf is not read. */
+int get_pixel_xy(unsigned char *buf, int x, int y)
+{
+    return screen_buf[y * screen_w + x];
+}
+
+/* 0x23cfb. The run length at (x, y): equal pixels to the right, at most max and 63, at least 1.
+   Three parameters: it saves ECX (0x23cfb), so ECX is not one. Its exits jump into load_pcc_file_buffer's epilogue (0x239fe). */
+int get_pakket(int x, int y, int max)
+{
+    int n = 0;
+
+    if (x < width)
+        while (get_pixel_xy(screen_buf, x + n, y) == get_pixel_xy(screen_buf, x + n + 1, y)
+               && n < max && n < 63)
+            n++;
+    if (!n)
+        return 1;
+    return n;
+}
+
+/* 0x23d5f. Screen row y PCX-packed to f; only pixels of 0xc0 and up are run-length coded. */
+unsigned write_pcx_line(FILE *f, int y)
+{
+    unsigned i = 0;
+    int n;
+    unsigned char cnt;
+    unsigned char c;
+
+    do {
+        c = get_pixel_xy(screen_buf, i, y);
+        if ((c & 0xc0) == 0xc0) {
+            n = get_pakket(i, y, image_bytes - i);
+            cnt = n | 0xc0;
+            fwrite(&cnt, 1, 1, f);
+            fwrite(&c, 1, 1, f);
+            i += n;
+        } else {
+            fwrite(&c, 1, 1, f);
+            i++;
+        }
+    } while (i < image_bytes);
+    return i;
+}
+
+/* 0x23de8 */
+int pack_pcx_file(FILE *f)
+{
+    int y;
+
+    for (y = 0; y < depth; y++)
+        write_pcx_line(f, y);
+    return 0;
+}
+
+/* 0x23e09. The screen as a PCX file, with the header of P0.PCX and the current DAC palette. */
+int special_save_pcx_file(char *name)
+{
+    unsigned char marker = 12;
+    FILE *f;
+    int i;
+
+    width = screen_w;
+    depth = screen_h;
+    if ((f = fopen("p0.pcx", "rb")) == NULL)
+        return 1000;
+    fread(&header, 128, 1, f);
+    GET_VGA_PALETTE(palette, 256);
+    for (i = 0; i < 768; i++)
+        palette[i] <<= 2;
+    image_bytes = header.bytes_per_line;
+    fclose(f);
+    if ((f = fopen(name, "wb")) == NULL)
+        return 1000;
+    fwrite(&header, 128, 1, f);
+    pack_pcx_file(f);
+    fwrite(&marker, 1, 1, f);
+    fwrite(palette, 1, 768, f);
+    fclose(f);
     return 0;
 }

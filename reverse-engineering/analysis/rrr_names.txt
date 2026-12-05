@@ -1266,3 +1266,9 @@
 0x80490 clip_by                  # CONFIRMED: RKLEUR rcascii.c `_clip_by`; RRR's rcascii.c _DATA (0x60078) and BSS (0x80044) runs have RKLEUR's order and sizes
 0x804b4 ascii_bk_color           # CONFIRMED: RKLEUR rcascii.c `_ascii_bk_color`; RRR's rcascii.c _DATA (0x60078) and BSS (0x80044) runs have RKLEUR's order and sizes
 0x804b6 ascii_fg_color           # CONFIRMED: RKLEUR rcascii.c `_ascii_fg_color`; RRR's rcascii.c _DATA (0x60078) and BSS (0x80044) runs have RKLEUR's order and sizes
+0x23ce4 get_pixel_xy             # CONFIRMED: RKLEUR rcpcx.c order (get_pixel_xy_ between save_gif_file_ and get_pakket_); 23 bytes, returns a screen_buf pixel; get_pakket and write_pcx_line call it
+0x2a191 __get_errno_ptr          # CONFIRMED: Watcom clib errno (STDLIB.H `#define errno (*__get_errno_ptr())`); 6 bytes returning &errno 0x80d0c; load_pcx_file indexes sys_errlist with its value
+0x64f5c sys_errlist              # STRONGLY SUPPORTED: Watcom clib `sys_errlist[]`, indexed by errno in load_pcx_file 0x23705 for its "%s" (STDLIB.H strerror table)
+0x7fcb8 header                   # CONFIRMED: RKLEUR and topo rcpcx.c `_header`; RRR's rcpcx.c BSS (0x7fcb8 header 0x80, then the palette 0x300, and the three dwords at 0x80038) has their order and sizes
+0x8003c width                    # CONFIRMED: RKLEUR and topo rcpcx.c `_width`; RRR's rcpcx.c BSS (0x7fcb8 header 0x80, then the palette 0x300, and the three dwords at 0x80038) has their order and sizes
+0x80040 image_bytes              # CONFIRMED: RKLEUR and topo rcpcx.c `_image_bytes`; RRR's rcpcx.c BSS (0x7fcb8 header 0x80, then the palette 0x300, and the three dwords at 0x80038) has their order and sizes
