@@ -9,10 +9,14 @@
    calc_space_length_ 0x20342, calc_line_length_ 0x20364, calc_nr_of_lines_ 0x203d2,
    print_centered_wrapped_ 0x20446, print_wrapped_ 0x20548, SET_MSG_COLORS 0x205fa, message_
    0x20651, yn_message_ 0x208b1.
-   NOT IN THIS FILE: the davilex-diff rows 0x1f222-0x1f329, 0x1f367-0x1f46d (xvga_restore_screen_,
-   xvga_store_screen_, ...), 0x1f604-0x1f64a (xvga_do_screen_update_), 0x1f680-0x1f83f,
-   0x1f8e6-0x1fa08 and 0x1fad6-0x201c0 (load_xvga_map_images_, scr_printf_, ...), and the gaps the
-   TSV leaves unknown. RRR's own variants, out of scope per QUEUE Q7.
+   2026-12-05: Stedentocht's topo.exe D:\doslib\rctools.c and Kleurboek's RKLEUR.EXE have the rest of
+   the module in RRR's order (research/discoveries.md "Sibling Davilex titles"); their debug info
+   names every function, the small ones rrr_libmap.tsv could not compare included (get_xvga_buffer_
+   addr_ .. check_init_xvga_lib_ 0x1f1f8-0x1f222, set_load_modus_ 0x1fa02, get_mem_layers_ 0x1fa14,
+   TOGGLE_MSG_COLORS 0x20645), and topo's globals sit in RRR's order (_DATA from xvga_wrap_on
+   0x5feb8, BSS from msg_bk_clr 0x7f8f0). Those functions are written here too, in address order;
+   alloc_xvga_map_, alloc_xvga_map2_ and alloc_mem_bk_ differ from every sibling's copy and are
+   written from RRR's bytes under the name of the function in their place.
    src/ calls three of these by older names: debug_printf (debugmsg_), tile_to_xvga
    (compile_sprite_) and draw_tile (draw_bk_image_); rrr_names.txt carries both.
 
@@ -46,12 +50,37 @@ extern void set_bk_mouse(void);                               /* 0x29790, mouse.
 extern void get_bk_mouse(void);                               /* 0x297c1, mouse.c */
 extern void activate_xvga_buttons(void *b);                   /* 0x2e369, rcbutton.c */
 extern int  show_active_buttons(void);                        /* 0x2e555, rcbutton.c */
-extern void __pascal DEALLOC_XVGA_SPRITES(void);              /* 0x1f80c */
 extern int __cdecl fg_setmode(int mode);                      /* 0x28ac1, SETMODE.ASM */
 extern int __cdecl fg_vbclose(void);                          /* 0x2e688, Fastgraph */
 extern int __cdecl fg_vbdefine(char *buf, int w, int h);      /* 0x2e70e, Fastgraph */
 extern int __cdecl fg_vbopen(int handle);                     /* 0x2e785, Fastgraph */
+extern int __cdecl fg_initpm(void);                          /* 0x2b84f, Fastgraph */
+extern int __cdecl fg_svgainit(int method);                   /* 0x2bb5c, Fastgraph */
+extern void __cdecl fg_erase(void);                           /* 0x2db23, Fastgraph */
+extern int __cdecl fg_vbinit(void);                           /* 0x2dcce, Fastgraph */
+extern void __cdecl fg_vbpaste(int x1, int x2, int y1, int y2, int x, int y);  /* 0x26ef4, Fastgraph */
+extern void __pascal INSTALLINT9(void);                       /* 0x26a38, int9v2.c */
+extern short init_mem_button(void *b);                        /* 0x2dcec, rcbutton.c */
+extern void __pascal INIT_MOUSE_SYSTEM(void);                 /* 0x29a08, mouse.c */
+extern FILE *xvga_src_fopen(char *name);                     /* 0x22c71, fileio.c */
+extern void xvga_src_fclose(FILE *fp);                        /* 0x22e32, fileio.c */
+extern void __pascal G_WRITE_TEXT2(char *s);                  /* 0x24cb3, rcascii.c */
+extern void pixel_write_text(char *s);                        /* 0x24dbe, rcascii.c */
+extern void pixel_set_textposition(short x, short y);         /* 0x253d3, rcascii.c */
+extern void __pascal TMP_SET_MOUSE_OFF(void);                 /* 0x29824, mouse.c */
+extern void __pascal TMP_SET_MOUSE_ON(void);                  /* 0x2983c, mouse.c */
+extern int   current_screen_width;                            /* 0x804ac, rcascii.c */
+extern short src_map;                                         /* 0x5feba */
 int message(char *fmt, ...);
+int init_screen_buffer(int w, int h);
+int disable_vb(void);
+int enable_vb(void);
+void __pascal DEALLOC_XVGA_MAP(void);
+void __pascal DEALLOC_XVGA_MAP2(void);
+short alloc_xvga_map(short w, short h);
+short alloc_xvga_map2(short w, short h);
+short alloc_mem_bk(short n);
+int dealloc_mem_bk(void);
 
 /* The compiled tile routines compile_sprite_ writes: `mov dword [edi+off], imm32` runs and a ret,
    so they take the destination in EDI. CONFIRMED (draw_bk_image_ and draw_bk_image_ptr_ MATCH on
@@ -65,7 +94,8 @@ void set_edi(char *p);
 
 typedef struct {
     tile_fn *fn;      /* +0 */
-    char     pad[6];
+    short    w, h;    /* +4, +6 alloc_mem_bk sets 0x20, 0x28 */
+    short    f8;
 } mem_bk_rec;         /* 10 bytes (draw_bk_image_ 0x1fa98 `imul ecx,ecx,0xa`) */
 
 typedef struct {
@@ -97,21 +127,36 @@ extern char  xvga_sprites_alloc;            /* 0x5febc */
 extern xvga_sprite *xvga_sprites;           /* 0x5fec0 (src/'s sprites) */
 extern button_rec ok[1];                    /* 0x5fecc */
 extern button_rec jn[2];                    /* 0x5fef8 */
+extern char  xvga_map_alloc;                /* 0x5febd */
+extern char  xvga_map_alloc2;               /* 0x5febe */
+extern void *xvga_map;                      /* 0x5fec4 */
+extern void *xvga_map2;                     /* 0x5fec8 */
 extern int   debug_file_ok;                 /* 0x5ff3c (src/'s debug_on) */
 extern short xvga_bs_ok;                    /* 0x5ff40 */
+extern int   fg_vgainit;                    /* 0x5ff42 */
+extern int   fg_enable_mouse;               /* 0x5ff46 */
+extern int   xvga_init_ok;                  /* 0x5ff4a */
 extern int   screen_alloc_ok;               /* 0x5ff4e */
 extern int   vb_enabled;                    /* 0x5ff52 */
+extern short mem_bk_alloc;                  /* 0x5ff56 */
+extern char  make_derived_charsp;           /* 0x5ff58 */
 extern short mem_layers;                    /* 0x5ff59 */
 extern msg_wn_t msg_wn;                     /* 0x5ff5b */
 extern int   msg_clr_set;                   /* 0x5ff69 */
 extern int   msg_bk_clr, msg_fg_clr;        /* 0x7f8f0, 0x7f8f4 */
 extern int   check_char_pos;                /* 0x7f8f8 */
 extern int   xvga_handle;                   /* 0x7f8fc */
+extern int   fg_video_mode;                 /* 0x7f900 */
+extern char  xvga_map_img_filename[20];     /* 0x7f90c */
+extern char  xvga_map_filename[20];         /* 0x7f928 */
+extern int   map_x_size2, map_y_size2;      /* 0x7f93c, 0x7f940 */
+extern int   map_x_size, map_y_size;        /* 0x7f944, 0x7f948 (src/'s map_w, map_h) */
 extern char *xvga_buffer_screen;            /* 0x7f94c */
 extern mem_bk_rec *mem_bk_ptr;              /* 0x7f950 */
 extern short words;                         /* 0x7f958 */
 extern short foto_nr;                       /* 0x7f95a */
 extern short max_sprite_ptr;                /* 0x7f964 (src/'s num_sprites) */
+extern short max_mem_bk_ptr;                /* 0x7f968 */
 
 /* 0x1f063. Appends a formatted line to debug.txt while /DEBUG is on. */
 void debugmsg(char *fmt, ...)
@@ -145,12 +190,117 @@ void __pascal ALT_X_PRESSED(void)
     }
 }
 
+/* 0x1f152. The map and map-image file names the library loads from; lines 139 and 142 are the game's. */
+void __pascal XVGA_LIB_USE(char *map, char *img)
+{
+    if (strlen(map) >= 20)
+        rc_error("%s(%d): filename too large <%s>", "rctools.c", 139, map);
+    if (strlen(img) >= 20)
+        rc_error("%s(%d): filename too large <%s>", "rctools.c", 142, img);
+    strcpy(xvga_map_filename, map);
+    strcpy(xvga_map_img_filename, img);
+}
+
+/* 0x1f1f8-0x1f222. */
+char *get_xvga_buffer_addr(void)
+{
+    return xvga_buffer_screen;
+}
+
+void set_fg_driver(int v)
+{
+    fg_vgainit = v;
+}
+
+void set_fg_video_mode(int m)
+{
+    fg_video_mode = m;
+}
+
+int get_fg_video_mode(void)
+{
+    return fg_video_mode;
+}
+
+void set_fg_mouse(int v)
+{
+    fg_enable_mouse = v;
+}
+
+int get_fg_mouse(void)
+{
+    return fg_enable_mouse;
+}
+
+int check_init_xvga_lib(void)
+{
+    return xvga_init_ok;
+}
+
+/* 0x1f222. Fastgraph, the screen buffers, the keyboard and (when asked) the mouse. Line 237 is the
+   game's. */
+void __pascal INIT_XVGA_LIB(int w, int h)
+{
+    int size = w * h;
+
+    fg_initpm();
+    fg_svgainit(fg_vgainit);
+    fg_setmode(fg_video_mode);
+    fg_erase();
+    screen_w = w;
+    screen_h = h;
+    fg_vbinit();
+    INSTALLINT9();
+    if (init_mem_button(ok) == 2000)
+        rc_error("startup memory allocation : not enough free memory\n");
+    if (init_mem_button(jn) == 2000)
+        rc_error("startup memory allocation : not enough free memory\n");
+    init_screen_buffer(w, h);
+    if (!xvga_bs_ok) {
+        if ((xvga_buffer_screen = malloc(size)) == NULL)
+            rc_error("startup memory allocation : not enough free memory\n");
+        xvga_bs_ok = 1;
+    }
+    enable_vb();
+    debugmsg(" %s(%d) : einde init xvga_lib\n", "rctools.c", 237);
+    if (fg_enable_mouse) {
+        disable_vb();
+        INIT_MOUSE_SYSTEM();
+        enable_vb();
+    }
+    xvga_init_ok = 1;
+}
+
 /* 0x1f329 */
 void xvga_clear_screen(int colour)
 {
     if (mouse_on)
         set_bk_mouse();
     memset(screen_buf, colour, screen_w * screen_h);
+    if (mouse_on)
+        get_bk_mouse();
+}
+
+/* 0x1f367. Lines 267 and 270 are the game's. */
+void xvga_restore_screen(void)
+{
+    if (!screen_alloc_ok)
+        rc_error("screen allocation wasn't ok %s(%d)", "rctools.c", 267);
+    if (!xvga_bs_ok)
+        rc_error("buffer screen allocation wasn't ok %s(%d)", "rctools.c", 270);
+    memcpy(screen_buf, xvga_buffer_screen, screen_w * screen_h);
+}
+
+/* 0x1f3dc. Lines 280 and 283 are the game's. */
+void xvga_store_screen(void)
+{
+    if (!screen_alloc_ok)
+        rc_error("screen allocation wasn't ok %s(%d)", "rctools.c", 280);
+    if (!xvga_bs_ok)
+        rc_error("buffer screen allocation wasn't ok %s(%d)", "rctools.c", 283);
+    if (mouse_on)
+        set_bk_mouse();
+    memcpy(xvga_buffer_screen, screen_buf, screen_w * screen_h);
     if (mouse_on)
         get_bk_mouse();
 }
@@ -162,6 +312,20 @@ void free_xvga_screen_buffer(void)
         screen_alloc_ok = 0;
         free(screen_buf);
     }
+}
+
+/* 0x1f48a. One pixel of the screen buffer; lines 310 and 313 are the game's. The width is read
+   once into an int local (0x1f493 `movsx ebx,[screen_w]`, used again by the final multiply); reading
+   the global at both places is 11 rows, a short local 12. */
+void xvga_set_screen(int x, int y, unsigned char c)
+{
+    int sw = screen_w;
+
+    if (x < 0 || x > sw)
+        rc_error("%s(%d) : x coord out of range %d", "rctools.c", 310, x);
+    if (y < 0 || y > screen_h)
+        rc_error("%s(%d) : y coord out of range %d", "rctools.c", 313, y);
+    screen_buf[y * sw + x] = c;
 }
 
 /* 0x1f4f7. The '?' init_screen_buffer_ put after the screen: a write past the end kills it. */
@@ -212,6 +376,14 @@ int enable_vb(void)
     return 1000;
 }
 
+/* 0x1f604. Line 392 is the game's. */
+void xvga_do_screen_update(void)
+{
+    if (!screen_alloc_ok)
+        rc_error(" %s(%d) : to update the screen you need to allocate a screen buffer first", "rctools.c", 392);
+    fg_vbpaste(0, screen_w - 1, 0, screen_h - 1, 0, screen_h - 1);
+}
+
 /* 0x1f64a */
 void __pascal EXIT_XVGA_LIB(int unused)
 {
@@ -227,6 +399,76 @@ void __pascal EXIT_XVGA_LIB(int unused)
 void __pascal SET_TEXT_MODE(void)
 {
     fg_setmode(3);
+}
+
+/* 0x1f680. 6 bytes a map cell; line 438 is the game's. */
+short alloc_xvga_map(short w, short h)
+{
+    int size = w * h;
+
+    if (xvga_map_alloc)
+        DEALLOC_XVGA_MAP();
+    map_x_size = w;
+    map_y_size = h;
+    if ((xvga_map = malloc(size * 6)) == NULL) {
+        rc_error("%s(%d) : allocate map failed", "rctools.c", 438);
+        return 2000;
+    }
+    xvga_map_alloc = 1;
+    return 0;
+}
+
+/* 0x1f6f6. Line 461 is the game's. */
+void __pascal DEALLOC_XVGA_MAP(void)
+{
+    if (xvga_map_alloc) {
+        map_y_size = -1;
+        map_x_size = -1;
+        free(xvga_map);
+        xvga_map = NULL;
+        xvga_map_alloc = 0;
+    } else
+        rc_error("%s(%d) : dealloc_map called twice or without any alloc !", "rctools.c", 461);
+}
+
+/* 0x1f747. The second map; line 480 is the game's. */
+short alloc_xvga_map2(short w, short h)
+{
+    int size = w * h;
+
+    if (xvga_map_alloc2)
+        DEALLOC_XVGA_MAP2();
+    map_x_size2 = w;
+    map_y_size2 = h;
+    if ((xvga_map2 = malloc(size * 6)) == NULL) {
+        rc_error("%s(%d) : allocate map failed", "rctools.c", 480);
+        return 2000;
+    }
+    xvga_map_alloc2 = 1;
+    return 0;
+}
+
+/* 0x1f7bb. Line 503 is the game's. */
+void __pascal DEALLOC_XVGA_MAP2(void)
+{
+    if (xvga_map_alloc2) {
+        map_y_size2 = -1;
+        map_x_size2 = -1;
+        free(xvga_map2);
+        xvga_map2 = NULL;
+        xvga_map_alloc2 = 0;
+    } else
+        rc_error("%s(%d) : dealloc map2 called twice or without any alloc !", "rctools.c", 503);
+}
+
+/* 0x1f80c. Line 558 is the game's. */
+void __pascal DEALLOC_XVGA_SPRITES(void)
+{
+    if (xvga_sprites_alloc) {
+        free(xvga_sprites);
+        xvga_sprites_alloc = 0;
+    } else
+        rc_error("%s(%d) : dealloc sprites called twice or without any alloc !", "rctools.c", 558);
 }
 
 /* 0x1f83f. n empty sprite slots; 2000 if there is no memory. */
@@ -252,11 +494,62 @@ int alloc_xvga_sprites(short n)
     return 0;
 }
 
+/* 0x1f8e6. n compiled background tiles of 0xc8a bytes; lines 602 and 610 are the game's. malloc's
+   size is `sizeof`, unsigned, so WCC does not reuse it for the message's `n * 10` (0x1f8ed against
+   0x1f901: two multiplies; `n * 10` in both places is 8 rows). */
+short alloc_mem_bk(short n)
+{
+    short i;
+
+    if ((mem_bk_ptr = malloc(n * sizeof(mem_bk_rec))) == NULL) {
+        rc_error("%s(%d) : mem bk images alloc failed %d size = %d Bytes", "rctools.c", 602, n, n * 10);
+        return 2000;
+    }
+    for (i = 0; i < n; i++) {
+        if ((mem_bk_ptr[i].fn = malloc(0xc8a)) == NULL) {
+            rc_error("%s(%d) : mem bk images alloc failed", "rctools.c", 610);
+            return 2000;
+        }
+        mem_bk_ptr[i].w = 0x20;
+        mem_bk_ptr[i].h = 0x28;
+    }
+    mem_bk_alloc = 1;
+    max_mem_bk_ptr = n;
+    return 0;
+}
+
+/* 0x1f9a1. Line 643 is the game's. */
+int dealloc_mem_bk(void)
+{
+    short i;
+
+    if (mem_bk_alloc) {
+        for (i = 0; i < max_mem_bk_ptr; i++)
+            free(mem_bk_ptr[i].fn);
+        free(mem_bk_ptr);
+        mem_bk_alloc = 0;
+    } else
+        rc_error("%s(%d) : dealloc mem bk called twice or without any alloc !", "rctools.c", 643);
+    return 0;
+}
+
+/* 0x1fa02. */
+void set_load_modus(char m)
+{
+    make_derived_charsp = m;
+}
+
 /* 0x1fa08 */
 void set_mem_layers(short n)
 {
     if (n >= 0)
         mem_layers = n;
+}
+
+/* 0x1fa14. */
+short get_mem_layers(void)
+{
+    return mem_layers;
 }
 
 /* 0x1fa1b. Compiles a w x h tile at src into code at dst: one `mov dword [edi+off], imm32`
@@ -297,6 +590,195 @@ void draw_bk_image_ptr(char *buf, int n, int x, int y, int pitch)
 {
     set_edi(buf + x + y * pitch);
     mem_bk_ptr[n].fn();
+}
+
+/* 0x1fad6. The background tiles from an image file: a word count, then 32 x 40 pixels a tile, each
+   compiled into a mem_bk routine. With make_derived_charsp the count is multiplied by mem_layers for
+   the allocation but only the file's own tiles are read. Lines 759 and 791 are the game's. */
+int load_xvga_map_images_mem(char *name)
+{
+    unsigned char buf[0x500];
+    short n;
+    short i;
+    FILE *f;
+
+    if ((f = xvga_src_fopen(name)) == NULL) {
+        rc_error("%s(%d) : load xvga_map_images : xvga_src_fopen ( %s ) failed", "rctools.c", 759, name);
+        return 1000;
+    }
+    if (mem_bk_alloc)
+        dealloc_mem_bk();
+    fread(&max_mem_bk_ptr, 2, 1, f);
+    debugmsg("Aantal = %d\n", max_mem_bk_ptr);
+    if (make_derived_charsp) {
+        max_mem_bk_ptr *= mem_layers;
+        n = max_mem_bk_ptr / mem_layers;
+    } else
+        n = max_mem_bk_ptr;
+    if (alloc_mem_bk(max_mem_bk_ptr)) {
+        xvga_src_fclose(f);
+        return 2000;
+    }
+    debugmsg("max %d\n", n);
+    for (i = 0; i < n; i++) {
+        fread(buf, 0x500, 1, f);
+        compile_sprite(buf, (unsigned char *)mem_bk_ptr[i].fn, 0x20, 0x28);
+        if (ferror(f)) {
+            rc_error("%s(%d) : load xvga_map_images : read/write failure <%s>", "rctools.c", 791, name);
+            xvga_src_fclose(f);
+            return 1001;
+        }
+    }
+    xvga_src_fclose(f);
+    return 0;
+}
+
+/* 0x1fc4c. The map: two words (columns, rows), then 6 bytes a cell; from the resource file when
+   src_map is set. Lines 812-836 are the game's. */
+int load_xvga_map(char *name)
+{
+    FILE *f;
+
+    if (src_map) {
+        if ((f = xvga_src_fopen(name)) == NULL) {
+            message("%s(%d) : %s", "rctools.c", 812, "Kaart bestand kon niet geopend worden.");
+            return 1000;
+        }
+    } else {
+        if ((f = fopen(name, "rb")) == NULL) {
+            message("%s(%d) : %s", "rctools.c", 817, "Kaart bestand kon niet geopend worden.");
+            return 1000;
+        }
+    }
+    if (xvga_map_alloc)
+        DEALLOC_XVGA_MAP();
+    fread(&map_x_size, 2, 1, f);
+    fread(&map_y_size, 2, 1, f);
+    if (alloc_xvga_map(map_x_size, map_y_size)) {
+        message("%s(%d) : %s", "rctools.c", 829, "Niet genoeg geheugen voor kaart");
+        return 2000;
+    }
+    fread(xvga_map, 6, map_x_size * map_y_size, f);
+    if (ferror(f)) {
+        rc_error("%s(%d) : load xvga_map_images : read/write error <%s>", "rctools.c", 836, name);
+        return 1001;
+    }
+    if (!src_map)
+        fclose(f);
+    return 0;
+}
+
+/* 0x1fd7a. The same for the second map; lines 858-882 are the game's. */
+int load_xvga_map2(char *name)
+{
+    FILE *f;
+
+    if (src_map) {
+        if ((f = xvga_src_fopen(name)) == NULL) {
+            message("%s(%d) : %s", "rctools.c", 858, "Kaart bestand kon niet geopend worden.");
+            return 1000;
+        }
+    } else {
+        if ((f = fopen(name, "rb")) == NULL) {
+            message("%s(%d) : %s", "rctools.c", 863, "Kaart bestand kon niet geopend worden.");
+            return 1000;
+        }
+    }
+    if (xvga_map_alloc2)
+        DEALLOC_XVGA_MAP2();
+    fread(&map_x_size2, 2, 1, f);
+    fread(&map_y_size2, 2, 1, f);
+    if (alloc_xvga_map2(map_x_size2, map_y_size2)) {
+        message("%s(%d) : %s", "rctools.c", 875, "Niet genoeg geheugen voor kaart");
+        return 2000;
+    }
+    fread(xvga_map2, 6, map_x_size2 * map_y_size2, f);
+    if (ferror(f)) {
+        rc_error("%s(%d) : load xvga_map_images : read/write error <%s>", "rctools.c", 882, name);
+        return 1001;
+    }
+    if (!src_map)
+        fclose(f);
+    return 0;
+}
+
+/* 0x1fe94. A text row centred on the screen; lines 912 and 918 are the game's. */
+int scrprintf(short y, char *fmt, ...)
+{
+    char text[140];
+    va_list args;
+
+    va_start(args, fmt);
+    vsprintf(text, fmt, args);
+    va_end(args);
+    if (xvga_ascii_ysize <= 0)
+        rc_error("%s(%d) : ascii y size =?= 0 ???", "rctools.c", 912);
+    if (y < 0 || y > screen_h / xvga_ascii_ysize) {
+        rc_error("%s(%d) : trying to print beyond screen limits %d", "rctools.c", 918, y);
+        return 1;
+    }
+    G_SET_TEXTPOSITION(current_screen_width / 2 - strlen(text) / 2, y);
+    TMP_SET_MOUSE_OFF();
+    G_WRITE_TEXT2(text);
+    TMP_SET_MOUSE_ON();
+    return 0;
+}
+
+/* 0x1ff81. Text at a character cell; lines 949-967 are the game's (the x message prints y). */
+int scr_printf(short x, short y, char *fmt, ...)
+{
+    char text[140];
+    va_list args;
+
+    va_start(args, fmt);
+    vsprintf(text, fmt, args);
+    va_end(args);
+    if (xvga_ascii_ysize <= 0)
+        rc_error("%s(%d) : ascii y size <?= 0 ???", "rctools.c", 949);
+    if (xvga_ascii_xsize <= 0)
+        rc_error("%s(%d) : ascii x size <?= 0 ???", "rctools.c", 954);
+    if (y < 0 || y > screen_h / xvga_ascii_ysize) {
+        rc_error("%s(%d) : trying to print beyond screen limits %d", "rctools.c", 960, y);
+        return 1;
+    }
+    if (x < 0 || x > screen_w / xvga_ascii_xsize) {
+        rc_error("%s(%d) : trying to print beyond screen limits %d", "rctools.c", 967, y);
+        return 1;
+    }
+    G_SET_TEXTPOSITION(x, y);
+    TMP_SET_MOUSE_OFF();
+    G_WRITE_TEXT2(text);
+    TMP_SET_MOUSE_ON();
+    return 0;
+}
+
+/* 0x200b0. Text at a pixel position; lines 999-1017 are the game's. Its tail is scr_printf's
+   (0x201bb `jmp 0x2009f`). */
+int pixel_printf(short x, short y, char *fmt, ...)
+{
+    char text[140];
+    va_list args;
+
+    va_start(args, fmt);
+    vsprintf(text, fmt, args);
+    va_end(args);
+    if (xvga_ascii_ysize <= 0)
+        rc_error("%s(%d) : ascii y size <?= 0 ???", "rctools.c", 999);
+    if (xvga_ascii_xsize <= 0)
+        rc_error("%s(%d) : ascii x size <?= 0 ???", "rctools.c", 1004);
+    if (y < 0 || y > screen_h) {
+        rc_error("%s(%d) : trying to print beyond screen limits %d", "rctools.c", 1010, y);
+        return 1;
+    }
+    if (x < 0 || x > screen_w) {
+        rc_error("%s(%d) : trying to print beyond screen limits %d", "rctools.c", 1017, x);
+        return 1;
+    }
+    pixel_set_textposition(x, y);
+    TMP_SET_MOUSE_OFF();
+    pixel_write_text(text);
+    TMP_SET_MOUSE_ON();
+    return 0;
 }
 
 /* 0x201c0 */
@@ -478,6 +960,12 @@ void __pascal SET_MSG_COLORS(int fg, int bk)
         rc_error(" %s(%d) : trying to set bk colors beyond color scope :%d", bk);
     msg_fg_clr = fg;
     msg_bk_clr = bk;
+}
+
+/* 0x20645. */
+void __pascal TOGGLE_MSG_COLORS(int on)
+{
+    msg_clr_set = on;
 }
 
 /* 0x20651. A centred box with the text and an OK button, until Esc (0) or Enter/F7/O (1).

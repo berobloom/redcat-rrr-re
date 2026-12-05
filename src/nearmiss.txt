@@ -667,11 +667,8 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   davilex-diff function into rcascii.c, not by a spelling. The y argument order
   `xvga_ascii_ysize * gcy + ascii_y_offset + pixel_offy` is the only one of 7 with no other row
   (.work/pi/rcascii/pwt.py: 6 to 13 rows).
-6 0x201c0 buffer_printf  LAYOUT: 2026-12-04 (QUEUE Q7 group 4, src/lib/rctools.c): 354 bytes, every
-  instruction up to the last exit identical. The game has no epilogue of its own: its exits jump to
-  0x200a4 (`xor eax,eax`) and 0x200a6 (`add esp,0x90; pop edx/ecx/ebx; ret`) inside scr_printf_, the
-  davilex-diff row before it, which WCC shares because the two epilogues are identical in one object.
-  Fixed by writing that function into rctools.c, not by a spelling.
+0 0x201c0 buffer_printf  MATCH 2026-12-05 (src/lib/rctools.c): as the 2026-12-04 LAYOUT note predicted, writing scr_printf_ (and pixel_printf_, which shares the same tail) into rctools.c gave buffer_printf the shared epilogue at 0x200a4/0x200a6; no change to its own C.
+0 0x1f152-0x20651 rctools.c (29 functions)  MATCH 2026-12-05 (src/lib/rctools.c; named by topo's D:\doslib\rctools.c and RKLEUR's rctools.c, same order): XVGA_LIB_USE, the seven 6-byte get/set functions, INIT_XVGA_LIB, xvga_restore_screen, xvga_store_screen, xvga_set_screen, xvga_do_screen_update, alloc_xvga_map/2, DEALLOC_XVGA_MAP/2, DEALLOC_XVGA_SPRITES, alloc_mem_bk, dealloc_mem_bk, set_load_modus, get_mem_layers, load_xvga_map_images_mem, load_xvga_map, load_xvga_map2, scrprintf, scr_printf, pixel_printf, TOGGLE_MSG_COLORS. First compiles except three: xvga_set_screen (11 rows) needs the width in an `int` local (a short local 12); alloc_mem_bk (8) needs malloc's size as `n * sizeof(mem_bk_rec)`, unsigned, so WCC does not reuse it for the message's `n * 10`; the three map loaders (2 rows each) need alloc_xvga_map/2 and alloc_mem_bk to return `short` (0x1fb9d `test ax,ax`). The loaders' exits jump to yn_message's epilogue (0x208ab), as WCC builds them. rctools.c's CONST (2390 B) is now in place (DATA 16389 -> 18779).
 22 0x208b1 yn_message  SKIP: 2026-12-04 (QUEUE Q7 group 4, src/lib/rctools.c): 724 bytes, the game
   723. Everything but the button-rectangle block identical; there the game keeps
   t = y*ys + (h-3)*ys in EBX (`add ebx,eax`, 0x20a23) and stores t+31 from BX twice, ours keeps it in
