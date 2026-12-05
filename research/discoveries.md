@@ -1995,6 +1995,18 @@ Three more Davilex Redcat discs, extracted with `7z x -o.work/extra/<dir>` from 
   (.work/watcom/dos/C/WATCOM/H/STDIO.H), and the whole module's globals sit in a 20-byte block at
   0x7fca4-0x7fcb7 (which slot is which: SPECULATIVE, see src/lib/fileio.c). RRR.EXE's copy of the
   module otherwise differs from REKEN's (rows davilex-diff 0x22ab5-0x22e32 and 0x22ec9-0x231bf).
+- CORRECTED (2026-12-05): 0x231bf is SOUNDLIB fileio.c's snd_src_fclose, not WINLIB's
+  xvga_src_fclose: RRR links two modules called fileio.c, WINLIB's 0x22ab5-0x22ec9 (0x414 bytes,
+  the size of Stedentocht's D:\doslib\fileio.c) and SOUNDLIB's 0x22ec9-0x23227 (0x35e bytes, the
+  size of Kleurboek's and Stedentocht's). Their debug info names both modules' six functions in
+  order (init_, fseek, filelength, fopen, fclose, exit_), and their globals in order: WINLIB
+  fileopened 0x6006c, file_begin_pos/file_end_pos/data_fp/res_fp/files 0x7fc90-0x7fca3; SOUNDLIB
+  fileopened 0x60070, file_begin_pos/file_end_pos/snd_res_fp/snd_data_fp/files 0x7fca4-0x7fcb7.
+  The global snd_src_fclose compares against is snd_data_fp 0x7fcb0, earlier called res_fp.
+  0x231bf's 24 bytes equal REKEN's WINLIB xvga_src_fclose only because REKEN's WINLIB copy is the
+  short one; RRR's WINLIB xvga_src_fclose 0x22e32 (71 bytes) copies the FILE back for the data
+  file ("closing copying.."). Both modules are written: src/lib/fileio.c and src/lib/sfileio.c,
+  10 of 12 MATCH; both fseeks are near misses.
 
 
 - CONFIRMED (2026-11-29): WINLIB pal.c is in RRR.EXE at 0x32241-0x322a4 and its palette I/O goes to

@@ -651,3 +651,13 @@ or the button hit test does. Check 0x293d6 (xvga_get_mouse_pos_, unknown row) an
 MOUSEPOS.ASM 0x33d82 does with its first cdecl pointer, then settle 0x6040e/0x60412, 0x60418/0x6041c
 and 0x80cd4/0x80cd6 once. It decides nothing for the bytes (both spellings compile) but it decides the
 names in src/lib/mouse.c and what rcbutton.c's record fields are called.
+
+## What used the string "null ptr assignment !" in both fileio.c modules? (2026-12-05)
+Both RRR fileio.c modules (WINLIB 0x52fd9, SOUNDLIB 0x531ec) have `%s(%d) : null ptr assignment !`
+in CONST between the fseek function's "no copy"/"could not open" strings and its "fseeking past end
+or begin" string, and no code in RRR.EXE pushes either address. WCC 10.5 drops the literal of code it
+removes after a `return`, under `if (0)`/`while (0)` or before the first case label (probes 2026-12-05,
+scratch fs/2-3), and keeps it with `if (&global == 0)` or `if (&local == 0)` but then also keeps the
+code (234-259 bytes against the game's 210). Until the source spelling is found, both modules' CONST
+segments disagree in place (every later string sits 0x1f bytes early in ours).
+
