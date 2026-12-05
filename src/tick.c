@@ -208,7 +208,7 @@ int player_crash_tick(short n)
     else if (bodies[n].y < 0)
         bodies[n].y = 0;
     if (bodies[n].z > 0x80000)
-        objects[n].anim = 0;
+        objects[n].frame = 0;
     objects[n].frame = stats[bodies[n].stats].heading + 0x16;
     k = animset[objects[n].anim].steps[objects[n].frame].frame;
     objects[n].x = (bodies[n].x >> 16) - frames[k].f8 - 16;
