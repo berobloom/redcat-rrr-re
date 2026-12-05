@@ -9,7 +9,11 @@
    mc_compare_, scan_ahead_, use_mem_images_, disable_mem_images_, init_mem_images_). A rel32 `call`
    scan of the code object finds one caller here, alloc_mem_images from 0x26820 (inside that
    davilex-diff region); free_mem_images, mc_compare and scan_ahead have no caller in RRR.EXE - they
-   are linked in with the object. */
+   are linked in with the object.
+   2026-12-05: the rest of the module, use_mem_images 0x2643f, disable_mem_images 0x2670e and
+   init_mem_images 0x26782, equals Kleurboek's RKLEUR.EXE rcimgret.c byte for byte (research/
+   discoveries.md "Sibling Davilex titles") and is written at the end of this file. */
+#include <stdio.h>
 #include <stdlib.h>
 
 /* The 12-byte record: these four functions only ever touch its first dword (0x26328/0x26354 size the
@@ -33,6 +37,7 @@ extern long   mem_image_usage;      /* 0x600d6 */
 extern short  alloc_mem_images_ok;  /* 0x600da */
 
 extern void rc_error(char *fmt, ...);   /* 0x1be78, WINLIB rctools.c: rc_error(fmt, file, line, ...) */
+extern void debugmsg(const char *fmt, ...);   /* 0x1f063, WINLIB rctools.c */
 
 /* EAX = the number of records to set up. The count is stored in the global before malloc runs
    (0x26321) and the zeroing loop reads it back from there every round (0x26365 `cmp ax, word
@@ -113,4 +118,119 @@ short scan_ahead(int *list, int n)
        `mov eax,ebx; dec eax` (2 rows; .work/pi/scan_ahead/v2.py, 12 variants) */
     r = i - 1;
     return r;
+}
+
+/* 0x2643f. use_mem_images (CONFIRMED: RKLEUR's rcimgret.c, 719 bytes byte-identical). Load the
+   images a -1-terminated list names from the image file `img`, finding each one's offset in the
+   index file `ind` (a dword per image, after a 2-byte count). Lines 246-322 are the game's. */
+short use_mem_images(char *img, char *ind, int *list)
+{
+    FILE *fi;
+    FILE *fx;
+    long offset;
+    int size;
+    int n;
+    int image;
+    int index;
+    int a, b;
+    int *p;
+
+    if ((fi = fopen(img, "rb")) == NULL)
+        rc_error("%s(%d) : unable to open file <%s>", "rcimgret.c", 246, img);
+    if ((fx = fopen(ind, "rb")) == NULL)
+        rc_error("%s(%d) : unable to open file <%s>", "rcimgret.c", 253, ind);
+    mem_image_usage = 0;
+    n = 0;
+    index = a + b;
+    for (p = list; *p >= 0; p++) {
+        if (*p >= max_mem_image_ptr)
+            rc_error("%s(%d) : out of array bounds %d (max:%d), array item :%d", "rcimgret.c", 267, *p, max_mem_image_ptr, n);
+        fseek(fx, (*p - 1) * 4 + 2, SEEK_SET);
+        if (ferror(fx))
+            rc_error("%s(%d) : index file seek error (probably wrong index %d)", "rcimgret.c", 273, list[image]);
+        fread(&offset, 1, 4, fx);
+        if (ferror(fx))
+            rc_error("%s(%d) : read/write error in <%s>", "rcimgret.c", 279, ind);
+        fseek(fi, offset, SEEK_SET);
+        if (ferror(fi))
+            rc_error("%s(%d) : read/write error in <%s>", "rcimgret.c", 291, img);
+        image = *p;
+        fread(&xvga_mem_images[image].w, 1, 2, fi);
+        fread(&xvga_mem_images[image].h, 1, 2, fi);
+        fread(&xvga_mem_images[image].f8, 1, 2, fi);
+        fread(&xvga_mem_images[image].fa, 1, 2, fi);
+        if (xvga_mem_images[image].w < 0)
+            rc_error("%s(%d) : xsize of image %d irrelevant (use index %d)", "rcimgret.c", 312, image, index);
+        if (xvga_mem_images[image].h < 0)
+            rc_error("%s(%d) : ysize of image %d irrelevant (use index %d)", "rcimgret.c", 315, image, index);
+        size = xvga_mem_images[image].w * xvga_mem_images[image].h;
+        mem_image_usage += size;
+        if ((xvga_mem_images[image].img = malloc(size)) == NULL)
+            rc_error("%s(%d) :\n\t\tnot enough memory free for image allocation %d, info %d xsize : %d, ysize : %d.\n", "rcimgret.c", 322,
+                     size, image, xvga_mem_images[image].w, xvga_mem_images[image].h);
+        n++;
+        fread(xvga_mem_images[image].img, 1, size, fi);
+    }
+    fclose(fx);
+    fclose(fi);
+    return 0;
+}
+
+/* 0x2670e. disable_mem_images (CONFIRMED: RKLEUR's rcimgret.c, 116 bytes byte-identical). Free the
+   images a -1-terminated list names. The `return 0` comes out as `xor eax,edx` (0x2677b): EAX and EDX
+   both hold the last index there. Line 346 is the game's. */
+short disable_mem_images(int *list)
+{
+    short i;
+
+    for (i = 0; list[i] >= 0; i++) {
+        if (i >= max_mem_image_ptr)
+            rc_error("%s(%d) : disable_mem_images array %d is out of array bounds (%d=max).", "rcimgret.c", 346, i, max_mem_image_ptr);
+        if (xvga_mem_images[list[i]].img) {
+            free(xvga_mem_images[list[i]].img);
+            xvga_mem_images[list[i]].img = 0;
+        }
+    }
+    return 0;
+}
+
+/* 0x26782. init_mem_images (CONFIRMED: RKLEUR's rcimgret.c, 520 bytes byte-identical). Read the
+   image count from the file's first word (+1), set up that many records, and when `load` is set read
+   every image into memory; else leave every image pointer NULL for use_mem_images. Lines 368-411
+   are the game's. */
+short init_mem_images(char *name, short load)
+{
+    FILE *f;
+    short i;
+    int size;
+
+    if ((f = fopen(name, "rb")) == NULL)
+        rc_error("%s(%d) : file <%s> could not be opened", "rcimgret.c", 368, name);
+    rewind(f);
+    fread(&max_mem_image_ptr, 1, 2, f);
+    max_mem_image_ptr++;
+    debugmsg("%s maxmemimages = %d\n", name, max_mem_image_ptr);
+    if (max_mem_image_ptr <= 0)
+        rc_error("%s(%d) : max_mem_image_ptr has impossible value %d", "rcimgret.c", 380, max_mem_image_ptr);
+    if (alloc_mem_images(max_mem_image_ptr))
+        rc_error("%s(%d) : mem image allocation failed", "rcimgret.c", 387);
+    if (load) {
+        for (i = 0; i < max_mem_image_ptr; i++) {
+            fread(&xvga_mem_images[i].w, 1, 2, f);
+            fread(&xvga_mem_images[i].h, 1, 2, f);
+            fread(&xvga_mem_images[i].f8, 1, 2, f);
+            fread(&xvga_mem_images[i].fa, 1, 2, f);
+            size = xvga_mem_images[i].w * xvga_mem_images[i].h;
+            if ((xvga_mem_images[i].img = malloc(size)) == NULL)
+                rc_error("%s(%d) : mem image allocation failed", "rcimgret.c", 403);
+            fread(xvga_mem_images[i].img, 1, size, f);
+            if (ferror(f))
+                rc_error("%s(%d) : read/write error", "rcimgret.c", 411);
+        }
+    } else {
+        for (i = 0; i < max_mem_image_ptr; i++)
+            xvga_mem_images[i].img = 0;
+    }
+    fclose(f);
+    return 0;
 }

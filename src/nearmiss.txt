@@ -117,6 +117,9 @@
    `mov [ebx],ax`.
 
 0 0x263ec scan_ahead  MATCH 2026-11-29 (QUEUE Q7, new src/lib/rcimgret.c): 83 bytes, 5 rows -> 0 in two
+0 0x2643f use_mem_images  MATCH 2026-12-05 (src/lib/rcimgret.c; named by RKLEUR's rcimgret.c, byte-identical there; REKEN's differs): first compile. Two oddities are the game's own and reproduced as such: the "use index %d" value is computed once from two never-assigned locals (0x264b5 `add ecx,esi`, written `index = a + b;` - SPECULATIVE what the source spelled, the bytes only fix an add of two uninitialised registers), and the seek-error message prints list[image] with image from the previous round (0x26504).
+0 0x2670e disable_mem_images  MATCH 2026-12-05 (src/lib/rcimgret.c; RKLEUR byte-identical): first compile; `return 0` is WCC's `xor eax,edx` with both registers holding the index.
+0 0x26782 init_mem_images  MATCH 2026-12-05 (src/lib/rcimgret.c; RKLEUR byte-identical): first compile, `if (load) {read loop} else {clear loop}`. rcimgret.c complete (7 of 7), CONST in place (DATA 15201 -> 15934).
    steps, both content. (1) the loop is `for ( ; *p >= 0; )`: the empty init and increment are what
    give the game's 0x263fa `jmp test` and its bottom `cmp dword [edx],0; jge body` (0x26434); a
    `while` keeps the test inline at the top and costs 3 rows (the same rotation that moved
