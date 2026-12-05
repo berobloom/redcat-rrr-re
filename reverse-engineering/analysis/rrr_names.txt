@@ -1254,4 +1254,15 @@
 0x1fad6 load_xvga_map_images_mem # STRONGLY SUPPORTED: topo/RKLEUR rctools.c order (load_xvga_map_images_mem_, load_xvga_map_, load_xvga_map2_ between draw_bk_image_ptr_ and scrprintf_); RRR's bytes differ from theirs (davilex-diff 0x1fad6-0x1fe94); its strings say "load xvga_map_images"
 0x1fc4c load_xvga_map            # STRONGLY SUPPORTED: as load_xvga_map_images_mem (alias of load_map)
 0x1fd7a load_xvga_map2           # STRONGLY SUPPORTED: as load_xvga_map_images_mem; the map2 globals
-
+0x246af get_current_ascii_set    # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c function order (buffer_blt_char_, get_current_ascii_set_, SET_CURRENT_ASCII_SET, allocate_ascii_set_, SET_ASCII_FG_COLOR, SET_ASCII_BK_COLOR, SET_ASCII_COLOR, load_ascii_set_, G_WRITE_TEXT2); 6 bytes returning xvga_current_set_ptr
+0x246b5 SET_CURRENT_ASCII_SET    # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c function order (buffer_blt_char_, get_current_ascii_set_, SET_CURRENT_ASCII_SET, allocate_ascii_set_, SET_ASCII_FG_COLOR, SET_ASCII_BK_COLOR, SET_ASCII_COLOR, load_ascii_set_, G_WRITE_TEXT2); pascal, one argument; its strings
+0x2480a allocate_ascii_set       # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c function order (buffer_blt_char_, get_current_ascii_set_, SET_CURRENT_ASCII_SET, allocate_ascii_set_, SET_ASCII_FG_COLOR, SET_ASCII_BK_COLOR, SET_ASCII_COLOR, load_ascii_set_, G_WRITE_TEXT2); its string 'trying to allocate a NULL pointer ascii sets'
+0x24a0b SET_ASCII_COLOR          # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c function order (buffer_blt_char_, get_current_ascii_set_, SET_CURRENT_ASCII_SET, allocate_ascii_set_, SET_ASCII_FG_COLOR, SET_ASCII_BK_COLOR, SET_ASCII_COLOR, load_ascii_set_, G_WRITE_TEXT2); pascal, two arguments (ret 8)
+0x24a9a load_ascii_set           # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c function order (buffer_blt_char_, get_current_ascii_set_, SET_CURRENT_ASCII_SET, allocate_ascii_set_, SET_ASCII_FG_COLOR, SET_ASCII_BK_COLOR, SET_ASCII_COLOR, load_ascii_set_, G_WRITE_TEXT2); opens the set by its name
+0x60084 clip_limit_set           # CONFIRMED: RKLEUR rcascii.c `_clip_limit_set`; RRR's rcascii.c _DATA (0x60078) and BSS (0x80044) runs have RKLEUR's order and sizes
+0x80484 clip_tx                  # CONFIRMED: RKLEUR rcascii.c `_clip_tx`; RRR's rcascii.c _DATA (0x60078) and BSS (0x80044) runs have RKLEUR's order and sizes
+0x80488 clip_ty                  # CONFIRMED: RKLEUR rcascii.c `_clip_ty`; RRR's rcascii.c _DATA (0x60078) and BSS (0x80044) runs have RKLEUR's order and sizes
+0x8048c clip_bx                  # CONFIRMED: RKLEUR rcascii.c `_clip_bx`; RRR's rcascii.c _DATA (0x60078) and BSS (0x80044) runs have RKLEUR's order and sizes
+0x80490 clip_by                  # CONFIRMED: RKLEUR rcascii.c `_clip_by`; RRR's rcascii.c _DATA (0x60078) and BSS (0x80044) runs have RKLEUR's order and sizes
+0x804b4 ascii_bk_color           # CONFIRMED: RKLEUR rcascii.c `_ascii_bk_color`; RRR's rcascii.c _DATA (0x60078) and BSS (0x80044) runs have RKLEUR's order and sizes
+0x804b6 ascii_fg_color           # CONFIRMED: RKLEUR rcascii.c `_ascii_fg_color`; RRR's rcascii.c _DATA (0x60078) and BSS (0x80044) runs have RKLEUR's order and sizes
