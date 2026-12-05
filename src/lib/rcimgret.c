@@ -4,7 +4,7 @@
    trailing `_`, so the C names have none). All four are register calls (-3r), so their parameters
    come in EAX, EDX, EBX, ECX (MATCHING.md section 2).
    Not in this file: 0x2643f-0x2698a, the row rrr_libmap.tsv calls `davilex-diff` (evidence: strings)
-   - RRR's copy continues with load_mem_images 0x2643f and disable_mem_images 0x2670e, whose bytes are
+   - RRR's copy continues with use_mem_images 0x2643f and disable_mem_images 0x2670e, whose bytes are
    not REKEN's (REKEN names seven rcimgret.c functions: alloc_mem_images_, free_mem_images_,
    mc_compare_, scan_ahead_, use_mem_images_, disable_mem_images_, init_mem_images_). A rel32 `call`
    scan of the code object finds one caller here, alloc_mem_images from 0x26820 (inside that

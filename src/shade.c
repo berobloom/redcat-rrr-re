@@ -1,13 +1,13 @@
 /*
  * shade.c (the game's own name, from its error strings): the palette blend table for translucent
- * sprites, 0x11c11-0x11eb4. blit_sprite at 0x11bb4, just before it, is assembly (enter, NOP
+ * sprites, 0x11c11-0x11eb4. BLT_SPRITE at 0x11bb4, just before it, is assembly (enter, NOP
  * padding, all registers pushed), not this compiler's output.
  */
 #include "rrr.h"
 
 /* ---- 0x11c11 -------------------------------------------------------------------------------- */
 
-unsigned char nearest_colour(unsigned char r, unsigned char g, unsigned char b)
+unsigned char lookup_color(unsigned char r, unsigned char g, unsigned char b)
 {
     short i, best_i, best, d;
     short dr, dg, db;
@@ -42,7 +42,7 @@ void trans_generate(void)
             } else {
                 r = (palette[a][0] + palette[b][0]) / 2;
                 g = (palette[a][1] + palette[b][1]) / 2;
-                trans[a * 256 + b] = nearest_colour(r, g, (palette[a][2] + palette[b][2]) / 2);
+                trans[a * 256 + b] = lookup_color(r, g, (palette[a][2] + palette[b][2]) / 2);
             }
         }
         trans[a * 256 + 255] = a;

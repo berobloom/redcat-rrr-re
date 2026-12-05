@@ -1,6 +1,6 @@
 /*
  * order.c (the game's own name, from its error strings): the draw-order list, 0x1195f-0x11bb3 (right after
- * new2io.c's draw_view; blit_sprite, assembly, follows at 0x11bb4). A module of its own: its strings start on their own boundary and its functions share no
+ * new2io.c's draw_view; BLT_SPRITE, assembly, follows at 0x11bb4). A module of its own: its strings start on their own boundary and its functions share no
  * code with main.c's (GOTCHAS, "One object per module").
  */
 #include "rrr.h"
@@ -36,7 +36,7 @@ int order_alloc(void)
 
 /* ---- 0x119ce -------------------------------------------------------------------------------- */
 
-int order_insert_before(int e, int n)
+int insert_order(int e, int n)
 {
     int p;
     p = order[e].prev;
@@ -52,7 +52,7 @@ int order_insert_before(int e, int n)
 
 /* ---- 0x11a1a -------------------------------------------------------------------------------- */
 
-int order_add(int sprite, int key)
+int add_to_order(int sprite, int key)
 {
     int prev, e, n;
 
@@ -64,7 +64,7 @@ int order_add(int sprite, int key)
     if (e != -1) {
         for (e = order_head; e >= 0; e = order[e].next) {
             if (key > order[e].key) {
-                order_insert_before(e, n);
+                insert_order(e, n);
                 order[n].sprite = sprite;
                 order[n].key = key;
                 return 1;
@@ -92,7 +92,7 @@ int order_add(int sprite, int key)
 
 /* ---- 0x11ae3 -------------------------------------------------------------------------------- */
 
-int order_has(int sprite)
+int in_order(int sprite)
 {
     int e;
     for (e = order_head; e != -1; e = order[e].next)
@@ -108,11 +108,11 @@ int sort_draw_order(void)
     int i;
     order_clear();
     for (i = 0; i < 306; i++)
-        if (!order_add(i, (1000 - (bodies[i].x >> 16)) * 10 + (bodies[i].y >> 16) * -1000
+        if (!add_to_order(i, (1000 - (bodies[i].x >> 16)) * 10 + (bodies[i].y >> 16) * -1000
                           + (bodies[i].z >> 16) * -1 - bodies[i].f1c))
             rc_error(" %s(%d) : illegal add_to_order", "order.c", 135);
     for (i = 0; i < 306; i++)
-        if (!order_has(i))
+        if (!in_order(i))
             rc_error(" %s(%d) : illegal order, %d missing", "order.c", 141, i);
     return 0;
 }

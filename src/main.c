@@ -48,7 +48,7 @@ int            camera_racer = 0;                        /* 0x55faf */
 
 /* ---- 0x10010 -------------------------------------------------------------------------------- */
 
-char *copy_to_strbuf(char *s)
+char *make_filename(char *s)
 {
     sprintf(strbuf, "%s", s);
     return strbuf;
@@ -63,7 +63,7 @@ FILE *open_file(char *name, char *mode)
 
 /* ---- 0x1002e -------------------------------------------------------------------------------- */
 
-int movie_dir_exists(void)
+int cd_dir_exists(void)
 {
     struct find_t ft;
     return _dos_findfirst(movie_dir, _A_SUBDIR, &ft) == 0;
@@ -71,10 +71,10 @@ int movie_dir_exists(void)
 
 /* ---- 0x10052 -------------------------------------------------------------------------------- */
 
-void movie_dir_make(void)
+void cd_dir_create(void)
 {
     mkdir(movie_dir);
-    if (!movie_dir_exists())
+    if (!cd_dir_exists())
         rc_error("Couldn't create directory %s", movie_dir);
 }
 
@@ -91,7 +91,7 @@ int wav_lookup(char *name)
 
 /* ---- 0x100ae -------------------------------------------------------------------------------- */
 
-int blaster_port(void)
+int get_env_port(void)
 {
     char *env;
     int i;
@@ -105,7 +105,7 @@ int blaster_port(void)
 
 /* ---- 0x100f1 -------------------------------------------------------------------------------- */
 
-int blaster_irq(void)
+int get_env_irq(void)
 {
     char *env;
     int i;
@@ -119,7 +119,7 @@ int blaster_irq(void)
 
 /* ---- 0x10134 -------------------------------------------------------------------------------- */
 
-int blaster_dma(void)
+int get_env_dma(void)
 {
     char *env;
     int i;
@@ -237,17 +237,17 @@ int sound_init(short argc, char **argv)
         return -1;
     snd_cfg_load("sb.ins");
     if (snd_cfg_b == -1) {
-        snd_cfg_b = blaster_port();
+        snd_cfg_b = get_env_port();
         if (snd_cfg_b == -1)
             return -1;
     }
     if (snd_cfg_c == -1) {
-        snd_cfg_c = blaster_irq();
+        snd_cfg_c = get_env_irq();
         if (snd_cfg_c == -1)
             return -1;
     }
     if (snd_cfg_d == -1) {
-        snd_cfg_d = blaster_dma();
+        snd_cfg_d = get_env_dma();
         if (snd_cfg_d == -1)
             return -1;
     }
@@ -273,7 +273,7 @@ int sound_init(short argc, char **argv)
         fn_1c85b(0);
     fn_1d2a6(34, wav_handles, wav_names, 11025);
     num_tracks = 4;
-    if (easy_init(30, 34, wav_handles, wav_names, 33)) {
+    if (fast_snd_init(30, 34, wav_handles, wav_names, 33)) {
         rc_error("Soundblaster initialisatie fout. Probeer andere instellingen!");
         exit(0);
     }
@@ -618,7 +618,7 @@ int main(int argc, char **argv)
             camera_racer = 4;
         if (switch_anims())
             rc_error("%s(%d) : Error switching anims", "main.c", 503);
-        objects_tick();
+        DO_OBJECT_ANIM_CYCLE();
         camera_follow(camera_racer);
         sort_draw_order();
         joystick_to_keys();
@@ -633,7 +633,7 @@ int main(int argc, char **argv)
             if (sound_enabled && music_on)
                 snd_play(0, 29, 64);
             do {
-                objects_tick();
+                DO_OBJECT_ANIM_CYCLE();
                 camera_follow(0);
                 sort_draw_order();
                 draw_view(scroll_y % 40, scroll_x % 32);

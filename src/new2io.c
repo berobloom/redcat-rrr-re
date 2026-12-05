@@ -101,7 +101,7 @@ void draw_view(short dy, short dx)
         switch (sprites[n].mode) {
         case 1:
         case 2:
-            blit_sprite(screen_buf, sprites[n].img + ox + sprites[n].w * oy, cx, cy, ww - ox, hh - oy,
+            BLT_SPRITE(screen_buf, sprites[n].img + ox + sprites[n].w * oy, cx, cy, ww - ox, hh - oy,
                         sprites[n].w - (ww - ox), screen_w);
             break;
         case 4:
@@ -122,13 +122,13 @@ void draw_view(short dy, short dx)
     scroll_y = sy;
     switch (view_size) {
     case 0:
-        present_view(dx, dx + 600, dy, dy + 400, 20, 400);
+        fg_vbpaste(dx, dx + 600, dy, dy + 400, 20, 400);
         break;
     case 1:
-        present_view(dx, dx + 540, dy, dy + 360, 50, 380);
+        fg_vbpaste(dx, dx + 540, dy, dy + 360, 50, 380);
         break;
     case 2:
-        present_view(dx, dx + 480, dy, dy + 320, 80, 360);
+        fg_vbpaste(dx, dx + 480, dy, dy + 320, 80, 360);
         break;
     }
 }

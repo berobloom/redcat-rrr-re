@@ -539,13 +539,13 @@ void winner_film(int racer)
     mix_stop_track(0);
     switch (racer) {
     case 0:
-        smk_play(screen_buf, 0, 0, screen_w, screen_h, "wredcat.smk", 42, 0, 33);
+        buffer_play_smack_sound_xy(screen_buf, 0, 0, screen_w, screen_h, "wredcat.smk", 42, 0, 33);
         break;
     case 2:
-        smk_play(screen_buf, 0, 0, screen_w, screen_h, "wbrutus.smk", 42, 0, 33);
+        buffer_play_smack_sound_xy(screen_buf, 0, 0, screen_w, screen_h, "wbrutus.smk", 42, 0, 33);
         break;
     case 4:
-        smk_play(screen_buf, 0, 0, screen_w, screen_h, "wsnitch.smk", 42, 0, 33);
+        buffer_play_smack_sound_xy(screen_buf, 0, 0, screen_w, screen_h, "wsnitch.smk", 42, 0, 33);
         break;
     }
 }
@@ -597,10 +597,10 @@ void podium(int quit)
         fn_24942(0xff);
         fn_24879(0xd0);
         debug_printf(" Naam:%s\n", rrrio.names[0]);
-        rcascii_printf(150, 20, "Punten Totaal voor %s", world_names[rrrio.world]);
-        rcascii_printf(200, 50, "%-15s    :    %3d", rrrio.names[0], rrrio.points[0]);
-        rcascii_printf(200, 70, "Brutus de Bulldog  :    %3d", rrrio.points[1]);
-        rcascii_printf(200, 90, "Max de Muis        :    %3d", rrrio.points[2]);
+        pixel_printf(150, 20, "Punten Totaal voor %s", world_names[rrrio.world]);
+        pixel_printf(200, 50, "%-15s    :    %3d", rrrio.names[0], rrrio.points[0]);
+        pixel_printf(200, 70, "Brutus de Bulldog  :    %3d", rrrio.points[1]);
+        pixel_printf(200, 90, "Max de Muis        :    %3d", rrrio.points[2]);
         delay_ms(4000);
     }
 }

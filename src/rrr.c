@@ -180,7 +180,7 @@ void camera_ease_to(int x, int y, int vx, int vy)
 
 void step_and_draw_view(int racer)
 {
-    objects_tick();
+    DO_OBJECT_ANIM_CYCLE();
     camera_ease_to(objects[racer].x, objects[racer].y, (short)(bodies[racer].vx >> 16), (short)(bodies[racer].vy >> 16));
     draw_view(scroll_y % 40, scroll_x % 32);
 }

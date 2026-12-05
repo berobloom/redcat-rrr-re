@@ -13,7 +13,7 @@
 0x1fad6 load_xvga_map_images # CONFIRMED: named in its own error string (rctools.c line 0x2f7)
 0x1fc4c load_map             # STRONGLY SUPPORTED: 'Kaart bestand kon niet geopend worden.' (rctools.c)
 0x22c71 xvga_src_fopen       # STRONGLY SUPPORTED: named in load_xvga_map_images' error string
-0x22e32 fileio_close         # LIKELY: fileio.c, logs 'closing copying..'; not clib fclose, which is 0x1c2ac (libmatch)
+0x22e32 xvga_src_fclose      # LIKELY: fileio.c, logs 'closing copying..'; not clib fclose, which is 0x1c2ac (libmatch) [renamed from fileio_close 2026-12-05: CONFIRMED by topo debug info D:\doslib\fileio.c, 71 bytes byte-identical (tools/modmatch.py)]
 0x2325c rand                 # CONFIRMED: CLIB3R.LIB 10.5 module rand found byte for byte; result % 22 picks a random map
 0x111e8 main                 # CONFIRMED: called by the C start-up (0x32d13) with argc, argv; calls init_game, then the frame loop until Esc/S; returns 0x2b
 0x26a9e key_pressed          # CONFIRMED: (scancode on stack, ret 4) -> key state array 0x804c0
@@ -23,7 +23,7 @@
 0x11b0e sort_draw_order      # STRONGLY SUPPORTED: order.c 'illegal add to order', 0x132 objects
 0x1b536 joystick_to_keys     # CONFIRMED: joystick buttons/axes set entries of key array 0x804c0
 0x1918d hud_update           # CONFIRMED: damage bar, fuel gauge, speedometer, boost/rocket counters
-0x25c55 objects_tick         # CONFIRMED: rcobj.c; per object: period, callback, anim frame -> sprite
+0x25c55 DO_OBJECT_ANIM_CYCLE # CONFIRMED: rcobj.c; per object: period, callback, anim frame -> sprite [renamed from objects_tick 2026-12-05: CONFIRMED by RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcobj.c, 982 bytes byte-identical (tools/modmatch.py)]
 0x15084 switch_anims         # LIKELY: 'Error switching anims' on failure
 0x10eff finish_check         # CONFIRMED: records finishing order 0x55f93[3]; 'finishline' log
 0x1103e start_lights         # CONFIRMED: 1500/1000/1000/1000/500 ms lamp sequence
@@ -52,12 +52,12 @@
 0x1aedf ai_script_find       # CONFIRMED: finds waypoint in 0x57c90 / 0x5bd40 scripts
 0x13e3d aim_at_player        # LIKELY: heading from atan via 0x73ee0 toward racer 0
 0x18759 spawn_dropped_object # CONFIRMED: anim 16, 25 px ahead, speed 25, life 150
-0x11bb4 blit_sprite          # CONFIRMED: opaque copy, skips 0xFF. STRONGLY SUPPORTED assembly, not this compiler's output: one of only two `enter` frames in 0x10010-0x1B915 (with blit_sprite_trans 0x17d94); EBP-relative arguments re-read per row, no -ox register promotion
+0x11bb4 BLT_SPRITE           # CONFIRMED: opaque copy, skips 0xFF. STRONGLY SUPPORTED assembly, not this compiler's output: one of only two `enter` frames in 0x10010-0x1B915 (with blit_sprite_trans 0x17d94); EBP-relative arguments re-read per row, no -ox register promotion [renamed from blit_sprite 2026-12-05: CONFIRMED by topo debug info cpy732.asm, 93 bytes byte-identical (tools/modmatch.py)]
 0x17d94 blit_sprite_trans    # CONFIRMED: dst = trans[dst*256 + src], skips 0xFF; assembly, see blit_sprite 0x11bb4
 0x11e2a trans_load           # CONFIRMED: reads 255x255 TRANS.DAT (shade.c)
 0x11ca2 trans_generate       # CONFIRMED: nearest colour to the average of two
 0x11db8 trans_save           # CONFIRMED: writes the generated table
-0x26ef4 present_view         # LIKELY: copies the view buffer to screen (x0,x1,y0,y1,...)
+0x26ef4 fg_vbpaste           # LIKELY: copies the view buffer to screen (x0,x1,y0,y1,...) [renamed from present_view 2026-12-05: CONFIRMED by topo debug info VBPASTE.ASM, 1880 bytes byte-identical (tools/modmatch.py)]
 0x15084 switch_anims         # CONFIRMED: racer out -> crash mode (0x14f3e); computer racers' damage back to 100
 0x14f3e start_crash          # CONFIRMED: top speed -2, crash callback, anim heading+22 / heading/2+54 / +70
 0x19c8c bull_crash_tick      # CONFIRMED: Brutus' callback set by 0x14f3e
@@ -78,7 +78,7 @@
 0x17e4d free_object          # CONFIRMED: slots 6..305 only
 0x1585e race_end             # CONFIRMED: player counters, order, points, race_done into RRRIO (discoveries "the round")
 0x15a14 winner_film          # CONFIRMED (strings): after a stage-4 race plays wredcat/wbrutus/wsnitch.smk for the points leader x 2
-0x22580 smk_play             # CONFIRMED: smacker.c player (name, flags, track, sample; the first five LIKELY screen, x, y, w, h)
+0x22580 buffer_play_smack_sound_xy # CONFIRMED: smacker.c player (name, flags, track, sample; the first five LIKELY screen, x, y, w, h) [renamed from smk_play 2026-12-05: CONFIRMED by RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 884 bytes byte-identical (tools/modmatch.py)]
 0x15a9f podium               # CONFIRMED: picture by first two places + points, 4 s (port podium.c, pixel-identical)
 0x1be17 user_exit            # CONFIRMED: exit(code) for MOTOR.EXE
 0x1b6bf high_score           # LIKELY: 'Save score %d for', 'New place = %d' in DEBUG.TXT (RRRHIGH.DAT?)
@@ -100,7 +100,7 @@
 0x75178 rrrio                # CONFIRMED: RRRIO.INF block, 0x228 bytes (file-formats.md)
 0x804b8 objects              # CONFIRMED: pointer to the 16-byte object slots (objects_tick)
 0x57a5c free_objects         # STRONGLY SUPPORTED: alloc_object takes one (when non-zero), free_object gives one back
-0x261a9 fn_261a9             # SPECULATIVE: rcobj.c library; free_object calls it with the slot number before freeing it
+0x261a9 hide_object          # SPECULATIVE: rcobj.c library; free_object calls it with the slot number before freeing it [renamed from fn_261a9 2026-12-05: CONFIRMED by RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcobj.c, 374 bytes byte-identical (tools/modmatch.py)]
 # Watcom C/math library 10.5 (reverse-engineering/tools/wc/libnames.py; aliases share an address)
 0x1b959 __open_flags         # CONFIRMED: CLIB3R.LIB module fopen (642 bytes) found byte for byte here
 0x1baee _fsopen              # CONFIRMED: CLIB3R.LIB module fopen (642 bytes) found byte for byte here
@@ -318,14 +318,14 @@
 0x3d453 __get_std_stream     # STRONGLY SUPPORTED: short module, CLIB3R.LIB module iobaddr (31 bytes) found byte for byte here
 0x3d472 fputs                # CONFIRMED: CLIB3R.LIB module fputs (123 bytes) found byte for byte here
 # sndman.c (start of the game's C)
-0x10010 copy_to_strbuf       # CONFIRMED (code): sprintf(strbuf, "%s", s), returns strbuf. Never called: no call/jmp and no pointer to it in either object (name from the body)
+0x10010 make_filename        # CONFIRMED (code): sprintf(strbuf, "%s", s), returns strbuf. Never called: no call/jmp and no pointer to it in either object (name from the body) [renamed from copy_to_strbuf 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 25 bytes byte-identical (tools/modmatch.py)]
 0x10029 open_file            # CONFIRMED (code): return fopen(name, mode) (a jmp). Never called: no call/jmp and no pointer to it in either object (name from the body)
-0x1002e movie_dir_exists     # LIKELY: _dos_findfirst("d:\\MOVIE", _A_SUBDIR) == 0. Only caller: movie_dir_make, which is never called
-0x10052 movie_dir_make       # LIKELY: mkdir("d:\\MOVIE"), else "Couldn't create directory %s". Never called: no call/jmp and no pointer to it in either object
+0x1002e cd_dir_exists        # LIKELY: _dos_findfirst("d:\\MOVIE", _A_SUBDIR) == 0. Only caller: movie_dir_make, which is never called [renamed from movie_dir_exists 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 36 bytes byte-identical (tools/modmatch.py)]
+0x10052 cd_dir_create        # LIKELY: mkdir("d:\\MOVIE"), else "Couldn't create directory %s". Never called: no call/jmp and no pointer to it in either object [renamed from movie_dir_make 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 38 bytes byte-identical (tools/modmatch.py)]
 0x10078 wav_lookup           # LIKELY: index of a .wav name in wav_names (stricmp) -> wav_handles[i], else -1
-0x100ae blaster_port         # CONFIRMED (code): index of "A210".."A260" in getenv("BLASTER"), else -1
-0x100f1 blaster_irq          # CONFIRMED (code): index of "I2".."I10" in BLASTER, else -1
-0x10134 blaster_dma          # CONFIRMED (code): index of "D0","D1","D3" in BLASTER, else -1
+0x100ae get_env_port         # CONFIRMED (code): index of "A210".."A260" in getenv("BLASTER"), else -1 [renamed from blaster_port 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 67 bytes byte-identical (tools/modmatch.py)]
+0x100f1 get_env_irq          # CONFIRMED (code): index of "I2".."I10" in BLASTER, else -1 [renamed from blaster_irq 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 67 bytes byte-identical (tools/modmatch.py)]
+0x10134 get_env_dma          # CONFIRMED (code): index of "D0","D1","D3" in BLASTER, else -1 [renamed from blaster_dma 2026-12-05: CONFIRMED by RKLEUR debug info C:\WORK\BOEK\PROG\main.c, 67 bytes byte-identical (tools/modmatch.py)]
 0x10177 snd_cfg_load         # LIKELY: reads seven shorts from a file (1000 when it cannot open it)
 0x1023d snd_cfg_save         # LIKELY: writes the same seven shorts ("wb+")
 0x55e58 wav_names            # CONFIRMED: 34 char* to .wav names (shot.wav .. tropical.wav)
@@ -352,7 +352,7 @@
 0x107f6 goodbye              # CONFIRMED (code): 'U kunt het spel opstarten door RCRACE...', exit(0)
 0x1bc7f has_arg              # STRONGLY SUPPORTED: (opt, short argc, argv): index of argv[i] equal to opt (stricmp), i >= 1, else 0
 0x1c5e4 fn_1c5e4             # LIKELY: sets the SB port, irq, dma (sound_init's 'error setting soundblaster dsp variables')
-0x20b80 easy_init            # LIKELY: easy.c; 5 args, the last on the stack ('number of tracks is illegal')
+0x20b80 fast_snd_init        # LIKELY: easy.c; 5 args, the last on the stack ('number of tracks is illegal') [renamed from easy_init 2026-12-05: CONFIRMED by RKLEUR debug info C:\PROTMOD\SOUNDLIB\wc32\mod\easy.c, 351 bytes byte-identical (tools/modmatch.py)]
 0x55ee0 snd_volume           # CONFIRMED (code): 0x33/0x77/0xaa/0xff for /VMIN /VLOW /VNORM /VMAX
 0x55ee1 sound_ready          # CONFIRMED (code): set at the end of sound_init, read by sound_on
 0x55ee5 sb_ports             # CONFIRMED: short[8] 0x210..0x280
@@ -414,10 +414,10 @@
 0x7f964 num_sprites          # LIKELY: highest valid sprite number in draw_view's check
 0x1195f order_clear          # CONFIRMED (code): every element -1, order_head = -1
 0x119a0 order_alloc          # CONFIRMED (code): first element with sprite == -1, marks it -2
-0x119ce order_insert_before  # CONFIRMED (code): (e, n) links n in front of e
-0x11a1a order_add            # CONFIRMED (code): (sprite, key) inserts before the first element with a smaller key; 'illegal free order element' (order.c 71)
-0x11ae3 order_has            # CONFIRMED (code): 1 when the sprite is in the list
-0x11c11 nearest_colour       # CONFIRMED (code): (r, g, b) -> palette index with the smallest squared distance (shade.c)
+0x119ce insert_order         # CONFIRMED (code): (e, n) links n in front of e [renamed from order_insert_before 2026-12-05: CONFIRMED by topo debug info C:\work\topo\prog\order.c, 76 bytes byte-identical (tools/modmatch.py)]
+0x11a1a add_to_order         # CONFIRMED (code): (sprite, key) inserts before the first element with a smaller key; 'illegal free order element' (order.c 71) [renamed from order_add 2026-12-05: CONFIRMED by topo debug info C:\work\topo\prog\order.c, 201 bytes byte-identical (tools/modmatch.py)]
+0x11ae3 in_order             # CONFIRMED (code): 1 when the sprite is in the list [renamed from order_has 2026-12-05: CONFIRMED by topo debug info C:\work\topo\prog\order.c, 43 bytes byte-identical (tools/modmatch.py)]
+0x11c11 lookup_color         # CONFIRMED (code): (r, g, b) -> palette index with the smallest squared distance (shade.c) [renamed from nearest_colour 2026-12-05: CONFIRMED by topo debug info C:\work\topo\prog\shade.c, 145 bytes byte-identical (tools/modmatch.py)]
 0x7fd38 palette              # CONFIRMED (code): 256 x RGB bytes, read by nearest_colour and trans_generate
 0x13a78 camera_ease_to       # CONFIRMED (code): camera_follow's twin for a pixel position: eases scroll_x/scroll_y 1/16 toward (x, y) with a 64/80 px lead by the sign of vx/vy, clamps to the map, recomputes tile_x/tile_y. Only caller: step_and_draw_view, which is never called
 0x13c34 cos_sin_init         # CONFIRMED (code): cos_tbl/sin_tbl[h] = cos/sin(-(h+8)*pi/16) * 65536
@@ -476,9 +476,9 @@
 0x166dc load_muis_crash_anims_half # CONFIRMED (code): pages in half of the images of muis_crash_anims: disable_mem_images, mem_images_reset, mem_images_add_set_half, load_mem_images from rc.img/rc.ind (2000 on failure)
 0x16767 free_muis_crash_anims_half # CONFIRMED (code): frees half of the images of muis_crash_anims: mem_images_reset, mem_images_add_set_half, disable_mem_images
 0x25a9d fn_25a9d             # SPECULATIVE: animation library, called by raceanim.c
-0x26782 fn_26782             # SPECULATIVE: animation library, called by raceanim.c
+0x26782 init_mem_images      # SPECULATIVE: animation library, called by raceanim.c [renamed from fn_26782 2026-12-05: CONFIRMED by RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcimgret.c, 520 bytes byte-identical (tools/modmatch.py)]
 0x218e4 fn_218e4             # SPECULATIVE: animation library, called by raceanim.c
-0x2643f load_mem_images      # LIKELY: loads the images listed in mem_images from rc.img/rc.ind (rcimgret.c; opens both "rb", seeks the index); nonzero on failure
+0x2643f use_mem_images       # LIKELY: loads the images listed in mem_images from rc.img/rc.ind (rcimgret.c; opens both "rb", seeks the index); nonzero on failure [renamed from load_mem_images 2026-12-05: CONFIRMED by RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcimgret.c, 719 bytes byte-identical (tools/modmatch.py)]
 0x2670e disable_mem_images   # CONFIRMED (code): frees each listed image's frames[] buffer and clears it; its own error string names it 'disable_mem_images' (rcimgret.c)
 0x1bcb7 mem_images_reset     # STRONGLY SUPPORTED: count 0x5fe00 = 0, the 10000 mem_images entries = -1, 0x5fe04 = 1 (stdlib.c; checked by 'anim base not properly reset')
 0x1bce0 mem_images_add_anim  # CONFIRMED (code): appends each frame's image of one anim to mem_images unless already listed; "too many mem_images" past 10000 (stdlib.c)
@@ -550,7 +550,7 @@
 0x55fd8 key_right            # STRONGLY SUPPORTED (code): player_tick stores key_pressed(keymap[6]) here (0x11fcd)
 0x55fdc key_left             # STRONGLY SUPPORTED (code): player_tick stores key_pressed(keymap[3]) here (0x11fdd)
 0x1430e hit_test             # CONFIRMED: hit_test(a, b, size), discoveries.md (9 call sites)
-0x200b0 rcascii_printf       # LIKELY: rctools.c (its errors 'ascii x/y size <?= 0 ???', 'trying to print beyond screen limits %d'); sprintf into a 0x90-byte buffer then rcascii 0x24dbe; args (x, y, fmt, ...) from the pushes and the callee's [esp+0xa0]/[esp+0xa4] screen-limit checks
+0x200b0 pixel_printf         # LIKELY: rctools.c (its errors 'ascii x/y size <?= 0 ???', 'trying to print beyond screen limits %d'); sprintf into a 0x90-byte buffer then rcascii 0x24dbe; args (x, y, fmt, ...) from the pushes and the callee's [esp+0xa0]/[esp+0xa4] screen-limit checks [renamed from rcascii_printf 2026-12-05: CONFIRMED by topo debug info D:\doslib\rctools.c, 272 bytes byte-identical (tools/modmatch.py)]
 0x57c18 world_names          # CONFIRMED (data): char*[6] "De Welkomstrace ".."De Laatste Kans", 16 chars padded; podium's "Punten Totaal voor %s"
 0x71444 waypoint_index0      # LIKELY: racer 0's waypoint reached so far; player_crash_tick 0x19497 indexes the player's list 0x70f94 with it and race_end 0x15858 prints "rc:%d b:%d m:%d" with the two below
 0x71920 waypoint_index2      # CONFIRMED: Brutus's waypoint index (count [0x7191c], list 0x71468, discoveries.md)
@@ -999,3 +999,182 @@
 0x7f894 dma                    # CONFIRMED: REKEN's dma6.c `_dma` (wdbg.py module 22; _DATA at +0x1903c, _BSS at +0x18d18)
 0x7f8ae spec_seg               # CONFIRMED: REKEN's dma6.c `_spec_seg` (wdbg.py module 22; _DATA at +0x1903c, _BSS at +0x18d18)
 0x7f8b0 spec_off               # CONFIRMED: REKEN's dma6.c `_spec_off` (wdbg.py module 22; _DATA at +0x1903c, _BSS at +0x18d18)
+
+# 2026-12-05: names from Kleurboek RKLEUR.EXE / Stedentocht topo.exe debug info (research/discoveries.md
+# "Sibling Davilex titles"), pieces of 24 bytes or more with one placement in RRR.
+0x1ba2a __doopen                 # CONFIRMED: RKLEUR debug info fopen, 196 bytes byte-identical (tools/modmatch.py)
+0x1bb31 close_file               # CONFIRMED: RKLEUR debug info fopen, 104 bytes byte-identical (tools/modmatch.py)
+0x1be41 do_exit_proc             # CONFIRMED: topo debug info D:\doslib\stdlib.c, 55 bytes byte-identical (tools/modmatch.py)
+0x1f152 XVGA_LIB_USE             # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rctools.c, 166 bytes byte-identical (tools/modmatch.py)
+0x1f222 INIT_XVGA_LIB            # CONFIRMED: topo debug info D:\doslib\rctools.c, 263 bytes byte-identical (tools/modmatch.py)
+0x1f48a xvga_set_screen          # CONFIRMED: topo debug info D:\doslib\rctools.c, 109 bytes byte-identical (tools/modmatch.py)
+0x1f6f6 DEALLOC_XVGA_MAP         # CONFIRMED: topo debug info D:\doslib\rctools.c, 81 bytes byte-identical (tools/modmatch.py)
+0x1f7bb DEALLOC_XVGA_MAP2        # CONFIRMED: topo debug info D:\doslib\rctools.c, 81 bytes byte-identical (tools/modmatch.py)
+0x1f9a1 dealloc_mem_bk           # CONFIRMED: topo debug info D:\doslib\rctools.c, 97 bytes byte-identical (tools/modmatch.py)
+0x1fe94 scrprintf                # CONFIRMED: topo debug info D:\doslib\rctools.c, 237 bytes byte-identical (tools/modmatch.py)
+0x1ff81 scr_printf               # CONFIRMED: topo debug info D:\doslib\rctools.c, 303 bytes byte-identical (tools/modmatch.py)
+0x21995 RADMALLOC                # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 145 bytes byte-identical (tools/modmatch.py)
+0x21a32 radopen                  # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 53 bytes byte-identical (tools/modmatch.py)
+0x21a67 radread                  # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 61 bytes byte-identical (tools/modmatch.py)
+0x21ad1 radclose                 # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 40 bytes byte-identical (tools/modmatch.py)
+0x21b1a buffer_play_smack        # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 389 bytes byte-identical (tools/modmatch.py)
+0x21c9f get_buffer_play_smack    # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 435 bytes byte-identical (tools/modmatch.py)
+0x21e58 open_smack               # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 150 bytes byte-identical (tools/modmatch.py)
+0x21eee close_smack              # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 102 bytes byte-identical (tools/modmatch.py)
+0x21f54 get_smack_max_frames     # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 73 bytes byte-identical (tools/modmatch.py)
+0x21f9d get_smack_framecount     # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 70 bytes byte-identical (tools/modmatch.py)
+0x21fe3 buffer_play_smack_frames # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 536 bytes byte-identical (tools/modmatch.py)
+0x221fb buffer_play_smack_xy     # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 446 bytes byte-identical (tools/modmatch.py)
+0x223b9 buffer_play_smack_xy2    # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 455 bytes byte-identical (tools/modmatch.py)
+0x228f4 get_buffer_play_smack_xy # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\smacker.c, 449 bytes byte-identical (tools/modmatch.py)
+0x22b58 xvga_src_fseek           # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\fileio.c, 210 bytes byte-identical (tools/modmatch.py)
+0x22c2a xvga_src_filelength      # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\fileio.c, 71 bytes byte-identical (tools/modmatch.py)
+0x22f6c snd_src_fseek            # CONFIRMED: RKLEUR debug info C:\PROTMOD\SOUNDLIB\wc32\mod\fileio.c, 126 bytes byte-identical (tools/modmatch.py)
+0x233f3 read_pcx_line            # CONFIRMED: topo debug info D:\doslib\rcpcx.c, 82 bytes byte-identical (tools/modmatch.py)
+0x23445 read_pcx_line2           # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcpcx.c, 129 bytes byte-identical (tools/modmatch.py)
+0x23502 UNPACK_PCX_FILE_SCREEN   # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcpcx.c, 66 bytes byte-identical (tools/modmatch.py)
+0x23595 load_pcc_palette         # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcpcx.c, 114 bytes byte-identical (tools/modmatch.py)
+0x23607 unpack_pcc_file_buffer   # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcpcx.c, 87 bytes byte-identical (tools/modmatch.py)
+0x2369f load_pcx_file            # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcpcx.c, 484 bytes byte-identical (tools/modmatch.py)
+0x23883 load_pcc_file_buffer     # CONFIRMED: topo debug info D:\doslib\rcpcx.c, 387 bytes byte-identical (tools/modmatch.py)
+0x23a06 create_pcc_buffer        # CONFIRMED: topo debug info D:\doslib\rcpcx.c, 113 bytes byte-identical (tools/modmatch.py)
+0x23a77 load_pcc_file_buffer2    # CONFIRMED: topo debug info D:\doslib\rcpcx.c, 241 bytes byte-identical (tools/modmatch.py)
+0x23b68 load_pcc_file            # CONFIRMED: topo debug info D:\doslib\rcpcx.c, 274 bytes byte-identical (tools/modmatch.py)
+0x23cfb get_pakket               # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcpcx.c, 100 bytes byte-identical (tools/modmatch.py)
+0x23d5f write_pcx_line           # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcpcx.c, 137 bytes byte-identical (tools/modmatch.py)
+0x23de8 pack_pcx_file            # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcpcx.c, 33 bytes byte-identical (tools/modmatch.py)
+0x23e09 special_save_pcx_file    # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcpcx.c, 245 bytes byte-identical (tools/modmatch.py)
+0x23f0c get_clipping_limit       # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c, 32 bytes byte-identical (tools/modmatch.py)
+0x23f2c set_clipping_limit       # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c, 157 bytes byte-identical (tools/modmatch.py)
+0x23fc9 set_clipping_toggle      # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c, 48 bytes byte-identical (tools/modmatch.py)
+0x23fff restore_blt_char         # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c, 553 bytes byte-identical (tools/modmatch.py)
+0x244a0 buffer_blt_char          # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c, 527 bytes byte-identical (tools/modmatch.py)
+0x253d3 pixel_set_textposition   # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcascii.c, 145 bytes byte-identical (tools/modmatch.py)
+0x2602b INIT_OBJECTS             # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcobj.c, 140 bytes byte-identical (tools/modmatch.py)
+0x260b7 set_object_anim          # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcobj.c, 242 bytes byte-identical (tools/modmatch.py)
+0x26c1c _cstart                  # CONFIRMED: RKLEUR debug info cstrt386, 655 bytes byte-identical (tools/modmatch.py)
+0x26ead __do_exit_with_msg_      # CONFIRMED: RKLEUR debug info cstrt386, 59 bytes byte-identical (tools/modmatch.py)
+0x278fa __prtf                   # CONFIRMED: RKLEUR debug info prtf, 927 bytes byte-identical (tools/modmatch.py)
+0x27c99 getprintspecs            # CONFIRMED: RKLEUR debug info prtf, 318 bytes byte-identical (tools/modmatch.py)
+0x27dd7 evalflags                # CONFIRMED: RKLEUR debug info prtf, 95 bytes byte-identical (tools/modmatch.py)
+0x27e36 far_strlen               # CONFIRMED: RKLEUR debug info prtf, 36 bytes byte-identical (tools/modmatch.py)
+0x27e5a far_other_strlen         # CONFIRMED: RKLEUR debug info prtf, 35 bytes byte-identical (tools/modmatch.py)
+0x27e7d fmt4hex                  # CONFIRMED: RKLEUR debug info prtf, 94 bytes byte-identical (tools/modmatch.py)
+0x27edb FixedPoint_Format        # CONFIRMED: RKLEUR debug info prtf, 245 bytes byte-identical (tools/modmatch.py)
+0x27fd7 formstring               # CONFIRMED: RKLEUR debug info prtf, 1257 bytes byte-identical (tools/modmatch.py)
+0x284c0 zupstr                   # CONFIRMED: RKLEUR debug info prtf, 24 bytes byte-identical (tools/modmatch.py)
+0x28889 __update_buffer          # CONFIRMED: RKLEUR debug info fseek, 66 bytes byte-identical (tools/modmatch.py)
+0x28a88 fg_mousefin              # CONFIRMED: RKLEUR debug info MOUSEFIN.ASM, 57 bytes byte-identical (tools/modmatch.py)
+0x29437 set_mouse_anim_frame     # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\mouse.c, 87 bytes byte-identical (tools/modmatch.py)
+0x295bb g_fg_mouse_set           # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\mouse.c, 469 bytes byte-identical (tools/modmatch.py)
+0x298ae SET_MOUSE_ANIM           # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\mouse.c, 270 bytes byte-identical (tools/modmatch.py)
+0x29a08 INIT_MOUSE_SYSTEM        # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\mouse.c, 314 bytes byte-identical (tools/modmatch.py)
+0x29b42 set_mouse_alloc_buffer_size # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\mouse.c, 66 bytes byte-identical (tools/modmatch.py)
+0x2a920 MEMORYMOVE               # CONFIRMED: RKLEUR debug info doscalls.asm, 43 bytes byte-identical (tools/modmatch.py)
+0x2a94b MEMORYSET                # CONFIRMED: RKLEUR debug info doscalls.asm, 50 bytes byte-identical (tools/modmatch.py)
+0x2a97d TPRINT                   # CONFIRMED: RKLEUR debug info doscalls.asm, 218 bytes byte-identical (tools/modmatch.py)
+0x2aa57 TEXTCURSOR               # CONFIRMED: RKLEUR debug info doscalls.asm, 34 bytes byte-identical (tools/modmatch.py)
+0x2aa7e DBUG                     # CONFIRMED: RKLEUR debug info doscalls.asm, 311 bytes byte-identical (tools/modmatch.py)
+0x2abb5 CHANGEDIRECTORY          # CONFIRMED: RKLEUR debug info doscalls.asm, 107 bytes byte-identical (tools/modmatch.py)
+0x2ac20 CD_INIT                  # CONFIRMED: RKLEUR debug info doscalls.asm, 188 bytes byte-identical (tools/modmatch.py)
+0x2acdc INWINDOWS                # CONFIRMED: RKLEUR debug info doscalls.asm, 543 bytes byte-identical (tools/modmatch.py)
+0x2aefb SETVOLUME                # CONFIRMED: RKLEUR debug info doscalls.asm, 1132 bytes byte-identical (tools/modmatch.py)
+0x2b367 INSTALLSERVICEROUTINE    # CONFIRMED: RKLEUR debug info doscalls.asm, 126 bytes byte-identical (tools/modmatch.py)
+0x2b3e5 RESTORESERVICEROUTINE    # CONFIRMED: RKLEUR debug info doscalls.asm, 193 bytes byte-identical (tools/modmatch.py)
+0x2b84f fg_initpm                # CONFIRMED: RKLEUR debug info INITPM.ASM, 781 bytes byte-identical (tools/modmatch.py)
+0x2bb5c fg_svgainit              # CONFIRMED: RKLEUR debug info SVGAINIT.ASM, 8135 bytes byte-identical (tools/modmatch.py)
+0x2db23 fg_erase                 # CONFIRMED: RKLEUR debug info ERASE.ASM, 427 bytes byte-identical (tools/modmatch.py)
+0x2dcce fg_vbinit                # CONFIRMED: RKLEUR debug info VBINIT.ASM, 30 bytes byte-identical (tools/modmatch.py)
+0x2de85 load_button_pcc          # CONFIRMED: RKLEUR debug info C:\PROTMOD\WINLIB\mgl2\fg2\rcbutton.c, 385 bytes byte-identical (tools/modmatch.py)
+0x2e9a2 copypart                 # CONFIRMED: RKLEUR debug info splitpat, 54 bytes byte-identical (tools/modmatch.py)
+0x2ecb0 SMACKWRAPCOPY            # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 128 bytes byte-identical (tools/modmatch.py)
+0x2ed30 SMACKWAIT                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 288 bytes byte-identical (tools/modmatch.py)
+0x2ee60 SMACKVOLUMEPAN           # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 160 bytes byte-identical (tools/modmatch.py)
+0x2ef00 SMACKSOUNDINTRACK        # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 112 bytes byte-identical (tools/modmatch.py)
+0x2ef70 SMACKTOBUFFERRECT        # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 640 bytes byte-identical (tools/modmatch.py)
+0x2f1f0 SMACKGOTO                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 48 bytes byte-identical (tools/modmatch.py)
+0x2f220 SMACKGETTRACKDATA        # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 316 bytes byte-identical (tools/modmatch.py)
+0x2f35c SMACKCOLORREMAP          # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 868 bytes byte-identical (tools/modmatch.py)
+0x2f6c0 SMACKCOLORTRANS          # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 32 bytes byte-identical (tools/modmatch.py)
+0x2f6e0 SMACKTOBUFFER            # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 544 bytes byte-identical (tools/modmatch.py)
+0x2f900 SMACKTOSCREEN            # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 1376 bytes byte-identical (tools/modmatch.py)
+0x2fe60 PutWidths                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 64 bytes byte-identical (tools/modmatch.py)
+0x2fea0 SMACKNEXTFRAME           # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 176 bytes byte-identical (tools/modmatch.py)
+0x2ff50 SMACKSUMMARY             # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 256 bytes byte-identical (tools/modmatch.py)
+0x30050 timeframe                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 288 bytes byte-identical (tools/modmatch.py)
+0x30170 SMACKDOFRAME             # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 224 bytes byte-identical (tools/modmatch.py)
+0x30250 doskip                   # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 112 bytes byte-identical (tools/modmatch.py)
+0x302c0 soundnext                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 656 bytes byte-identical (tools/modmatch.py)
+0x30550 SMACKCLOSE               # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 336 bytes byte-identical (tools/modmatch.py)
+0x306a0 SMACKSOUNDONOFF          # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 528 bytes byte-identical (tools/modmatch.py)
+0x308b0 SMACKFRAMERATE           # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 32 bytes byte-identical (tools/modmatch.py)
+0x308e0 SMACKOPEN                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 2128 bytes byte-identical (tools/modmatch.py)
+0x31130 GetFirstTrack            # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 48 bytes byte-identical (tools/modmatch.py)
+0x31160 soundopen                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 640 bytes byte-identical (tools/modmatch.py)
+0x313e0 setuptheframe            # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 864 bytes byte-identical (tools/modmatch.py)
+0x31740 gotoframe                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 624 bytes byte-identical (tools/modmatch.py)
+0x319b0 readframe                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 64 bytes byte-identical (tools/modmatch.py)
+0x319f0 blockread                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 688 bytes byte-identical (tools/modmatch.py)
+0x31ca0 backgroundload           # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 272 bytes byte-identical (tools/modmatch.py)
+0x31db0 smkmalloc                # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\smackinp.c, 41 bytes byte-identical (tools/modmatch.py)
+0x31dd9 fg_getmode               # CONFIRMED: RKLEUR debug info GETMODE.ASM, 219 bytes byte-identical (tools/modmatch.py)
+0x3215d fg_measure               # CONFIRMED: RKLEUR debug info MEASURE.ASM, 151 bytes byte-identical (tools/modmatch.py)
+0x321f4 fg_stall                 # CONFIRMED: RKLEUR debug info STALL.ASM, 77 bytes byte-identical (tools/modmatch.py)
+0x32c78 trans_cpy                # CONFIRMED: RKLEUR debug info cpy.asm, 85 bytes byte-identical (tools/modmatch.py)
+0x32dbc __Init_Argv              # CONFIRMED: RKLEUR debug info initargv, 193 bytes byte-identical (tools/modmatch.py)
+0x32e7d _SplitParms              # CONFIRMED: RKLEUR debug info initargv, 271 bytes byte-identical (tools/modmatch.py)
+0x32f8c _MemAllocator            # CONFIRMED: RKLEUR debug info memalloc, 168 bytes byte-identical (tools/modmatch.py)
+0x33034 _MemFree                 # CONFIRMED: RKLEUR debug info memalloc, 267 bytes byte-identical (tools/modmatch.py)
+0x3313f __unlink                 # CONFIRMED: RKLEUR debug info grownear, 81 bytes byte-identical (tools/modmatch.py)
+0x33190 __FreeDPMIBlocks         # CONFIRMED: RKLEUR debug info grownear, 92 bytes byte-identical (tools/modmatch.py)
+0x331ec __ReAllocDPMIBlock       # CONFIRMED: RKLEUR debug info grownear, 255 bytes byte-identical (tools/modmatch.py)
+0x332eb __LinkUpNewMHeap         # CONFIRMED: RKLEUR debug info grownear, 116 bytes byte-identical (tools/modmatch.py)
+0x3335f __LastFree               # CONFIRMED: RKLEUR debug info grownear, 80 bytes byte-identical (tools/modmatch.py)
+0x333af RationalAlloc            # CONFIRMED: RKLEUR debug info grownear, 209 bytes byte-identical (tools/modmatch.py)
+0x33480 __CreateNewNHeap         # CONFIRMED: RKLEUR debug info grownear, 176 bytes byte-identical (tools/modmatch.py)
+0x33530 __ExpandDGROUP           # CONFIRMED: RKLEUR debug info grownear, 332 bytes byte-identical (tools/modmatch.py)
+0x3367c __AdjustAmount           # CONFIRMED: RKLEUR debug info grownear, 125 bytes byte-identical (tools/modmatch.py)
+0x33730 __setEFGfmt              # CONFIRMED: topo debug info setefg, 28 bytes byte-identical (tools/modmatch.py)
+0x339b0 __init_8087              # CONFIRMED: RKLEUR debug info chk8087, 49 bytes byte-identical (tools/modmatch.py)
+0x339eb __chk8087                # CONFIRMED: RKLEUR debug info chk8087, 74 bytes byte-identical (tools/modmatch.py)
+0x33c85 docloseall               # CONFIRMED: RKLEUR debug info ioexit, 88 bytes byte-identical (tools/modmatch.py)
+0x33e09 fg_mouseini              # CONFIRMED: RKLEUR debug info MOUSEINI.ASM, 3576 bytes byte-identical (tools/modmatch.py)
+0x34c01 fg_mouselim              # CONFIRMED: RKLEUR debug info MOUSELIM.ASM, 142 bytes byte-identical (tools/modmatch.py)
+0x34c8f fg_mousemov              # CONFIRMED: RKLEUR debug info MOUSEMOV.ASM, 166 bytes byte-identical (tools/modmatch.py)
+0x35b6f dos_get_dbcs_lead_table  # CONFIRMED: RKLEUR debug info isdbcs, 269 bytes byte-identical (tools/modmatch.py)
+0x35e10 DEFSMACKTIMERSETUP       # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\sndnone.c, 176 bytes byte-identical (tools/modmatch.py)
+0x35ed0 DEFWINSMACKTIMERREAD     # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\sndnone.c, 32 bytes byte-identical (tools/modmatch.py)
+0x35ef0 DEFSMACKTIMERREAD        # CONFIRMED: RKLEUR debug info D:\DEVEL\PROJECTS\SMACK\sndnone.c, 61 bytes byte-identical (tools/modmatch.py)
+0x35f68 calc_yday                # CONFIRMED: RKLEUR debug info timeutil, 229 bytes byte-identical (tools/modmatch.py)
+0x3604d check_order              # CONFIRMED: RKLEUR debug info timeutil, 52 bytes byte-identical (tools/modmatch.py)
+0x36344 time_less                # CONFIRMED: RKLEUR debug info timeutil, 48 bytes byte-identical (tools/modmatch.py)
+0x36508 tryOSTimeZone            # CONFIRMED: RKLEUR debug info tzset, 24 bytes byte-identical (tools/modmatch.py)
+0x36565 parse_time               # CONFIRMED: RKLEUR debug info tzset, 36 bytes byte-identical (tools/modmatch.py)
+0x36589 parse_offset             # CONFIRMED: RKLEUR debug info tzset, 297 bytes byte-identical (tools/modmatch.py)
+0x366b2 parse_rule               # CONFIRMED: RKLEUR debug info tzset, 466 bytes byte-identical (tools/modmatch.py)
+0x36884 fg_waitfor               # CONFIRMED: RKLEUR debug info WAITFOR.ASM, 62 bytes byte-identical (tools/modmatch.py)
+0x36905 clock_value              # CONFIRMED: RKLEUR debug info clock, 91 bytes byte-identical (tools/modmatch.py)
+0x3699c __CommonInit             # CONFIRMED: RKLEUR debug info cinit, 105 bytes byte-identical (tools/modmatch.py)
+0x36e00 _EFG_Format              # CONFIRMED: RKLEUR debug info efgfmt, 234 bytes byte-identical (tools/modmatch.py)
+0x36eea forcedecpt               # CONFIRMED: RKLEUR debug info efgfmt, 95 bytes byte-identical (tools/modmatch.py)
+0x36f58                          # CONFIRMED: RKLEUR debug info emu387, 888 bytes byte-identical (tools/modmatch.py)
+0x372d0 _int7_pl3                # CONFIRMED: RKLEUR debug info emu387, 36 bytes byte-identical (tools/modmatch.py)
+0x372f4 _int7_X32VM              # CONFIRMED: RKLEUR debug info emu387, 76 bytes byte-identical (tools/modmatch.py)
+0x37340 _int7                    # CONFIRMED: RKLEUR debug info emu387, 11838 bytes byte-identical (tools/modmatch.py)
+0x3a511 stop_mod                 # CONFIRMED: RKLEUR debug info C:\PROTMOD\SOUNDLIB\wc32\mod\tracker.c, 24 bytes byte-identical (tools/modmatch.py)
+0x3a56d init                     # CONFIRMED: RKLEUR debug info inirmsel, 244 bytes byte-identical (tools/modmatch.py)
+0x3a661 fini                     # CONFIRMED: RKLEUR debug info inirmsel, 40 bytes byte-identical (tools/modmatch.py)
+0x3a6d7 __int23_handler          # CONFIRMED: RKLEUR debug info sigsy, 149 bytes byte-identical (tools/modmatch.py)
+0x3a76c __int_ctrl_break_handler # CONFIRMED: RKLEUR debug info sigsy, 120 bytes byte-identical (tools/modmatch.py)
+0x3a7e4 __DPMI_hosted            # CONFIRMED: RKLEUR debug info sigsy, 148 bytes byte-identical (tools/modmatch.py)
+0x3ac9c fdiv_main_routine        # CONFIRMED: RKLEUR debug info chipd32, 279 bytes byte-identical (tools/modmatch.py)
+0x3b3be DoEFormat                # CONFIRMED: RKLEUR debug info ftos, 163 bytes byte-identical (tools/modmatch.py)
+0x3b461 DoFFormat                # CONFIRMED: RKLEUR debug info ftos, 99 bytes byte-identical (tools/modmatch.py)
+0x3b4c4 AdjField                 # CONFIRMED: RKLEUR debug info ftos, 113 bytes byte-identical (tools/modmatch.py)
+0x3b535 _FtoS                    # CONFIRMED: RKLEUR debug info ftos, 570 bytes byte-identical (tools/modmatch.py)
+0x3d9a0 SmackDoTables            # CONFIRMED: RKLEUR debug info unsmack.ASM, 11392 bytes byte-identical (tools/modmatch.py)
+0x40620 Unsmack                  # CONFIRMED: RKLEUR debug info unsmack.ASM, 976 bytes byte-identical (tools/modmatch.py)
+0x409f0 SmackDoPCM               # CONFIRMED: RKLEUR debug info unsmack.ASM, 2096 bytes byte-identical (tools/modmatch.py)
+0x41220 SmackGetSizeDeltas       # CONFIRMED: RKLEUR debug info unsmack.ASM, 32 bytes byte-identical (tools/modmatch.py)
+0x41240 SmackGetRect             # CONFIRMED: RKLEUR debug info unsmack.ASM, 288 bytes byte-identical (tools/modmatch.py)
+0x41360 SmackRemapTables         # CONFIRMED: RKLEUR debug info unsmack.ASM, 208 bytes byte-identical (tools/modmatch.py)

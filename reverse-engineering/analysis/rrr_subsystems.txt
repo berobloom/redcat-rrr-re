@@ -4,14 +4,14 @@
 
 ## Sound
 snd_track_free snd_play play_fx sound_init
-wav_lookup blaster_port blaster_irq blaster_dma snd_cfg_load snd_cfg_save sound_on
+wav_lookup get_env_port get_env_irq get_env_dma snd_cfg_load snd_cfg_save sound_on
 
 ## Race flow and results
 init_game finish_check start_lights main race_end winner_film podium
 banner goodbye screenshot next_module
 
 ## View, sprites and HUD
-draw_view sort_draw_order blit_sprite blit_sprite_trans trans_generate trans_save trans_load
+draw_view sort_draw_order BLT_SPRITE blit_sprite_trans trans_generate trans_save trans_load
 camera_follow init_anims switch_anims hud_update
 load_object_anims free_object_anims load_object_anims_half free_object_anims_half
 load_rc_drive_anims free_rc_drive_anims load_rc_drive_anims_half free_rc_drive_anims_half
@@ -20,7 +20,7 @@ load_muis_drive_anims free_muis_drive_anims load_muis_drive_anims_half free_muis
 load_rc_crash_anims free_rc_crash_anims load_rc_crash_anims_half free_rc_crash_anims_half
 load_bull_crash_anims free_bull_crash_anims load_bull_crash_anims_half free_bull_crash_anims_half
 load_muis_crash_anims free_muis_crash_anims load_muis_crash_anims_half free_muis_crash_anims_half
-order_clear order_alloc order_insert_before order_add order_has nearest_colour camera_start
+order_clear order_alloc insert_order add_to_order in_order lookup_color camera_start
 hud_count draw_hud_counts
 
 ## Racers and computer drivers
@@ -52,5 +52,5 @@ high_load
 ## Never called
 # No call, jmp or stored pointer reaches these (rrr_names.txt). The raceanim.c set functions the game
 # does not call stay with their family under View.
-copy_to_strbuf open_file movie_dir_exists movie_dir_make step_and_draw_view camera_ease_to on_screen
+make_filename open_file cd_dir_exists cd_dir_create step_and_draw_view camera_ease_to on_screen
 new_orb_pickup orb_pickup_tick still_smoke_tick next_module_set next_module_of

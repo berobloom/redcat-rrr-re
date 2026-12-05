@@ -7,6 +7,11 @@ Sources, each a byte-for-byte match with fixups masked:
   1. tools/modmatch.py REKEN.EXE RRR.EXE --funcs: REKEN's Watcom debug block names its modules
      (C:\\PROTMOD\\WINLIB\\..., C:\\PROTMOD\\SOUNDLIB\\..., Fastgraph's *.ASM, clib) and their
      functions; each piece found in RRR takes REKEN's module name.
+  1b. The same with Kleurboek's RKLEUR.EXE, then Stedentocht's topo.exe (research/discoveries.md
+     "Sibling Davilex titles"; .work/extra/, AGENTS.md Setup), for what REKEN does not find: their
+     debug blocks name Davilex modules REKEN's copy compiled differently, the Davilex smacker.c
+     wrapper, and RAD's Smacker sources (D:\\DEVEL\\PROJECTS\\SMACK\\*.c). Stedentocht's WINLIB
+     is D:\\doslib\\*.c (the same modules as C:\\PROTMOD\\WINLIB). Skipped when not extracted.
   2. tools/wc/libmatch.py -l with Watcom 10.6's CLIB3R, MATH387R, EMU387 and MATH3R.
   3. Smacker: SMACKER below, two ranges REKEN lacks and INTRO, RRRMENU and install.exe share
      byte for byte; the first is called only from Davilex's smacker.c wrapper (SMACKER_C), the
@@ -17,7 +22,7 @@ Sources, each a byte-for-byte match with fixups masked:
      file (rrr_funcs.tsv's source column: rctools.c, fileio.c, smacker.c, ...) is owned by
      `davilex-diff`: that module's code, compiled differently from REKEN's copy (not byte-matched).
 The TSV's evidence column says which of these gave the owner: libmatch (the Watcom 10.6 LIB itself),
-reken (the same bytes as REKEN's module of that name: Watcom start-up and emu387 are only that,
+reken / rkleur / topo (the same bytes as that program's module of that name: Watcom start-up and emu387 are only that,
 10.6's EMU387.LIB and cstrt386 _TEXT do not match), smacker, strings, or - (unknown).
 A range found by both 1 and 2 keeps the libmatch name (the library module is the stronger
 evidence). What nothing finds is `unknown`. Owners are classed:
@@ -74,11 +79,18 @@ def check_smacker():
     return n
 
 
-def klass(name, lib=None):
+SIBLINGS = [('rkleur', '.work/extra/kleurboek/RKLEUR.EXE'), ('topo', '.work/extra/stedentocht/topo.exe')]
+
+
+def klass(name, lib=None, at=None):
     if lib:
         return 'startup' if name in STARTUP else lib
+    if at is not None and any(s <= at < e for s, e in SMACKER):
+        return 'smacker'
     mod = name.split()[0]
-    if 'WINLIB' in mod:
+    if 'SMACK\\' in mod:
+        return 'smacker'
+    if 'WINLIB' in mod or mod.startswith('D:\\doslib\\'):
         return 'winlib'
     if 'SOUNDLIB' in mod:
         return 'soundlib'
@@ -95,19 +107,21 @@ def klass(name, lib=None):
 
 def main():
     spans = []          # (start, end, class, name, source)
-    out = subprocess.run([PY, os.path.join(TOOLS, 'modmatch.py'), os.path.join(ROOT, '.work/iso/REKEN.EXE'),
-                          os.path.join(ROOT, '.work/iso/RRR.EXE'), '--funcs', '--tsv'],
-                         capture_output=True, text=True, check=True).stdout
-    for line in out.splitlines():
-        if line.startswith('#'):
-            continue
-        src, size, hits, name = line.split('\t')
-        size = int(size, 16)
-        if hits == '-' or ',' in hits:
-            continue
-        a = int(hits, 16)
-        if a >= LIB_START:
-            spans.append((a, a + size, klass(name), name, 'reken'))
+    progs = [('reken', '.work/iso/REKEN.EXE')] + [p for p in SIBLINGS if os.path.exists(os.path.join(ROOT, p[1]))]
+    for tag, exe in progs:
+        out = subprocess.run([PY, os.path.join(TOOLS, 'modmatch.py'), os.path.join(ROOT, exe),
+                              os.path.join(ROOT, '.work/iso/RRR.EXE'), '--funcs', '--tsv'],
+                             capture_output=True, text=True, check=True).stdout
+        for line in out.splitlines():
+            if line.startswith('#'):
+                continue
+            src, size, hits, name = line.split('\t')
+            size = int(size, 16)
+            if hits == '-' or ',' in hits or (tag != 'reken' and size < 24):
+                continue        # a sibling's short piece can match by chance (10-byte help stubs did)
+            a = int(hits, 16)
+            if a >= LIB_START:
+                spans.append((a, a + size, klass(name, at=a), name, tag))
     for cls, lib in LIBS:
         out = subprocess.run([PY, os.path.join(TOOLS, 'wc', 'libmatch.py'), '-l', 'rrr', lib],
                              capture_output=True, text=True).stdout
@@ -120,9 +134,9 @@ def main():
     calls = check_smacker()
     for s, e in SMACKER:
         spans.append((s, e, 'smacker', 'Smacker player 2.1e-2.1j (called from smacker.c %d times)' % calls, 'smacker'))
-    # one owner per byte: libmatch first, then reken, then smacker
+    # one owner per byte: libmatch first, then reken, the siblings, then the Smacker ranges
     owner = {}
-    order = {'libmatch': 0, 'reken': 1, 'smacker': 2}
+    order = {'libmatch': 0, 'reken': 1, 'rkleur': 2, 'topo': 3, 'smacker': 4}
     for s, e, c, n, src in sorted(spans, key=lambda t: order[t[4]]):
         for a in range(s, e):
             owner.setdefault(a, (c, n, src))

@@ -26,7 +26,7 @@ int alloc_object(void)
 void free_object(int n)
 {
     if (n >= 6 && n <= 306) {
-        fn_261a9(n);
+        hide_object(n);
         objects[n].frame = 0;
         objects[n].period = -1;
         free_objects++;

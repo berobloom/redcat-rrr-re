@@ -43,7 +43,7 @@ struct rrrio {
     int  f220, f224;
 };
 
-/* an object slot, 16 bytes, 306 of them at [objects] (research/discoveries.md, objects_tick) */
+/* an object slot, 16 bytes, 306 of them at [objects] (research/discoveries.md, DO_OBJECT_ANIM_CYCLE) */
 struct object {
     short period;               /* +0: tick period, -1 = free */
     short sprite;               /* +2: sprite slot */
@@ -76,7 +76,7 @@ struct body {
 
 /* ---- functions not rebuilt yet --------------------------------------------------------------- */
 
-void fn_261a9(int n);
+void hide_object(int n);
 void rc_error(char *fmt, ...);
 void debug_printf(char *fmt, ...);
 short check_arg_strs(char *opt, short argc, char **argv);            /* 0x1bc7f, stdlib.c */
@@ -85,7 +85,7 @@ int fn_1c5e4(short port, short irq, short dma);
 void fn_1c85b(int stereo);
 /* 0x1d2a6 is literally `mov [0x5fe99], eax; ret`, so it clobbers only EAX, and `modify exact`
    (plain `modify` only adds to the default clobber set) lets sound_init 0x1043a reuse the
-   ECX/EBX/EDX it set for this call as easy_init's arguments, which is what the game does at
+   ECX/EBX/EDX it set for this call as fast_snd_init's arguments, which is what the game does at
    0x10624-0x10638. Watcom materialises arguments in reverse parm order, so the list is written back
    to front to land the game's EAX,ECX,EBX,EDX; the registers holding the values do not change.
    watcom-levers.md, open question 26. */
@@ -99,7 +99,7 @@ int play_sound_fx(int track, int sample, unsigned char vol);  /* 0x1ec03, sndbuf
                                                  calls it from main.c */
 void fn_1f579(void);
 void fn_1f5a0(void);
-int easy_init(int a, int n, int *handles, char **names, int last);   /* 0x20b80 */
+int fast_snd_init(int a, int n, int *handles, char **names, int last);   /* 0x20b80 */
 void __cdecl fg_makepcx(int x0, int x1, int y0, int y1, char *name);   /* 0x20d1f, Fastgraph */
 void goodbye(void);
 int sound_init(short argc, char **argv);
@@ -122,7 +122,7 @@ int trans_save(char *name);
 short fn_24a9a(char *name);
 void fn_246b5(char *name);
 #pragma aux fn_246b5 parm routine [] modify [eax ecx edx];
-void rcascii_printf(int x, int y, char *fmt, ...);   /* 0x200b0: rctools.c, sprintf + rcascii */
+void pixel_printf(int x, int y, char *fmt, ...);   /* 0x200b0: rctools.c, sprintf + rcascii */
 void fn_24879(int a);
 #pragma aux fn_24879 parm routine [] modify [eax ecx edx];
 void fn_24942(int a);
@@ -157,8 +157,8 @@ int key_pressed(int scancode);
 void mix_stop_track(int track);
 void draw_hud_counts(void);
 int switch_anims(void);
-void objects_tick(void);
-#pragma aux objects_tick modify [eax ebx ecx edx];
+void DO_OBJECT_ANIM_CYCLE(void);
+#pragma aux DO_OBJECT_ANIM_CYCLE modify [eax ebx ecx edx];
 void camera_follow(int racer);
 
 void joystick_to_keys(void);
@@ -172,9 +172,9 @@ void high_score(char *name, int points);
 void winner_film(int racer);
 void podium(int quit);
 void draw_tile(int tile, int x, int y);                       /* 0x1fa94 */
-void __cdecl blit_sprite(void *dst, unsigned char *src, int x, int y, int w, int h, int skip, int pitch);
+void __cdecl BLT_SPRITE(void *dst, unsigned char *src, int x, int y, int w, int h, int skip, int pitch);
 void __cdecl blit_sprite_trans(void *dst, unsigned char *src, unsigned char *trans, int x, int y, int w, int h, int skip, int pitch);
-void __cdecl present_view(int x0, int x1, int y0, int y1, int sx, int sy);
+void __cdecl fg_vbpaste(int x0, int x1, int y0, int y1, int sx, int sy);
 void draw_frame(void *dst, void *img, int x, int y, int w, int h);  /* 0x2425d */
 void delay_ms(int ms);
 #pragma aux delay_ms parm routine [] modify [eax ebx edx];   /* its own code: ECX kept */
@@ -316,14 +316,14 @@ extern struct object *objects;              /* 0x804b8 */
 /* order.c */
 int order_clear(void);
 int order_alloc(void);
-int order_insert_before(int e, int n);
-int order_add(int sprite, int key);
-int order_has(int sprite);
+int insert_order(int e, int n);
+int add_to_order(int sprite, int key);
+int in_order(int sprite);
 int sort_draw_order(void);
 
 /* shade.c */
 extern unsigned char  palette[256][3];      /* 0x7fd38 */
-unsigned char nearest_colour(unsigned char r, unsigned char g, unsigned char b);
+unsigned char lookup_color(unsigned char r, unsigned char g, unsigned char b);
 
 
 /* raceanim.c and the animation library it calls */
@@ -341,8 +341,8 @@ extern char           rc_crash_anims[];
 extern char           bull_crash_anims[];
 extern char           muis_crash_anims[];
 short init_animations(void *list);   /* 0x25a9d, WINLIB rcobj.c (src/lib/rcobj.c); was fn_25a9d */
-short fn_26782(int path, int n);
-short load_mem_images(int img, int ind, void *buf);
+short init_mem_images(int path, int n);
+short use_mem_images(int img, int ind, void *buf);
 void disable_mem_images(void *buf);
 void RESET_ANIM_BASE(void);
 #pragma aux RESET_ANIM_BASE modify [eax ebx ecx edx];
@@ -397,7 +397,7 @@ struct script {                             /* 24 bytes: one waypoint action of 
 extern struct script  script2[][30];        /* 0x57c90: Brutus (racer 2), per world */
 extern struct script  script4[][30];        /* 0x5bd40: Snitch (racer 4) */
 int ai_script_find(int racer, int n);
-void smk_play(void *buf, int x, int y, int w, int h, char *name, int flags, int track, int sample);
+void buffer_play_smack_sound_xy(void *buf, int x, int y, int w, int h, char *name, int flags, int track, int sample);
 extern int            module_table[][4];    /* 0x57c30: [world][stage - 1], 0 = module off */
 int next_module(int set, int world, int groep);
 struct high {                               /* 38 bytes: one RRRHIGH.DAT entry */

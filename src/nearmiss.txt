@@ -11,13 +11,13 @@
 # 2026-12-05: no line has an empty status any more; the first OPEN line is the near-miss work
 # item. clear_repeats 0x35524 was SKIPped 2026-12-05 after its 4th session.
 
-0 0x11bb4 blit_sprite  ASM: one of the game's own assembly modules, nothing to match in C. Evidence:
+0 0x11bb4 BLT_SPRITE  ASM: one of the game's own assembly modules, nothing to match in C. Evidence:
    one of only two `enter` stack frames in all of 0x10010-0x1B915 (with blit_sprite_trans 0x17d94 -
    capstone scan, research/discoveries.md "Executables"); it re-reads its arguments from EBP every
    row, keeps the loop counters in registers, and pads with four-NOP alignment runs, none of which
    -3r -s -ox produces (every other function of the range addresses its arguments through ESP).
    Prototype in src/rrr.h, called by draw_view in src/new2io.c; name evidence in rrr_names.txt.
-0 0x17d94 blit_sprite_trans  ASM: same class as blit_sprite 0x11bb4 (the other `enter` frame of the
+0 0x17d94 blit_sprite_trans  ASM: same class as BLT_SPRITE 0x11bb4 (the other `enter` frame of the
    range, EBP-relative arguments re-read per row, NOP padding) - dst = trans[dst*256 + src], skips
    0xFF, trans 0x70f90. Assembly module, not C, so not a match to chase.
 
@@ -217,7 +217,7 @@ reach. ON: 2026-11-29 20 variants (argint, framecast, framensu, testzero,
 0 0x1043a sound_init  MATCH 2026-11-28: `#pragma aux fn_1d2a6 parm [edx][ebx][ecx][eax] modify exact
    [eax]` in src/rrr.h. Two facts, both measured: fn_1d2a6 0x1d2a6 is `mov [0x5fe99],eax; ret` so it
    clobbers only EAX, and `modify exact` (not plain `modify`, which only ADDS to the default clobber
-   set - that is why the 2026-11-27 probes did nothing) is what lets easy_init 0x20b80 reuse the
+   set - that is why the 2026-11-27 probes did nothing) is what lets fast_snd_init 0x20b80 reuse the
    ECX/EBX/EDX arguments of the fn_1d2a6 call 16 bytes earlier (10 -> 2 rows). The last 2 rows were
    the order of the four argument loads: the game materialises EAX,ECX,EBX,EDX (0x10624), WCC emits
    the parm list back to front, so the declaration lists the parameters in reverse register order and

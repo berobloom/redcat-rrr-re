@@ -355,6 +355,16 @@ Three more Davilex Redcat discs, extracted with `7z x -o.work/extra/<dir>` from 
   add_to_order, 0x11ae3 in_order. shade.c: 0x11c11 lookup_color (src: nearest_colour).
   menuanim.c: 0x15c02 init_anims. **cpy732.asm `_BLT_SPRITE` = blit_sprite 0x11bb4**, the assembly
   function; topo also links trans.asm, LIKELY blit_sprite_trans 0x17d94's source (not a byte match).
+- Applied 2026-12-05: `tools/libmap.py` takes RKLEUR and topo as sources after REKEN (davilex-diff
+  14,975 -> 3,239 bytes, unknown 8,035 -> 1,337), 176 new names in rrr_names.txt, and 20 renames in
+  rrr_names.txt, rrr_subsystems.txt and src/ (older notes keep the old names): copy_to_strbuf ->
+  make_filename, movie_dir_exists -> cd_dir_exists, movie_dir_make -> cd_dir_create, blaster_port/
+  irq/dma -> get_env_port/irq/dma, order_insert_before -> insert_order, order_add -> add_to_order,
+  order_has -> in_order, blit_sprite -> BLT_SPRITE, nearest_colour -> lookup_color, rcascii_printf ->
+  pixel_printf, easy_init -> fast_snd_init, smk_play -> buffer_play_smack_sound_xy, fileio_close ->
+  xvga_src_fclose, objects_tick -> DO_OBJECT_ANIM_CYCLE, fn_261a9 -> hide_object, load_mem_images ->
+  use_mem_images, fn_26782 -> init_mem_images, present_view -> fg_vbpaste (Fastgraph's
+  VBPASTE.ASM, not game code).
 - The rest of topo's engine modules (new2io.c, map.c, init.c, main.c's INIT_GAME/main) do not match
   byte for byte: rebuilt for another game. They are name candidates for RRR's functions by
   similarity, not by identity. No similarity match has been run yet.
