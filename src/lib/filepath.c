@@ -1,9 +1,8 @@
 /* filepath.c - Davilex WINLIB (C:\PROTMOD\WINLIB\mgl2\fg2\filepath.c): which drive the game's
-   data files are on. Its two `winlib` rows in rrr_libmap.tsv (RRR.EXE's bytes equal REKEN's copy):
-   is_cdrom_drive 0x217bf-0x21815 - a 5-row near miss, see its note - and file_path
-   0x218e4-0x2198f, MATCH. REKEN's debug info names four functions for filepath.c; the other two,
-   get_cd_drive and locate_cd_rom, are RRR's own variants in RRR.EXE (row "davilex-diff"
-   0x21815-0x218e4, which writes the two globals below) and are not in this file. REKEN writes the
+   data files are on. All four functions the siblings' debug info (RKLEUR, topo, REKEN) names for
+   filepath.c, in address order: get_cd_drive 0x217b9, is_cdrom_drive 0x217bf (a 5-row near miss,
+   see its note), locate_cd_rom 0x21815 (RRR's own variant, rrr_libmap's `unknown` row) and
+   file_path 0x218e4, then the module's _DATA. REKEN writes the
    names with WCC's register-call decoration (`is_cdrom_drive_`), so the C names have none. */
 #include <ctype.h>
 #include <stdio.h>
@@ -20,7 +19,14 @@ extern char __IsTable[];                    /* 0x551e0 */
    stores the drive letter) and a pointer at 0x60038 (0x21845 stores the CONST 0x52bf3), and
    file_path 0x21959/0x2195f reads them back as _makepath's drive and dir. */
 extern char cd_drive[];                     /* 0x7f96c */
-extern char *cd_directory;                  /* 0x60038 */
+/* filepath.c's _DATA, 0x60038-0x60044: the siblings' `_cd_directory`, then two message pointers of
+   RRR's own (their names are SPECULATIVE) that locate_cd_rom prints. */
+char *cd_directory = "";                                    /* 0x60038 */
+char *cd_not_found_msg = "CD-ROM drive niet gevonden!\n";   /* 0x6003c */
+char *cd_wrong_msg = "Incorrecte CD-ROM gevonden!\n";       /* 0x60040 */
+
+extern int access(const char *path, int mode);  /* 0x2e967, clib */
+extern void exit(int status);                   /* 0x20cf1, clib (a register call) */
 
 extern void debugmsg(const char *fmt, ...);  /* 0x1f063, WINLIB rctools.c; cdecl (pushed args) */
 
@@ -41,7 +47,15 @@ int ifs_drive_types(int fn, int drive);
    kept), aux `modify` lists +esi/+ebx/+edi/exact (5-14), `int n`/`unsigned int n`/`char n`,
    declaration order, `d - 'A'` as the call argument (8), `parm [edi]` with `n` passed (compile
    error), if/else arm order, `if (r != 0)`, `int r` with `(unsigned int)r <= 0`. */
-int is_cdrom_drive(unsigned char drive)
+/* 0x217b9 (RKLEUR/topo/REKEN filepath.c get_cd_drive_, first in the module). */
+char get_cd_drive(void)
+{
+    return cd_drive[0];
+}
+
+/* short: locate_cd_rom tests the result with `cmp ax,1` (0x21884); the function's own bytes are
+   the same either way. */
+short is_cdrom_drive(unsigned char drive)
 {
     unsigned char d;
     unsigned int r;
@@ -59,6 +73,44 @@ int is_cdrom_drive(unsigned char drive)
     if (r <= 0)
         return 0;
     return 1;
+}
+
+/* 0x21815, locate_cd_rom_ (the siblings' third filepath.c function; RRR's own variant). Finds the
+   drive holding dir\name: NOCD in the environment names it, otherwise drives C to Y are tried with
+   access(). No CD-ROM drive, or the file not on the first one, ends the program. The `return`
+   after the first exit(1) is what lets WCC share one printf/exit tail between the two messages
+   (0x218b1 `push [cd_wrong_msg]; jmp 0x218c6`); without it the loop's copy is not merged
+   (21 rows), and an if/else around the access() test matches as well. */
+void locate_cd_rom(char *dir, char *name)
+{
+    char path[144];
+    unsigned char d;
+
+    if (dir) {
+        cd_directory = dir;
+        sprintf(path, "x:%s\\%s", dir, name);
+    } else {
+        cd_directory = "\\";
+        sprintf(path, "x:\\%s", name);
+    }
+    if (getenv("NOCD")) {
+        cd_drive[0] = *getenv("NOCD");
+        return;
+    }
+    for (d = 'C'; d < 'Z'; d++) {
+        if (is_cdrom_drive(d) == 1) {
+            cd_drive[0] = d;
+            path[0] = d;
+            debugmsg("cdromcheckname=%s\n", path);
+            if (!access(path, 0))
+                return;
+            printf("%s\n", cd_wrong_msg);
+            exit(1);
+            return;
+        }
+    }
+    printf("%s\n", cd_not_found_msg);
+    exit(1);
 }
 
 char *file_path(char *path, const char *name)

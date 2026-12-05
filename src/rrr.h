@@ -104,7 +104,7 @@ void __cdecl fg_makepcx(int x0, int x1, int y0, int y1, char *name);   /* 0x20d1
 void goodbye(void);
 int install_sound_manager(short argc, char **argv);
 void fn_1f210(int a);
-void cd_check(char *dir, char *name);                         /* 0x21815 */
+void locate_cd_rom(char *dir, char *name);                     /* 0x21815 */
 void fn_1f1fe(int a);
 void fn_1f204(int a);
 void fn_1f222(int h, int w);

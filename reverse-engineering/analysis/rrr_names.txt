@@ -366,7 +366,7 @@
 0x6c970 tracks               # CONFIRMED (code): int[4], sample per sound track, -1 = none
 0x7f95e screen_w             # LIKELY: short, screenshot's x range
 0x7f962 screen_h             # LIKELY: short, screenshot's y range
-0x21815 cd_check             # LIKELY: (dir, name): tries drives C..Z for NAME with access(), getenv("NOCD") skips it, exits with a message when not found
+0x21815 cd_check             # superseded: see locate_cd_rom below
 0x55400 font12_name          # CONFIRMED (code): "ascii12.img", the first ascii set init_game loads and selects
 0x5591d font20_name          # CONFIRMED (code): "ascii20.img", the second ascii set
 0x55fb8 view_size            # STRONGLY SUPPORTED: draw_view's view size 0/1/2 (600x400, 540x360, 480x320); init_game sets 0 (discoveries.md)
@@ -1295,4 +1295,10 @@
 0x5fe05 fatal_format             # SPECULATIVE name; CONFIRMED role: stdlib.c _DATA char* to "\afatale fout: %s.\n", fatal_exit's printf format (0x1bee2)
 0x5fe09 fatal_heading            # SPECULATIVE name; CONFIRMED role: stdlib.c _DATA char* to "Het programma kon niet verder gaan vanwege de volgende fout:\n", logged by fatal_exit (0x1bf17)
 0x1be78 fatal_exit               # CONFIRMED: topo's D:\doslib\stdlib.c fatal_exit_ follows do_exit_proc_ (this slot); REKEN's name too (src/ callers spell it rc_error)
+0x217b9 get_cd_drive             # CONFIRMED: RKLEUR, topo and REKEN filepath.c get_cd_drive_, first of the module (before is_cdrom_drive_); 6 bytes returning cd_drive
+0x21815 locate_cd_rom            # CONFIRMED: RKLEUR, topo and REKEN filepath.c locate_cd_rom_, between is_cdrom_drive_ and file_path_ (src/ called it cd_check); RRR's own variant
+0x60038 cd_directory             # CONFIRMED: the siblings' filepath.c `_cd_directory`; first of RRR's filepath.c _DATA
+0x6003c cd_not_found_msg         # SPECULATIVE name; CONFIRMED role: filepath.c _DATA char* to "CD-ROM drive niet gevonden!\n", printed by locate_cd_rom
+0x60040 cd_wrong_msg             # SPECULATIVE name; CONFIRMED role: filepath.c _DATA char* to "Incorrecte CD-ROM gevonden!\n", printed by locate_cd_rom
+0x7f96c cd_drive                 # CONFIRMED: the siblings' filepath.c `_cd_drive`
 

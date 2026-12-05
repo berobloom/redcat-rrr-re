@@ -362,7 +362,7 @@ void init_game(char **argv, int argc)
     if (!check_arg_strs("/M", argc, argv))
         fn_1f210(0);
     debug_on = check_arg_strs("/DEBUG", argc, argv) != 0;
-    cd_check(0, "intro.img");
+    locate_cd_rom(0, "intro.img");
     view_tiles_w = 19;
     view_tiles_h = 10;
     if (check_arg_strs("/V", argc, argv))
