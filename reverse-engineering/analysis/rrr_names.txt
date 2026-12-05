@@ -1181,3 +1181,4 @@
 0x84dd8 image_bytes              # CONFIRMED: RKLEUR's rcbutton.c `_image_bytes` (2:0x25200), stored by load_button_pcc (RKLEUR 0x21495 = RRR 0x2dfb9 `mov [0x84dd8],eax`)
 0x29a02 check_mouse_installed    # CONFIRMED: topo's byte-identical do_exit_proc (topo 0x1fc33 = RRR 0x1be53) calls topo's mouse.c check_mouse_installed_ (1:0x13617) here; 6 bytes `mov eax,[init_mouse_ok]; ret`
 0x1f21c check_init_xvga_lib      # CONFIRMED: topo's byte-identical do_exit_proc (topo 0x1fc41 = RRR 0x1be61) calls topo's rctools.c check_init_xvga_lib_ (1:0x10485) here; 6 bytes
+0x600c4 object_cycle             # STRONGLY SUPPORTED: REKEN's rcobj.c `_object_cycle`, first of its data run before max_object_ptr 0x600c8; DO_OBJECT_ANIM_CYCLE 0x25cde increments it and divides it by each object's period

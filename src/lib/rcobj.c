@@ -6,7 +6,10 @@
    alloc_animations 0x25b5d-0x25bbd and alloc_objects 0x25bbd-0x25c55. Not in this file at all:
    0x25c55-0x2631f, the row rrr_libmap.tsv calls `davilex-diff` (evidence: strings) - REKEN names four
    more rcobj.c functions (DO_OBJECT_ANIM_CYCLE_, INIT_OBJECTS_, set_object_anim_, hide_object_),
-   whose RRR copies are not byte-for-byte REKEN's. */
+   whose RRR copies are not byte-for-byte REKEN's. 2026-12-05: Kleurboek's RKLEUR.EXE has all four
+   byte for byte (research/discoveries.md "Sibling Davilex titles"); DO_OBJECT_ANIM_CYCLE 0x25c55,
+   INIT_OBJECTS 0x2602b, set_object_anim 0x260b7 and hide_object 0x261a9 are below, so the module
+   is complete. */
 
 #include <stdlib.h>
 
@@ -21,7 +24,7 @@ typedef struct {
     short sprite;           /* +2 */
     short x, y;             /* +4, +6 */
     short anim, frame;      /* +8, +0xa */
-    void (*callback)(void); /* +0xc */
+    void (*callback)(int);  /* +0xc called with the object number (0x25d21 `mov eax,esi`) */
 } object;
 typedef struct {
     short  x;               /* +0 */
@@ -31,10 +34,19 @@ typedef struct {
     short  w, h, fe;        /* +0xa, +0xc, +0xe */
 } sprite;
 typedef struct {
-    short  count;           /* +0 */
+    short  f0;              /* +0 */
+    short  image;           /* +2 an xvga_mem_images index (set_object_anim/hide_object check it) */
+} animstep;
+typedef struct {
+    short  count;           /* +0 the highest frame number */
     short  f2;              /* +2 */
-    void  *steps;           /* +4 */
+    animstep *steps;        /* +4 */
 } animset;
+typedef struct {            /* rcimgret.c's 12-byte record */
+    void  *img;             /* +0 */
+    short  w, h;            /* +4, +6 */
+    short  f8, fa;          /* +8, +0xa */
+} memimage;
 
 /* REKEN's names for this module's globals (wdbg.py REKEN.EXE globals: `_object_cycle`,
    `_max_object_ptr`, `_max_anim_ptr`, `_init_animation_ok`, `_alloc_object_ok`, `_xvga_objects`,
@@ -54,6 +66,15 @@ extern short    alloc_object_ok;    /* 0x600ce, REKEN's alloc_object_ok: the wor
                                        sets to 1 last (0x25c44); REKEN's rcobj.c data run puts it
                                        right after init_animation_ok 0x600cc, same size (STRONGLY
                                        SUPPORTED, cf. the names-file aliases) */
+
+extern long     object_cycle;       /* 0x600c4, REKEN's rcobj.c _object_cycle: DO_OBJECT_ANIM_CYCLE's
+                                       tick counter (0x25cde `inc dword`), the dword before
+                                       max_object_ptr as in REKEN's data run */
+extern char     xvga_sprites_alloc; /* 0x5febc, rctools.c */
+extern short    alloc_mem_images_ok;   /* 0x600da, rcimgret.c */
+extern memimage *xvga_mem_images;   /* 0x600d0, rcimgret.c */
+extern short    max_mem_image_ptr;  /* 0x600d4, rcimgret.c */
+extern short    max_sprite_ptr;     /* 0x7f964, rctools.c */
 
 extern void rc_error(char *fmt, ...);       /* 0x1be78, WINLIB rctools.c */
 short alloc_animations(short count);        /* 0x25b5d, this module */
@@ -167,4 +188,136 @@ short alloc_objects(short count)
         r = 0;
     }
     return r;
+}
+
+/* 0x25c55. DO_OBJECT_ANIM_CYCLE (CONFIRMED: RKLEUR's rcobj.c, 982 bytes byte-identical). One
+   animation tick: for every object with a positive period whose period divides the tick count, call
+   its function, check its animation, frame, sprite slot and image, give the sprite the frame's mode,
+   step the frame, and give the sprite the image; then every active object's position goes to its
+   sprite. A bad frame is reported and reset to 0 (0x25dbd `xor esi,esi` before the call). Lines
+   139-203 are the game's. */
+void __pascal DO_OBJECT_ANIM_CYCLE(void)
+{
+    short i;
+    short anim;
+    short frame;
+    short spr;
+    short image;
+
+    if (!init_animation_ok)
+        rc_error("%s(%d) : you need to call init animations first!", "rcobj.c", 139);
+    if (!alloc_object_ok)
+        rc_error("%s(%d) : you need to call alloc_objects first!", "rcobj.c", 142);
+    if (!xvga_sprites_alloc)
+        rc_error("%s(%d) : you need to call alloc_xvga_sprites first!", "rcobj.c", 145);
+    if (!alloc_mem_images_ok)
+        rc_error("%s(%d) : you need to allocate mem_images first!", "rcobj.c", 148);
+    object_cycle++;
+    for (i = 0; i < num_objects; i++) {
+        if (xvga_objects[i].period <= 0)
+            continue;
+        if (object_cycle % xvga_objects[i].period == 0) {
+            if (xvga_objects[i].callback)
+                xvga_objects[i].callback(i);
+            else
+                rc_error("%s(%d) : object (%d) : func error (null?) !", "rcobj.c", 162, i);
+            anim = xvga_objects[i].anim;
+            if (anim < 0 || anim > max_anim_ptr)
+                rc_error("%s(%d) : animation %d used, is out side bounds.\nObject nr: %d", "rcobj.c", 166, anim, i);
+            frame = xvga_objects[i].frame;
+            if (frame < 0 || frame > xvga_anims[anim].count) {
+                rc_error("%s(%d) : illegal frame encountered object #%d, anim %d, frame %d.\n", "rcobj.c", 170, i, anim, frame);
+                frame = 0;
+            }
+            spr = xvga_objects[i].sprite;
+            if (spr < 0 || spr >= max_sprite_ptr)
+                rc_error("%s(%d) : animation %d used, is out side bounds.\nObject nr: %d", "rcobj.c", 176, anim, i);
+            image = xvga_anims[anim].steps[frame].image;
+            if (image < 0 || image >= max_mem_image_ptr)
+                rc_error("%s(%d) : image %d used, is out side bounds (%d).\nObject nr: %d", "rcobj.c", 180, image, max_mem_image_ptr, i);
+            sprites[spr].mode = xvga_anims[anim].steps[frame].f0;
+            switch ((unsigned short)xvga_anims[anim].steps[frame].f0) {
+            case 1: case 2: case 4: case 5: case 6:
+                break;
+            default:
+                rc_error("%s(%d) : unknown animation sprite type : anim %d, frame %d.\nsprite nr: %d, sort =%d", "rcobj.c", 192, anim, frame, spr, xvga_anims[anim].steps[frame].f0);
+            }
+            if (xvga_anims[anim].count > 0)
+                xvga_objects[i].frame = (frame + 1) % xvga_anims[anim].count;
+            else
+                rc_error("%s(%d) : animation %d has a_max_frames set to %d, Object %d", "rcobj.c", 199, anim, xvga_anims[anim].count, i);
+            if (xvga_mem_images[image].img == 0)
+                rc_error("%s(%d) : trying to dereference a NULL pointer object %d, image = %d, anim = %d , frame = %d.", "rcobj.c", 203, i, image, anim, frame);
+            sprites[spr].img = xvga_mem_images[image].img;
+            sprites[spr].w = xvga_mem_images[image].w;
+            sprites[spr].h = xvga_mem_images[image].h;
+        }
+        sprites[xvga_objects[i].sprite].x = xvga_objects[i].x;
+        sprites[xvga_objects[i].sprite].y = xvga_objects[i].y;
+    }
+}
+
+/* 0x2602b. INIT_OBJECTS (CONFIRMED: RKLEUR's rcobj.c, 140 bytes byte-identical). __pascal (`ret 4`):
+   copy the caller's object table into the slots, field by field. Line 227 is the game's (`push 0xe3`). */
+void __pascal INIT_OBJECTS(object *list)
+{
+    short i;
+
+    if (!alloc_object_ok)
+        rc_error("%s(%d) : you need to call alloc_objects first!", "rcobj.c", 227);
+    for (i = 0; i < num_objects; i++) {
+        xvga_objects[i].x = list[i].x;
+        xvga_objects[i].y = list[i].y;
+        xvga_objects[i].sprite = list[i].sprite;
+        xvga_objects[i].period = list[i].period;
+        xvga_objects[i].callback = list[i].callback;
+    }
+}
+
+/* 0x260b7. set_object_anim (CONFIRMED: RKLEUR's rcobj.c, 242 bytes byte-identical). Check the
+   animation, the frame, the frame's image and the object, then set the object's animation and frame.
+   Lines 246, 249, 253, 256 are the game's. */
+void set_object_anim(int obj, int anim, int frame)
+{
+    int image;
+
+    if (anim < 0 || anim > max_anim_ptr)
+        rc_error("%s(%d) : illegal frame encountered object #%d, anim %d, frame %d.\n", "rcobj.c", 246, obj, anim, frame);
+    if (frame < 0 || frame > xvga_anims[anim].count)
+        rc_error("%s(%d) : animation %d used, is out side bounds.\nObject nr: %d", "rcobj.c", 249, anim, obj);
+    image = xvga_anims[anim].steps[frame].image;
+    if (image < 0 || image >= max_mem_image_ptr)
+        rc_error("%s(%d) : image %d used, is out side bounds (%d).\nObject nr: %d", "rcobj.c", 253, image, max_mem_image_ptr, obj);
+    if (obj < 0 || obj > num_objects)
+        rc_error("%s(%d) : object #%d used, is out side bounds (max = %d).\n", "rcobj.c", 256, obj, num_objects);
+    xvga_objects[obj].anim = anim;
+    xvga_objects[obj].frame = frame;
+}
+
+/* 0x261a9. hide_object (CONFIRMED: RKLEUR's rcobj.c, 374 bytes byte-identical). The same checks for
+   the object's current animation, frame, image and sprite slot, then move the sprite and the object
+   to minus the image's size: off the top left of the screen. Lines 272-288 are the game's. */
+void hide_object(int obj)
+{
+    int anim;
+    int frame;
+    int image;
+    int spr;
+
+    if (obj < 0 || obj > num_objects)
+        rc_error("%s(%d) : object #%d used, is out side bounds (max = %d).\n", "rcobj.c", 272, obj, num_objects);
+    anim = xvga_objects[obj].anim;
+    if (anim < 0 || anim > max_anim_ptr)
+        rc_error("%s(%d) : animation %d used, is out side bounds.\nObject nr: %d", "rcobj.c", 276, anim, obj);
+    frame = xvga_objects[obj].frame;
+    if (frame < 0 || frame > xvga_anims[anim].count)
+        rc_error("%s(%d) : illegal frame encountered object #%d, anim %d, frame %d.\nObject nr: %d", "rcobj.c", 280, obj, anim, frame);
+    image = xvga_anims[anim].steps[frame].image;
+    if (image < 0 || image >= max_mem_image_ptr)
+        rc_error("%s(%d) : image %d used, is out side bounds (%d).\nObject nr: %d", "rcobj.c", 284, image, max_mem_image_ptr, obj);
+    spr = xvga_objects[obj].sprite;
+    if (spr < 0 || spr >= max_sprite_ptr)
+        rc_error("%s(%d) : animation %d used, is out side bounds.\nObject nr: %d", "rcobj.c", 288, anim, obj);
+    xvga_objects[obj].x = sprites[spr].x = -xvga_mem_images[image].w;
+    xvga_objects[obj].y = sprites[spr].y = -xvga_mem_images[image].h;
 }

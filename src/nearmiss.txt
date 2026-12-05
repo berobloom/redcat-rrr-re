@@ -103,6 +103,10 @@
    CONST is 159 B IDENTICAL at 0x53bd0 (data.baseline 9915 -> 10074): the three messages in first-use
    order, and line numbers 56 (0x25ab2 `push 0x38`) and 65 (0x25af4 `push 0x41`) are the game's.
 0 0x25a11 ALIGN_OBJECT  MATCH 2026-11-29 (QUEUE Q7, new src/lib/rcobj.c): 140 bytes, first draft, no
+0 0x25c55 DO_OBJECT_ANIM_CYCLE  MATCH 2026-12-05 (src/lib/rcobj.c; named by RKLEUR's rcobj.c, byte-identical there; REKEN's differs): written from the bytes, 8 rows on the first compile, all prologue/epilogue: `__pascal` (no EBX/ECX/EDX saves) -> MATCH. The type check is a `switch` on the unsigned frame mode with cases 1,2,4,5,6 (the `jb/jbe` pairs at 0x25ea1-0x25eb7); a bad frame resets it to 0 inside the error arm (0x25dbd `xor esi,esi`). object_cycle 0x600c4 named from REKEN's rcobj.c data run.
+0 0x2602b INIT_OBJECTS  MATCH 2026-12-05 (src/lib/rcobj.c; RKLEUR byte-identical): first compile, __pascal with a short counter, fields copied x, y, sprite, period, callback.
+0 0x260b7 set_object_anim  MATCH 2026-12-05 (src/lib/rcobj.c; RKLEUR byte-identical): first compile, int parameters, four checks then the two stores.
+0 0x261a9 hide_object  MATCH 2026-12-05 (src/lib/rcobj.c; RKLEUR byte-identical): first compile; the position stores are chained `objects[o].x = sprites[s].x = -img.w;`. rcobj.c complete (8 of 8) and its CONST in place (DATA 13848 -> 15201).
    variant. `__pascal` with one `short` parameter (`ret 4` at 0x25a9a, the param read at entry
    [esp+4] and used as CX), the bound test `obj >= num_objects` (0x25a15 `cmp cx, word [0x600c8]; jl`
    past the error), and the x write spelled `objects[obj].x / 4 * 4` in the else arm: C's signed
