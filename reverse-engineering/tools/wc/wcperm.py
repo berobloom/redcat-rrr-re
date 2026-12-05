@@ -16,7 +16,7 @@ target is a function inside RRR.EXE), so this file stands in for both ends:
     the next named function;
   - a candidate is compiled with `#include "rrr.h"` in front (src/rrr.h, Watcom's headers) and listed from its
     OMF object with fixup bytes masked, the same normalisation as fndiff.py (addresses as @).
-base.c is the function, rrr.h's extern lines for the globals it uses, and `typedef int T;` stand-ins for the typedef names it uses (pycparser needs
+base.c is the function, rrr.h's extern lines for the globals it uses, the struct definitions they need, and `typedef int T;` stand-ins for the typedef names it uses (pycparser needs
 to know them; `cc` drops every top-level typedef line before compiling, so rrr.h's real ones apply).
 Registers and stack offsets are compared as text, so slot and register rows both cost."""
 import argparse
@@ -72,6 +72,24 @@ def externs(idents):
     return out
 
 
+STRUCT = re.compile(r'^struct\s+(\w+)\s*\{.*?^\};', re.M | re.S)
+
+
+def structs(text):
+    """rrr.h's `struct T { ... };` definitions for the struct tags TEXT names, and the tags those name, in
+    rrr.h's order (the permuter needs a struct's fields to type a member access)"""
+    h = open(os.path.join(ROOT, 'src', 'rrr.h')).read()
+    defs = {m.group(1): m for m in STRUCT.finditer(h)}
+    want, todo = set(), set(re.findall(r'\bstruct\s+(\w+)', text))
+    while todo:
+        t = todo.pop()
+        if t in defs and t not in want:
+            want.add(t)
+            todo |= set(re.findall(r'\bstruct\s+(\w+)', defs[t].group(0)))
+    return [re.sub(r'/\*.*?\*/', '', m.group(0), flags=re.S) for t, m in sorted(defs.items(), key=lambda kv: kv[1].start())
+            if t in want]
+
+
 def setup(a):
     src = open(a.src).read()
     body = func_text(src, a.func)
@@ -86,7 +104,9 @@ def setup(a):
     os.makedirs(d)
     used = set(re.findall(r'\b\w+\b', body)) & typedef_names()
     stubs = ''.join('typedef int %s;\n' % t for t in sorted(used))
-    stubs += ''.join(e + '\n' for e in externs(set(re.findall(r'\b\w+\b', body))))
+    ext = externs(set(re.findall(r'\b\w+\b', body)))
+    stubs += ''.join(st + '\n' for st in structs(body + '\n'.join(ext)))
+    stubs += ''.join(e + '\n' for e in ext)
     open(os.path.join(d, 'base.c'), 'w').write(stubs + body + '\n')
     hdr = bytearray(52)
     hdr[0:4] = b'\x7fELF'
@@ -105,6 +125,7 @@ def setup(a):
 
 def cc(a):
     text = open(a.input).read()
+    text = STRUCT.sub('', text)          # rrr.h defines them; base.c repeats them only for the permuter
     text = '\n'.join(l for l in text.splitlines() if not l.startswith('typedef '))
     work = tempfile.mkdtemp(prefix='wcperm.', dir=os.path.join(ROOT, '.work', 'perm'))
     path = os.path.join(work, 'p.c')
