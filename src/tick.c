@@ -19,8 +19,12 @@
    pair of the other two is still here, but nothing sets it, so the whole `if (go)` arm at 0x19672
    is dead code the game carries anyway. It also asks ground_check what the ground height is and
    only scrapes along when the body is above it. */
-/* differs: 114 rows (was 282 -> 276 -> 259), 2066 of the game's 2037 bytes, nmrefs: no constant or
-   address one side only. 2026-11-26 (.work/probe/pcx), all behaviour-neutral:
+/* differs: 113 rows (was 282 -> 276 -> 259 -> 114), 2066 of the game's 2037 bytes, nmrefs: no constant or
+   address one side only. 2026-12-04: content fix - the `bodies[n].z > 0x80000` wreck test zeroes
+   `objects[n].frame` (the game's `mov word [edx+eax+0xa],0` at 0x19bcc; the animset lookup right
+   after reads .anim, so it is the game's own no-op, and the port's player_wreck_tick agrees) -
+   114 -> 113. The case-3 arm's early `bodies[n].stats` load (0x196b9) is re-confirmed allocator-
+tied: a stats holder there costs 243-244 and f24 = 3 last 130 (.work/pi/pct3). 2026-11-26 (.work/probe/pcx), all behaviour-neutral:
    `(g * 1000) << 16` for the ground test - the game's `imul eax, edi, 0x3e8; shl eax, 0x10`; WCC
    folds `g * 1000 * 0x10000` into one shift/sub chain (the old only-one-side constant) -
    259 -> 147 with a fresh declaration order, at exactly 2037 bytes; the finished0 arm last

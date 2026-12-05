@@ -72,6 +72,13 @@ Short: where the project stands, and what is next. History is in git; no diary.
    register), the vz -> `objects[n].frame` offset split out of the steering `h` into `hz` (both
    GOTCHAS). `player_crash_tick` 0x19497 (`src/tick.c`) stays **114** (28 spellings, best 113).
    Gates: 129 ` MATCH at` = baseline, 0 WRONG, DATA 9677/9677; all of Q5's walked once, none MATCH.
+   2026-12-04: two content fixes off the game's bytes, both committed: player_tick 0x11eb5's bounce
+   explosion is `rand() % 100 >= 10`/`>= 20` (the game's shared tail `cmp; jl skip; call` at
+   0x12625-0x12631 plays when the roll is NOT under the limit; src/ had it inverted, the port was
+   right) 54 -> 53 rows, and player_crash_tick 0x19497's `z > 0x80000` test zeroes
+   `objects[n].frame` (+0xa at 0x19bcc), not `.anim` 114 -> 113. Gates 338 = baseline, 0 WRONG,
+   DATA 12517. A scan for same-mnemonic different-operand rows over all twelve near misses found no
+   further field/constant errors; the retired spellings re-tested on the new texts all still lose.
 
 0. QUEUE Q4: a WLINK 10.6 link reproduces RRR.EXE byte for byte (`reverse-engineering/tools/
    link/link.sh`, `LINK: 419179 of 419179`), and since 2026-11-25 **104 library modules link as

@@ -14,13 +14,17 @@
    turn_tbl. Its puff counter is keymap[2] 0x71454, the keymap slot no keyboard action reads.
    Unlike the other ticks it asks ground_check for the ground height and only scrapes along when the
    body is under it, its landing sound is play_fx(21, ...) when the bounce is hard, and hitting a
-   racer plays play_fx(13, ...) plus - one time in ten against racer 4, one in five against racer 2
-   - play_fx(4, 0). Its go/want pair is dead code like the crash tick's, and the game's own oddity is
-   copied with it: the second bounce test compares rand() % 100 with 20 at 0x12696 and then jumps
-   into racer 4's comparison with 10, so the 20 is dead.
+   racer plays play_fx(13, ...) plus - when rand() % 100 is NOT under the limit, nine times in ten
+   against racer 4, four in five against racer 2 - play_fx(4, 0). Its go/want pair is dead code like
+   the crash tick's, and the game shares one tail between the two bounce tests: racer 2's arm
+   compares rand() % 100 with 20 at 0x12696 and jmps into racer 4's `jl` at 0x12628, past the call.
 
-   differs: 54 rows (2428 of the game's 2417 bytes; 136 before the three content fixes below, 143
-   back in one drive.c with the other two ticks - the cross-function tail merge).
+   differs: 53 rows (2428 of the game's 2417 bytes; 136 before the four content fixes below, 143
+   back in one drive.c with the other two ticks - the cross-function tail merge). The fourth fix is
+   2026-12-04's: the bounce explosion is `rand() % 100 >= 10` / `>= 20` (the game's shared tail is
+   `cmp edx,10; jl skip; call play_fx(4,0)` at 0x12625-0x12631, racer 2's `cmp edx,0x14` at 0x12696
+   jmping into the same jl), src/ had both inverted - 54 -> 53; 3,000 sampled declaration orders of
+   the 11 declarations on the fixed text floor at 53 (.work/pi/ptg).
    nmclass: 19 home, 16 shape, 9 only-ours, 10 only-game (21 B).
    Frame map (stackmap.py): ours and the game's are both frame 0x10 with six pushes; the game's
    slots are go [esp], vv [esp+4], m [esp+8], h [esp+0xc] with want in EBP, ours has [esp] still a

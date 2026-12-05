@@ -1200,6 +1200,22 @@ Rules for the agent:
     10 WRONG fixups, the same state the `stats[bodies[4].stats]` spelling already reaches (its
     player-block order, Q6's exhaust search); not applied, per Q6's hands-off note. So the lever
     is specific to ai_waypoint_action's shape so far (single labels only; pairs not swept).
+  - 2026-12-04: two CONTENT fixes found by reading the game's bytes against src/, both committed:
+    (1) player_tick 0x11eb5's bounce explosion is `rand() % 100 >= 10` / `>= 20`, not `<` - the
+    game's shared tail `cmp edx,10; jl skip; call play_fx(4,0)` at 0x12625 with racer 2's
+    `cmp edx,0x14` at 0x12696 jmping into the same jl, so the call runs when the roll is NOT under
+    the limit (port race.c 818/826 already had it right); 54 -> 53 rows, and 3,000 sampled
+    declaration orders of the 11 declarations floor at 53 (.work/pi/ptg). (2) player_crash_tick
+    0x19497's `bodies[n].z > 0x80000` wreck test zeroes `objects[n].frame` (the game's
+    `mov word [edx+eax+0xa],0` at 0x19bcc), not `.anim` as src/ had it - a game no-op the animset
+    lookup right after swallows, and the port's player_wreck_tick agrees; 114 -> 113 rows. A
+    .work/pi/scanrows.py scan of all twelve near misses for same-mnemonic different-operand rows
+    found no further field/constant mismatches. Retired spellings re-tested on the new texts and
+    all still lose: `(g * 1000) << 16` in player_tick 58, the case-3 stats holder in
+    player_crash_tick 243-244 and f24-last 130 (.work/pi/pct3), seven 16-bit-difference spellings
+    of muis_tick's `movsx edx,dx` tail 32-189 (.work/pi/q5tail - the ushort pair reaches the game's
+    two sars and a 16-bit sub but never the movsx). Counts: 338 MATCH = baseline, 0 WRONG,
+    DATA 12517; player_tick 53, player_crash_tick 113, the rest unchanged.
 
 - [ ] **Q6 Overnight 2026-11-28/29: the near misses, smallest first**
   Report: the human wants a night of matching work from the local model. The block-split probe
