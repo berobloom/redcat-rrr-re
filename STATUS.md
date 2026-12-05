@@ -18,6 +18,19 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
+0. **2026-12-05 (night): the newly named library functions are all written - baseline 344 -> 466,
+   DATA 13678 -> 21917.** The list below is done, one commit a module: easy.c fast_snd_init, rcobj.c,
+   rcimgret.c, fileio.c (WINLIB and the new SOUNDLIB sfileio.c), mouse.c, rctools.c (29),
+   rcascii.c (whole module, 34 of 34, _DATA defined), rcpcx.c (22 of 24), and the new
+   src/lib/smacker.c (24 of 24, CONST and _DATA identical). Writing each module's missing functions
+   also fixed four earlier LAYOUT near misses (buffer_printf, pixel_write_text, and the shared
+   epilogues). Names for every new function and for the modules' globals are in rrr_names.txt, from
+   RKLEUR/topo (CONFIRMED where the order and layout agree). Near misses left from this work:
+   read_pcx_line (5 rows) and read_pcx_line2 (3), the byte register of the run test (AH against DL);
+   xvga_src_fseek/snd_src_fseek, g_fg_mouse_set, yn_message (src/nearmiss.txt). Gates: 466 MATCH =
+   baseline, 0 WRONG, DATA 21917 = data.baseline.
+   **Next:** the remaining `unknown` / `davilex-diff` library rows of rrr_libmap.tsv, then RRR's own C.
+
 0. **2026-12-05 (evening): sibling Davilex titles (research/discoveries.md "Sibling Davilex
    titles").** Kleurboek's RKLEUR.EXE and Stedentocht's topo.exe carry Watcom debug info. They are
    evidence for RRR only: names and modules, never code to rebuild. Done: libmap.py uses them
