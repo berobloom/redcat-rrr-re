@@ -29,7 +29,7 @@ Short: where the project stands, and what is next. History is in git; no diary.
    read_pcx_line (5 rows) and read_pcx_line2 (3), the byte register of the run test (AH against DL);
    xvga_src_fseek/snd_src_fseek, g_fg_mouse_set, yn_message (src/nearmiss.txt). Gates: 466 MATCH =
    baseline, 0 WRONG, DATA 21917 = data.baseline.
-   Then the library rows that were left (471 -> 473 rows of the map closed, DATA -> 22269): fatal_exit
+   Then the library rows that were left (466 -> 473, DATA 21917 -> 22269): fatal_exit
    (src's rc_error, topo's stdlib.c), mod_reset_ouput_buffer / do_nothing / mod_init_effects (REKEN's
    SOUNDLIB; do_nothing's byte also made do_cut MATCH), get_cd_drive and locate_cd_rom (src's
    cd_check; RKLEUR/topo/REKEN filepath.c). stdlib.c and filepath.c now have their _DATA in the C.
