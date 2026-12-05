@@ -2,10 +2,9 @@
    mem_images list (the RC images to page in/out for a set of animations). Six `winlib` rows in
    rrr_libmap.tsv, 0x1bc7f-0x1be41 in RRR.EXE, the same bytes as REKEN's copy; names from REKEN's
    debug info (it writes the register calls with WCC's trailing `_`, so the C names have none).
-   Not in this file: 0x1be41-0x1bf6b, the row rrr_libmap.tsv calls `unknown` - REKEN names two more
-   stdlib.c functions, do_exit_proc_ and fatal_exit_, and the code there is a longer variant of
-   DO_USER_EXIT (it probes two more calls before the mode switch), but it is not proven equal to
-   REKEN's bytes, so it is left out.
+   Also do_exit_proc 0x1be41 (2026-12-05: REKEN's copy differs, Stedentocht's topo.exe has it byte for
+   byte and names it). Not in this file: fatal_exit 0x1be78 (src's rc_error), rctools.c's per
+   rrr_names.txt.
    The upper-case entries are __pascal (arguments pushed left to right, the callee pops them:
    ADD_ARRAY_TO_ANIM_BASE 0x1bd71 `ret 8`, its two parameters read at [esp+0x10]/[esp+0x14] after
    three pushes, and the game's call sites at 0x15ca2 push anim_list first, then the set); the
@@ -113,14 +112,15 @@ void __pascal ADD_DEMI_ARRAY_TO_ANIM_BASE(anim *list, int *set)
 
 /* The other modules' functions this one calls, under the names rrr_names.txt gives them. */
 extern void fast_snd_exit(void);      /* 0x20cdf, SOUNDLIB easy.c (a register call) */
-extern void UNINSTALLINT9(void);      /* 0x26a73, WINLIB int9v2.c */
+extern void __pascal UNINSTALLINT9(void);   /* 0x26a73, WINLIB int9v2.c: __pascal, which clobbers EBX - do_exit_proc saves it (0x1be41 `push ebx`) */
 extern void disable_vb(void);         /* 0x1f579, WINLIB rctools.c */
-/* Placeholders: rrr_libmap.tsv says these two are Fastgraph 4.03 (libmatch, byte for byte): 0x28a88
-   MOUSEFIN.ASM, whose only code public in FG32.LIB is _fg_mousefin, and 0x28ac1 SETMODE.ASM. Both
-   are called cdecl (0x1be2b `push 3` with an `add esp,4` after). SPECULATIVE which public 0x28a88
-   is; the argument 3 is the game's, from 0x1be2b. */
-void __cdecl fn_28a88(void);
-void __cdecl fn_28ac1(int mode);
+/* Fastgraph 4.03 (libmatch, byte for byte): 0x28a88 MOUSEFIN.ASM _fg_mousefin (CONFIRMED 2026-12-05 by
+   RKLEUR's debug info) and 0x28ac1 SETMODE.ASM _fg_setmode, both cdecl (0x1be2b `push 3` with an
+   `add esp,4` after). */
+void __cdecl fg_mousefin(void);
+int __cdecl fg_setmode(int mode);
+extern int check_mouse_installed(void);   /* 0x29a02, WINLIB mouse.c (topo's do_exit_proc calls it here) */
+extern int check_init_xvga_lib(void);     /* 0x1f21c, WINLIB rctools.c (likewise) */
 extern void exit(int status);         /* 0x20cf1, CLIB3R.LIB module exit: a register call, so the
                                           game passes it in EAX (0x1be35) */
 
@@ -129,7 +129,21 @@ void __pascal DO_USER_EXIT(int code)
     fast_snd_exit();
     UNINSTALLINT9();
     disable_vb();
-    fn_28a88();
-    fn_28ac1(3);
+    fg_mousefin();
+    fg_setmode(3);
     exit(code);
+}
+
+/* 0x1be41. do_exit_proc (CONFIRMED: topo's stdlib.c `do_exit_proc_`, 55 bytes byte-identical; REKEN's
+   differs). DO_USER_EXIT's shutdown without the exit, and with the mouse and the text mode only when
+   they were set up. */
+void do_exit_proc(void)
+{
+    fast_snd_exit();
+    UNINSTALLINT9();
+    disable_vb();
+    if (check_mouse_installed())
+        fg_mousefin();
+    if (check_init_xvga_lib())
+        fg_setmode(3);
 }

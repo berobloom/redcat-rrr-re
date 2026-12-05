@@ -135,3 +135,17 @@ long play_mod(char *name)
     mod_poll_song(1);
     return 0;
 }
+
+extern void release_song(void *s);    /* 0x3bd28, SOUNDLIB read.c */
+extern void close_audio(void);        /* 0x2a6a2, SOUNDLIB audio.c */
+
+/* 0x3a511. stop_mod (CONFIRMED: RKLEUR's and topo's tracker.c `stop_mod_`, 24 bytes byte-identical).
+   Its early return jumps to play_mod's `ret` (0x3a518 `je 0x3a510`) and its last call is a `jmp`, so
+   it is in this object. */
+void stop_mod(void)
+{
+    if (opened) {
+        release_song(song);
+        close_audio();
+    }
+}
