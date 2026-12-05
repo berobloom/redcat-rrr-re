@@ -3,8 +3,9 @@
    RRR.EXE: set_pattern 0x354cb-0x35524, clear_repeats 0x35524-0x3553a, reset_repeats 0x3553a-0x3555d,
    init_automaton 0x3555d-0x355d2 and advance_pattern 0x355d2-0x35614; all bytes equal REKEN's copy
    (evidence reken). All five are in this file, so the module is complete. REKEN's debug info also
-   lists next_tick_ (1:0x20276) straight after advance_pattern_, but it has no `soundlib` row here -
-   the 257 bytes at 0x35614 are `unknown` in rrr_libmap.tsv - so it is not in this file.
+   lists next_tick_ (1:0x20276) straight after advance_pattern_; RRR's 257 bytes at 0x35614 differ from
+   REKEN's copy but equal Kleurboek's RKLEUR.EXE next_tick_ byte for byte (2026-12-05, research/
+   discoveries.md "Sibling Davilex titles"), so it is the sixth function here.
    REKEN's debug info writes every name with a trailing `_`: these are Watcom register calls, arguments
    in EAX, EDX, EBX, ECX (MATCHING.md section 2), result in EAX.
    The two globals are REKEN's names (wdbg.py globals for REKEN.EXE): automato.c's own _errorvalue at
@@ -37,7 +38,10 @@ typedef struct automaton {
     long f91;                   /* 0x91 set to 6 by init_automaton */
     long f95;                   /* 0x95 set to 0x7d by init_automaton */
     long f99;                   /* 0x99 */
-    long pad[7];                /* 0x9D-0xB5, not touched here */
+    long f9d;                   /* 0x9D next_tick: a speed request (< 0x20 a tick length, else f95) */
+    long fa1;                   /* 0xA1 next_tick: f2 after advance_pattern (flag 2) */
+    long fa5;                   /* 0xA5 next_tick: the step to jump to (flag 4) */
+    long pad[4];                /* 0xA9-0xB5, not touched here */
     long fb9;                   /* 0xB9 */
     long fbd;                   /* 0xBD */
     long fc1;                   /* 0xC1 */
@@ -143,4 +147,40 @@ void advance_pattern(automaton *a)
     }
     set_pattern(a);
     a->f2 = 0;
+}
+
+/* 0x35614. next_tick (CONFIRMED: RKLEUR's automato.c `next_tick_`, 257 bytes byte-identical; REKEN's
+   copy differs). One tick of the automaton: a pending speed request in f9d (flag 1) sets f95 or the
+   tick length f91; when the tick counter f8d reaches f91 it restarts and the flags in f99 pick the
+   step - 8 jump to fb9 (clearing the repeats between), 4 jump to fa5, 2 advance and take fa1, else
+   count f2 up to 0x40 and advance - then f99 is cleared. Flag 8's and 2's f2 stores share one
+   `mov [ecx+2],dx` (0x356b4). */
+void next_tick(automaton *a)
+{
+    if ((a->f99 & 1) && a->f9d != 0) {
+        if (a->f9d >= 0x20)
+            a->f95 = a->f9d;
+        else if (a->f9d != 0) {
+            a->f91 = a->f9d;
+            a->f95 = 0x7d;
+        }
+    }
+    if (++a->f8d >= a->f91) {
+        a->f8d = 0;
+        if (a->f99 & 8) {
+            clear_repeats(a, a->fb9, a->step);
+            a->step = a->fb9;
+            set_pattern(a);
+            a->f2 = a->fbd;
+        } else if (a->f99 & 4) {
+            a->step = a->fa5;
+            set_pattern(a);
+            a->f2 = 0;
+        } else if (a->f99 & 2) {
+            advance_pattern(a);
+            a->f2 = a->fa1;
+        } else if (++a->f2 >= 0x40)
+            advance_pattern(a);
+        a->f99 = 0;
+    }
 }
