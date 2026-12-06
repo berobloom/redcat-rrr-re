@@ -11,7 +11,7 @@
    0x190000 boost limit instead of 0x170000 and anim set 0x36 instead of 0x46 - but it also has the
    racer-racer contact test the other crash ticks do without (0x55ff4 records that it bounced),
    which is why it is the bigger of the two. */
-/* differs: 11 rows since 2026-12-06 (the h store in the waypoint test, then f = 4 for racer_bounce with d declared before h; was 185 -> 153 -> 128 -> 42 -> 13), 1949 of the game's 1950 bytes; nmrefs 147/147 refs
+/* differs: 3 rows since 2026-12-06 (the h store in the waypoint test, f = 4 for racer_bounce with d declared before h, the vy self-store in want case 3; was 185 -> 153 -> 128 -> 42 -> 13 -> 11), 1949 of the game's 1950 bytes; nmrefs 147/147 refs
    the same. What took it from 128 to 42 (2026-11-26, .work/probe/bcx), each behaviour-neutral:
    `go = 0;` first, so the game's `xor ebp, ebp` holds go in EBP and serves the f1c store (the
    other crash ticks keep it third); the racer_contact test with its true arm first (the game's
@@ -115,6 +115,7 @@ int bull_crash_tick(short n)
                 stats[bodies[n].stats].f24 = 0;
                 break;
             case 3:
+                    bodies[n].vy = bodies[n].vy;    /* 11 -> 3 rows (decomp-permuter): a no-op store, LIKELY what is left of a vy update */
                     bodies[n].speed += d << 4;
                     stats[bodies[n].stats].f24 = want;
                     stats[bodies[n].stats].boosts--;

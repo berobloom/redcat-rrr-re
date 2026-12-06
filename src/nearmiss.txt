@@ -466,7 +466,7 @@ both switch arm orders cost (49 want / 39 f24), the vz h-chain arm order 37, the
 156, `int k` 92 and `unsigned short k` 25 (so `short k`), the second play_fx abs mirrored 28, a
 heading local 127, a speed local 59, the top_speed test mirrored 46 (line added 2026-11-28 for QUEUE
 Q6; history in QUEUE.md Q5, src/muis.c))
-11 0x19c8c bull_crash_tick  OPEN 2026-12-06: 13 -> 11 by a second run (`f = 4;` after the ai_unstick test, `racer_bounce(n, f)`, and `int d` declared before h - the declaration alone 46, f alone 13; .work/perm/bull_crash_tick.2). 42 -> 13 rows, 1949 of 1950 B, by decomp-permuter (`(h = waypoint2[waypoint_index2].x) >> 16` in the distance test; h is next read after its get_obj_2_pos_direction store; .work/perm/bull_crash_tick). Was: ON2: 2026-11-28 15 variants (dlate, dinblock, dinline, wantisf, misint,
+3 0x19c8c bull_crash_tick  OPEN 2026-12-06: 11 -> 3 by a third run (`bodies[n].vy = bodies[n].vy;` first in the want case-3 arm, a no-op store that leaves the size at 1949 B and moves the allocation; .work/perm/bull_crash_tick.3). 13 -> 11 by a second run (`f = 4;` after the ai_unstick test, `racer_bounce(n, f)`, and `int d` declared before h - the declaration alone 46, f alone 13; .work/perm/bull_crash_tick.2). 42 -> 13 rows, 1949 of 1950 B, by decomp-permuter (`(h = waypoint2[waypoint_index2].x) >> 16` in the distance test; h is next read after its get_obj_2_pos_direction store; .work/perm/bull_crash_tick). Was: ON2: 2026-11-28 15 variants (dlate, dinblock, dinline, wantisf, misint,
 declrev, declk, mlit, guardswap, headswap, demail, v7local, fint, guardnot, wantint_demail), best 42
 rows (control; demail, fint, guardswap and wantint_demail also 42) - where d is materialised, want
 merged into f or signed, the tail declaration order, m inlined, the else guard merged with the v55ff8
@@ -758,3 +758,5 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   Second batch: bull_crash_tick 42 -> 13, camera_follow 19 -> 15, muis_tick 24 -> 21 (applied; entries), left_of 8
   -> 7 only through a float conversion (changes the value; rejected). Third batch, from those bases:
   camera_follow 15 -> 5, bull_crash_tick 13 -> 11 (applied); muis_tick 21 and bull_tick 48 no candidate.
+  Fourth batch: bull_crash_tick 11 -> 3 (applied); camera_follow's only find (`x = map_w;` for the clamp, plus a
+  64-bit mask) is 6 standalone but 33 in rrr.c (rejected).
