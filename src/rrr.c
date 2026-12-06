@@ -20,7 +20,7 @@
  * scroll_step_x/scroll_step_y (0x56060, 0x56064) are written here and by
  * camera_ease_to and read nowhere in RRR.EXE.
  *
- * near miss: 62 -> 19 -> 15 -> 5 rows (2026-12-06, decomp-permuter: the y = ty copy and vy as the x shift's temporary; the text below describes the 19-row state). The C is established: vw/vh/tx/ty short (the word
+ * MATCH 2026-12-06: 62 -> 19 -> 15 -> 5 -> 0 rows (decomp-permuter: the y = ty copy, vy as the x shift's temporary, the (unsigned) ty and x = map_w for the clamp; the text below describes the 19-row state). The C is established: vw/vh/tx/ty short (the word
  * loads of view_tiles_w/h are Watcom narrowing the short locals' assignments),
  * x/y int with (short) casts, int vx/vy locals (the game tests registers),
  * both ternaries inline in tx/ty (the (5*sy)<<5 shape of sy*160 says no sy
@@ -93,7 +93,7 @@ void camera_follow(int racer)
     vx = bodies[racer].vx;
     vy = bodies[racer].vy;
     tx = (short)(x - (vw << 4) + ((vx < 0 ? -1 : vx > 0) << 7));
-    ty = (short)(y - vh * 20 + (vy < 0 ? -1 : vy > 0) * 160);
+    ty = (unsigned)(short)(y - vh * 20 + (vy < 0 ? -1 : vy > 0) * 160);   /* 5 -> 0 with x = map_w below (decomp-permuter, in place) */
     scroll_step_x = (tx - scroll_x) >> 4;
     if (tx != scroll_x)
         scroll_x += scroll_step_x;
@@ -103,7 +103,8 @@ void camera_follow(int racer)
         scroll_y += scroll_step_y;
     if (scroll_x < 0)
         scroll_x = 0;
-    t = (map_w - vw) << 5;
+    x = map_w;                  /* x is dead by here */
+    t = (x - vw) << 5;
     if (scroll_x > t)
         scroll_x = t;
     if (scroll_y < 0)
