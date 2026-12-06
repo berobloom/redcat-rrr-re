@@ -168,6 +168,7 @@ def run(a):
     import signal
     import subprocess
     permuter = os.path.join(ROOT, '.work', 'ext-permuter', 'permuter.py')
+    os.nice(19)                         # lowest priority, inherited by the permuter and every compile: the machine stays usable
     for job in a.jobs_:
         src, func = job.rsplit(':', 1)
         d = setup(argparse.Namespace(src=src, func=func, prog=a.prog, alone=a.alone))
