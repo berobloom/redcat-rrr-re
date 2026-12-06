@@ -167,8 +167,11 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   (`(z >> 3) >> 13`, muis_tick 24 -> 21), a copy into a dead local before a compare (`y = ty; if (y
   != scroll_y)`, camera_follow 19 -> 15), an early copy of a later assignment (camera_ease_to 15 ->
   3), an empty `do { } while (0);` as a basic-block boundary (init_objects 2 -> 0 bytes). Check
-  (1) rows in the real module: the permuter's base.c is the function alone and scores differently
-  (camera_follow 24 there, 19 in rrr.c), and its own score does not follow fndiff rows; (2) meaning:
+  (1) rows in the real module, with the WHOLE candidate function: wcc386 -ox codes a function
+  differently depending on the functions AFTER it in the file (camera_follow: 10 alone or with rrr.c up
+  to turn_tbl_init, 5 from merge_tbl_init on, 9 with one trivial function after it), so wcperm now
+  compiles in place by default; and never judge a find by re-typing the parts that look relevant -
+  camera_follow's MATCH sat in a candidate rejected twice that way (17 and 33 by hand, 0 whole); (2) meaning:
   it also emits dead code before a switch's first case label, `float` round trips and
   uninitialised locals (spawn_dropped_object 8 -> 7, left_of 8 -> 7: rejected); (3) fixups, below.
   CONFIRMED (2026-12-06)

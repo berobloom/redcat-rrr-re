@@ -179,10 +179,11 @@ commit as the code that adds a MATCH, and only after `src/check.sh` shows the co
    compiled function touches and the holes it leaves (see the frame-layout lever below).
    **Then let decomp-permuter search** (2026-12-06):
    `reverse-engineering/tools/wc/wcperm.py run [--hours 1] src/FILE.c:FUNC ...` runs it on the
-   emulated wcc386 with the game's bytes as target, about 21k tries per function per hour on 12
-   jobs, and re-counts every candidate with fndiff into `.work/perm/FUNC[.N]/rows.txt`. Its first
-   eight hours took bull_crash_tick 42 -> 13, camera_follow 19 -> 15, muis_tick 24 -> 21 and
-   camera_ease_to 15 -> 3, with spellings no hand sweep had tried (GOTCHAS, Matching). Apply a
+   emulated wcc386 with the game's bytes as target, each candidate compiled in place in a snapshot
+   of its module (about 5k tries an hour on 12 jobs; `--alone` is 21k but scores the wrong
+   target, GOTCHAS), and re-counts every candidate with fndiff into `.work/perm/FUNC[.N]/rows.txt`. Its first
+   twenty hours took camera_follow to MATCH (19 -> 0), bull_crash_tick 42 -> 3, muis_tick 24 -> 21
+   and camera_ease_to 15 -> 3, with spellings no hand sweep had tried (GOTCHAS, Matching). Apply a
    candidate to the real module, score it there, and read it for meaning before keeping it.
    `regswap.py SRC.c FUNC` tells first whether the rows are register tie order at all.
 5. **Write down what you learned.** A near miss keeps a `/* differs: ... */` note above it in
