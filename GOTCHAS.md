@@ -161,6 +161,22 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   is `mov eax, 0x6fbe8`; it is a basic block of `player_crash_tick` 0x19497, and `entries.py` still
   calls it `loose ... own boundary`. Check the bytes around a "call" before splitting a function.
 
+- **decomp-permuter (`wcperm.py run`) finds what hand sweeps miss; check each find three ways.**
+  Wins so far are spellings nobody writes on purpose: a store into a dead local inside an
+  expression (`(h = waypoint2[i].x) >> 16`, bull_crash_tick 42 -> 13), one shift split in two
+  (`(z >> 3) >> 13`, muis_tick 24 -> 21), a copy into a dead local before a compare (`y = ty; if (y
+  != scroll_y)`, camera_follow 19 -> 15), an early copy of a later assignment (camera_ease_to 15 ->
+  3), an empty `do { } while (0);` as a basic-block boundary (init_objects 2 -> 0 bytes). Check
+  (1) rows in the real module: the permuter's base.c is the function alone and scores differently
+  (camera_follow 24 there, 19 in rrr.c), and its own score does not follow fndiff rows; (2) meaning:
+  it also emits dead code before a switch's first case label, `float` round trips and
+  uninitialised locals (spawn_dropped_object 8 -> 7, left_of 8 -> 7: rejected); (3) fixups, below.
+  CONFIRMED (2026-12-06)
+- **0 fndiff rows is not a MATCH: fndiff masks fixup bytes.** Same-shaped stores in another order
+  (`mov edx,[rrrio+N]; mov [eax+stats+M],edx`) are byte-identical and show only as check.sh `WRONG`
+  lines. init_objects with a block boundary: 0 rows, 10 WRONG, best 4 over 6,720 store orders. The
+  permuter cannot see this either (its listing masks addresses too). CONFIRMED (2026-12-06)
+
 ### Levers that produced MATCHes on RRR (try these before SKIP)
 
 - **Block splits: Watcom ends a basic block every 75 instruction ids.** At each statement start the

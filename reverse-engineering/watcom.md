@@ -98,9 +98,10 @@ More from the DKj58 session (chat 2026-11-26):
   as C++` / `#endif`; the C++ entry prints `src.cpp(1): Error! E080: (col 2) compiled as C++`.
   CONFIRMED
 - RETRACTED: "decomp.me has no Watcom 10.5 preset" - a search missed the `wcc10.5`/`wpp10.5` entries.
-- Permuters: decomp-permuter (simonlindholm) supports MIPS/PPC/ARM, not Watcom, but is driven by a
-  compile.sh and a .toml, so wcc.sh plus inplace.py as the scorer could drive it (not done;
-  SPECULATIVE that it works). The Daggerfall decomp (brotchie) is a byte-identical Watcom 10.0a
+- Permuters: decomp-permuter (simonlindholm, MIT; clone in `.work/ext-permuter`, 860b6d9) drives
+  Watcom fine: CONFIRMED 2026-12-06. It has undocumented x86 support (ELF e_machine 3) and an
+  `objdump_command` override; `tools/wc/wcperm.py` gives it a stub ELF target, a compile.sh into
+  the emulated wcc386 and an objdump-style listing of both sides (MATCHING.md section 5). The Daggerfall decomp (brotchie) is a byte-identical Watcom 10.0a
   rebuild of unoptimised code (`-od -s -of+ -4r -d2`); its `w10_frame.py` predicts the frame layout
   from the declarations and could replace declaration-order sweeps (not tried). Its
   `docs/natural_c.md` was not read.
