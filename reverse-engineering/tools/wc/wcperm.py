@@ -3,8 +3,12 @@
 wcc386 10.5 in the emulator as its compiler and the game's bytes as its target.
 
 usage:
-  wcperm.py setup SRC.c FUNC [--prog rrr]     make .work/perm/FUNC[.N]/ (base.c, target.o, compile.sh, settings.toml)
-  wcperm.py cc IN.c -o OUT.obj                (compile.sh) compile one candidate in the emulator
+  wcperm.py setup SRC.c FUNC [--prog rrr] [--alone]
+                                              make .work/perm/FUNC[.N]/ (base.c, target.o, compile.sh, settings.toml,
+                                              module/SRC.c: a snapshot of the module the candidates are compiled in)
+  wcperm.py cc [--module M.c --func F] IN.c -o OUT.obj
+                                              (compile.sh) compile one candidate in the emulator: FUNC's text from
+                                              IN.c put in place of FUNC in a copy of M.c, or IN.c alone
   wcperm.py objdump --prog P --func F FILE    (objdump_command) list FILE as objdump -d text
   wcperm.py run [--hours H] [--jobs N] SRC.c:FUNC ...
                                               for each function in turn: setup, the permuter for at most H
@@ -26,7 +30,13 @@ target is a function inside RRR.EXE), so this file stands in for both ends:
     OMF object with fixup bytes masked, the same normalisation as fndiff.py (addresses as @).
 base.c is the function, rrr.h's extern lines for the globals it uses, the struct definitions they need, and `typedef int T;` stand-ins for the typedef names it uses (pycparser needs
 to know them; `cc` drops every top-level typedef line before compiling, so rrr.h's real ones apply).
-Registers and stack offsets are compared as text, so slot and register rows both cost."""
+Registers and stack offsets are compared as text, so slot and register rows both cost.
+
+In place by default (2026-12-06): wcc386 -ox compiles a function differently depending on the functions AFTER
+it in the file (camera_follow: 10 rows alone or with rrr.c up to turn_tbl_init, 5 from merge_tbl_init on, 9 with
+one trivial function after it; no single later function brings 5), so a candidate scored alone optimises the
+wrong target (camera_follow's alone-run finds were 6 alone and 17-33 in rrr.c). A module compile costs 4-6 s
+against ~1 s alone (about 5k tries an hour on 12 jobs instead of 21k). --alone restores the old mode."""
 import argparse
 import json
 import os
@@ -100,6 +110,7 @@ def structs(text):
 
 def setup(a):
     src = open(a.src).read()
+    alone = getattr(a, 'alone', False)
     body = func_text(src, a.func)
     import objmatch as M
     addr = M.names(a.prog).get(a.func)
@@ -110,6 +121,11 @@ def setup(a):
         k += 1
         d = os.path.join(ROOT, '.work', 'perm', '%s.%d' % (a.func, k))
     os.makedirs(d)
+    module = None
+    if not alone:                       # snapshot: src/ may change while the run goes on
+        os.makedirs(os.path.join(d, 'module'))
+        module = os.path.join(d, 'module', os.path.basename(a.src))
+        shutil.copyfile(a.src, module)
     used = set(re.findall(r'\b\w+\b', body)) & typedef_names()
     stubs = ''.join('typedef int %s;\n' % t for t in sorted(used))
     ext = externs(set(re.findall(r'\b\w+\b', body)))
@@ -123,7 +139,8 @@ def setup(a):
     open(os.path.join(d, 'target.o'), 'wb').write(bytes(hdr) + MARK + json.dumps(
         dict(prog=a.prog, addr=addr)).encode())
     me = os.path.abspath(__file__)
-    open(os.path.join(d, 'compile.sh'), 'w').write('#!/bin/bash\nexec %s %s cc "$@"\n' % (PY, me))
+    extra = '' if alone else ' --module %s --func %s' % (module, a.func)
+    open(os.path.join(d, 'compile.sh'), 'w').write('#!/bin/bash\nexec %s %s cc%s "$@"\n' % (PY, me, extra))
     os.chmod(os.path.join(d, 'compile.sh'), 0o755)
     open(os.path.join(d, 'settings.toml'), 'w').write(
         'func_name = "%s"\ncompiler_type = "base"\nobjdump_command = "%s %s objdump --prog %s --func %s"\n'
@@ -132,10 +149,15 @@ def setup(a):
     return d
 
 
-def rows_of(c_file, func, prog):
+def module_of(d):
+    m = os.path.join(d, 'module')
+    return os.path.join(m, os.listdir(m)[0]) if os.path.isdir(m) else None
+
+
+def rows_of(c_file, func, prog, module=None):
     import subprocess
     obj = c_file + '.obj'
-    if cc(argparse.Namespace(input=c_file, o=obj)):
+    if cc(argparse.Namespace(input=c_file, o=obj, module=module, func=func)):
         return None
     r = subprocess.run([PY, os.path.join(HERE, 'fndiff.py'), prog, obj, func + '_'], capture_output=True, text=True)
     m = re.search(r', (\d+) instruction diffs', r.stdout)
@@ -148,8 +170,9 @@ def run(a):
     permuter = os.path.join(ROOT, '.work', 'ext-permuter', 'permuter.py')
     for job in a.jobs_:
         src, func = job.rsplit(':', 1)
-        d = setup(argparse.Namespace(src=src, func=func, prog=a.prog))
-        base = rows_of(os.path.join(d, 'base.c'), func, a.prog)
+        d = setup(argparse.Namespace(src=src, func=func, prog=a.prog, alone=a.alone))
+        module = module_of(d)
+        base = rows_of(os.path.join(d, 'base.c'), func, a.prog, module)
         print('%s: base %s rows; permuter for at most %g h' % (func, base, a.hours), flush=True)
         with open(d + '.log', 'w') as log:
             p = subprocess.Popen([PY, permuter, d, '-j', str(a.jobs), '--stop-on-zero', '--best-only'],
@@ -166,7 +189,7 @@ def run(a):
                     p.wait()
         found = []
         for o in sorted(x for x in os.listdir(d) if x.startswith('output-')):
-            n = rows_of(os.path.join(d, o, 'source.c'), func, a.prog)
+            n = rows_of(os.path.join(d, o, 'source.c'), func, a.prog, module)
             if n is not None:
                 found.append((n, o))
         found.sort(key=lambda t: (t[0], t[1]))
@@ -180,11 +203,17 @@ def run(a):
 
 def cc(a):
     text = open(a.input).read()
-    text = STRUCT.sub('', text)          # rrr.h defines them; base.c repeats them only for the permuter
-    text = '\n'.join(l for l in text.splitlines() if not l.startswith('typedef '))
     work = tempfile.mkdtemp(prefix='wcperm.', dir=os.path.join(ROOT, '.work', 'perm'))
-    path = os.path.join(work, 'p.c')
-    open(path, 'w').write('#include "rrr.h"\n' + text + '\n')
+    if getattr(a, 'module', None):
+        mod_text = open(a.module).read()
+        old = func_text(mod_text, a.func)
+        path = os.path.join(work, os.path.basename(a.module))
+        open(path, 'w').write(mod_text.replace(old, func_text(text, a.func), 1))
+    else:
+        text = STRUCT.sub('', text)          # rrr.h defines them; base.c repeats them only for the permuter
+        text = '\n'.join(l for l in text.splitlines() if not l.startswith('typedef '))
+        path = os.path.join(work, 'p.c')
+        open(path, 'w').write('#include "rrr.h"\n' + text + '\n')
     mod = wccemu.prepare(path, work)
     try:
         code = wccemu.WccEmu(work, OPTS + [mod + '.C', '-fo=' + mod + '.OBJ']).run()
@@ -243,7 +272,10 @@ def main():
     s.add_argument('src')
     s.add_argument('func')
     s.add_argument('--prog', default='rrr')
+    s.add_argument('--alone', action='store_true')
     c = sub.add_parser('cc')
+    c.add_argument('--module')
+    c.add_argument('--func')
     c.add_argument('input')
     c.add_argument('-o', required=True)
     o = sub.add_parser('objdump')
@@ -255,6 +287,7 @@ def main():
     r.add_argument('--hours', type=float, default=1.0)
     r.add_argument('--jobs', type=int, default=max(1, (os.cpu_count() or 2) - 1))
     r.add_argument('--prog', default='rrr')
+    r.add_argument('--alone', action='store_true')
     a = ap.parse_args()
     if a.cmd == 'setup':
         return setup(a)
