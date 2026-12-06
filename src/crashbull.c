@@ -11,7 +11,7 @@
    0x190000 boost limit instead of 0x170000 and anim set 0x36 instead of 0x46 - but it also has the
    racer-racer contact test the other crash ticks do without (0x55ff4 records that it bounced),
    which is why it is the bigger of the two. */
-/* differs: 13 rows since 2026-12-06 (the h store in the waypoint test; was 185 -> 153 -> 128 -> 42), 1949 of the game's 1950 bytes; nmrefs 147/147 refs
+/* differs: 11 rows since 2026-12-06 (the h store in the waypoint test, then f = 4 for racer_bounce with d declared before h; was 185 -> 153 -> 128 -> 42 -> 13), 1949 of the game's 1950 bytes; nmrefs 147/147 refs
    the same. What took it from 128 to 42 (2026-11-26, .work/probe/bcx), each behaviour-neutral:
    `go = 0;` first, so the game's `xor ebp, ebp` holds go in EBP and serves the f1c store (the
    other crash ticks keep it third); the racer_contact test with its true arm first (the game's
@@ -54,9 +54,9 @@ int bull_crash_tick(short n)
     int go;
     unsigned want;
     int m;
+    int d;
     int h;
     short k;
-    int d;
     unsigned f;
 
     go = 0;
@@ -172,12 +172,13 @@ int bull_crash_tick(short n)
     }
     if (lights_done && !finished2)
         ai_unstick(n);
+    f = 4;                      /* 13 -> 11 rows with d declared before h (decomp-permuter); f is dead here */
     ground_check(n);
     bodies[n].x += bodies[n].vx;
     bodies[n].y += bodies[n].vy;
     if (racer_contact(n, 4)) {
         if (!v55ff4) {
-            racer_bounce(n, 4);
+            racer_bounce(n, f);
             v55ff4 = 1;
         }
     } else

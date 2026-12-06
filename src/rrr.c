@@ -20,7 +20,7 @@
  * scroll_step_x/scroll_step_y (0x56060, 0x56064) are written here and by
  * camera_ease_to and read nowhere in RRR.EXE.
  *
- * near miss: 62 -> 19 rows. The C is established: vw/vh/tx/ty short (the word
+ * near miss: 62 -> 19 -> 15 -> 5 rows (2026-12-06, decomp-permuter: the y = ty copy and vy as the x shift's temporary; the text below describes the 19-row state). The C is established: vw/vh/tx/ty short (the word
  * loads of view_tiles_w/h are Watcom narrowing the short locals' assignments),
  * x/y int with (short) casts, int vx/vy locals (the game tests registers),
  * both ternaries inline in tx/ty (the (5*sy)<<5 shape of sy*160 says no sy
@@ -87,7 +87,8 @@ void camera_follow(int racer)
 
     vw = view_tiles_w + 1;
     vh = view_tiles_h + 1;
-    x = (short)(bodies[racer].x >> 16);
+    vy = bodies[racer].x >> 16;  /* 15 -> 5 rows (decomp-permuter): vy as the shift's temporary before its own store */
+    x = (short)vy;
     y = (short)((bodies[racer].y - bodies[racer].z) >> 16);
     vx = bodies[racer].vx;
     vy = bodies[racer].vy;
@@ -120,7 +121,7 @@ void camera_follow(int racer)
  * instead of 128 by 160, and the caller (step_and_draw_view, which draws the view from scroll_x/scroll_y
  * straight after) hands it objects[racer].x/y rather than a body.
  *
- * differs: 15 rows, all register mirrors - the game keeps the vx sign in EAX and shifts it there
+ * differs: 3 rows since 2026-12-06 (nearmiss.txt); the 15-row state was all register mirrors - the game keeps the vx sign in EAX and shifts it there
  * and puts vw << 4 in EBX (we load vw into EAX and move the sign to EBX), the same mirror for the
  * vy sign (its -1 goes to EBX), and in the map_h clamp it extends vh, still in DX, into EAX and
  * loads map_h into EDX, we the other way round; we end up 1 byte longer. Refs agree (nmrefs), so

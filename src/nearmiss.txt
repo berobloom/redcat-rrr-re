@@ -376,7 +376,7 @@ GOTCHAS "Block splits") 37 / 35 / 61.   ON: 2026-11-28 12 variants (vwre, vhre, 
    byte is masked (fixup) in fndiff, not yet located [2026-11-29: located - the 5-byte moffs
    `mov eax,[@]` at 0x1a922 against the game's 6-byte `mov edx,[@]`; see the ON: line above]. Known hard near-miss; revisit if a WCC
    register-allocation model emerges.
-15 0x138ed camera_follow  OPEN 2026-12-06: 19 -> 15 rows by decomp-permuter (`y = ty; if (y != scroll_y)`, y dead there; .work/perm/camera_follow). Was: ON2: 2026-11-28 12 variants scored of 18 written (volatx, ptx, txsplit, txplus, headsplit,
+5 0x138ed camera_follow  OPEN 2026-12-06: 15 -> 5 by a second run (`vy = bodies[racer].x >> 16; x = (short)vy;`, vy stored again before it is read; .work/perm/camera_follow.2). 19 -> 15 rows by decomp-permuter (`y = ty; if (y != scroll_y)`, y dead there; .work/perm/camera_follow). Was: ON2: 2026-11-28 12 variants scored of 18 written (volatx, ptx, txsplit, txplus, headsplit,
 tbeforeneg, stepsplitX, signsx, vwload, xload2, typlus, intvw; six never compiled, their old text is
 not unique next door in camera_ease_to), best 19 rows (control), OPEN: nothing below 19,
 and the memory home itself is now ruled out as a source shape (CONFIRMED): `volatile short tx` is 64
@@ -466,7 +466,7 @@ both switch arm orders cost (49 want / 39 f24), the vz h-chain arm order 37, the
 156, `int k` 92 and `unsigned short k` 25 (so `short k`), the second play_fx abs mirrored 28, a
 heading local 127, a speed local 59, the top_speed test mirrored 46 (line added 2026-11-28 for QUEUE
 Q6; history in QUEUE.md Q5, src/muis.c))
-13 0x19c8c bull_crash_tick  OPEN 2026-12-06: 42 -> 13 rows, 1949 of 1950 B, by decomp-permuter (`(h = waypoint2[waypoint_index2].x) >> 16` in the distance test; h is next read after its get_obj_2_pos_direction store; .work/perm/bull_crash_tick). Was: ON2: 2026-11-28 15 variants (dlate, dinblock, dinline, wantisf, misint,
+11 0x19c8c bull_crash_tick  OPEN 2026-12-06: 13 -> 11 by a second run (`f = 4;` after the ai_unstick test, `racer_bounce(n, f)`, and `int d` declared before h - the declaration alone 46, f alone 13; .work/perm/bull_crash_tick.2). 42 -> 13 rows, 1949 of 1950 B, by decomp-permuter (`(h = waypoint2[waypoint_index2].x) >> 16` in the distance test; h is next read after its get_obj_2_pos_direction store; .work/perm/bull_crash_tick). Was: ON2: 2026-11-28 15 variants (dlate, dinblock, dinline, wantisf, misint,
 declrev, declk, mlit, guardswap, headswap, demail, v7local, fint, guardnot, wantint_demail), best 42
 rows (control; demail, fint, guardswap and wantint_demail also 42) - where d is materialised, want
 merged into f or signed, the tail declaration order, m inlined, the else guard merged with the v55ff8
@@ -756,4 +756,5 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   spawn_dropped_object 8 -> 7 only by statements placed in the switch before its first case label (dead
   code; rejected), init_objects 2 -> 0 rows by a block boundary but 10 WRONG fixups (see its entry).
   Second batch: bull_crash_tick 42 -> 13, camera_follow 19 -> 15, muis_tick 24 -> 21 (applied; entries), left_of 8
-  -> 7 only through a float conversion (changes the value; rejected).
+  -> 7 only through a float conversion (changes the value; rejected). Third batch, from those bases:
+  camera_follow 15 -> 5, bull_crash_tick 13 -> 11 (applied); muis_tick 21 and bull_tick 48 no candidate.
