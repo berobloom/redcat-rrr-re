@@ -376,7 +376,7 @@ GOTCHAS "Block splits") 37 / 35 / 61.   ON: 2026-11-28 12 variants (vwre, vhre, 
    byte is masked (fixup) in fndiff, not yet located [2026-11-29: located - the 5-byte moffs
    `mov eax,[@]` at 0x1a922 against the game's 6-byte `mov edx,[@]`; see the ON: line above]. Known hard near-miss; revisit if a WCC
    register-allocation model emerges.
-19 0x138ed camera_follow  ON2: 2026-11-28 12 variants scored of 18 written (volatx, ptx, txsplit, txplus, headsplit,
+15 0x138ed camera_follow  OPEN 2026-12-06: 19 -> 15 rows by decomp-permuter (`y = ty; if (y != scroll_y)`, y dead there; .work/perm/camera_follow). Was: ON2: 2026-11-28 12 variants scored of 18 written (volatx, ptx, txsplit, txplus, headsplit,
 tbeforeneg, stepsplitX, signsx, vwload, xload2, typlus, intvw; six never compiled, their old text is
 not unique next door in camera_ease_to), best 19 rows (control), OPEN: nothing below 19,
 and the memory home itself is now ruled out as a source shape (CONFIRMED): `volatile short tx` is 64
@@ -447,7 +447,7 @@ initializer order 55, ww clamp block first 68. Nothing below 51, so the C stays.
    `a1 disp32` and `mov edx,[@]` the 6-byte `8b 15 disp32`, so ours is 1876 bytes and its `ret` sits
    at 0x1ab7d where the game's is at 0x1ab7e - LIKELY all six rows go with that one pair.
    (line added 2026-11-28 for QUEUE Q6; history in QUEUE.md Q5 and the differs note in its src file)
-24 0x130f8 muis_tick  ON2: 2026-11-28 (later) 6 variants (yflip, yflip_nocast, yfa_first, yshort_first,
+21 0x130f8 muis_tick  OPEN 2026-12-06: 24 -> 21 rows by decomp-permuter (`(bodies[n].z >> 3) >> 13` in the objects[n].y line; .work/perm/muis_tick). Was: ON2: 2026-11-28 (later) 6 variants (yflip, yflip_nocast, yfa_first, yshort_first,
 ytemp_h, ytemp_d), best 24 rows (control; yflip_nocast also 24): the tail's `sub` direction is
 reachable by writing the y line reversed as `(bodies[n].z >> 16) - (bodies[n].y >> 16)` but that
 ties at 24 and still does not buy the game's `movsx edx,dx`, and a `-=` temp in the dead `h` costs 89
@@ -466,7 +466,7 @@ both switch arm orders cost (49 want / 39 f24), the vz h-chain arm order 37, the
 156, `int k` 92 and `unsigned short k` 25 (so `short k`), the second play_fx abs mirrored 28, a
 heading local 127, a speed local 59, the top_speed test mirrored 46 (line added 2026-11-28 for QUEUE
 Q6; history in QUEUE.md Q5, src/muis.c))
-42 0x19c8c bull_crash_tick  ON2: 2026-11-28 15 variants (dlate, dinblock, dinline, wantisf, misint,
+13 0x19c8c bull_crash_tick  OPEN 2026-12-06: 42 -> 13 rows, 1949 of 1950 B, by decomp-permuter (`(h = waypoint2[waypoint_index2].x) >> 16` in the distance test; h is next read after its get_obj_2_pos_direction store; .work/perm/bull_crash_tick). Was: ON2: 2026-11-28 15 variants (dlate, dinblock, dinline, wantisf, misint,
 declrev, declk, mlit, guardswap, headswap, demail, v7local, fint, guardnot, wantint_demail), best 42
 rows (control; demail, fint, guardswap and wantint_demail also 42) - where d is materialised, want
 merged into f or signed, the tail declaration order, m inlined, the else guard merged with the v55ff8
@@ -755,3 +755,5 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   candidate re-counted with fndiff): dropped2_tick 2 (5 candidates, best 3), muis_crash_tick 6 (none),
   spawn_dropped_object 8 -> 7 only by statements placed in the switch before its first case label (dead
   code; rejected), init_objects 2 -> 0 rows by a block boundary but 10 WRONG fixups (see its entry).
+  Second batch: bull_crash_tick 42 -> 13, camera_follow 19 -> 15, muis_tick 24 -> 21 (applied; entries), left_of 8
+  -> 7 only through a float conversion (changes the value; rejected).

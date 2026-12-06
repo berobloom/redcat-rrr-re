@@ -97,7 +97,8 @@ void camera_follow(int racer)
     if (tx != scroll_x)
         scroll_x += scroll_step_x;
     scroll_step_y = (ty - scroll_y) >> 4;
-    if (ty != scroll_y)
+    y = ty;                     /* 19 -> 15 rows (decomp-permuter); y is dead by here */
+    if (y != scroll_y)
         scroll_y += scroll_step_y;
     if (scroll_x < 0)
         scroll_x = 0;
