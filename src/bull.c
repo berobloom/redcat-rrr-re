@@ -18,7 +18,7 @@
    and the racer-contact test, whose bump sound is play_fx(13, |speed| / 65536 * 10). Boost limit
    0x1c0000, puffs of kind damage, crash2 when damage or fuel runs out.
 
-   differs: 37 rows since 2026-12-07 (the comparison-times-0 index in the play_fx distance, a stand-in; was 208 -> 172 -> 133 -> 50 -> 48), 2258 bytes = the game's size (was 2247), nmrefs refs all the
+   differs: 33 rows since 2026-12-07 (the comparison-times-0 index in the play_fx distance, a stand-in, and d declared first; was 208 -> 172 -> 133 -> 50 -> 48), 2258 bytes = the game's size (was 2247), nmrefs refs all the
    same. 2026-11-28: the waypoint sum's SECOND abs() is mirrored in the game, `abs((waypoint2[
    waypoint_index2].y >> 16) - (bodies[2].y >> 16))` - 50 -> 48 rows and 2246 -> 2247 B (that mirror
    was recorded on 2026-11-26/27 as costing rows, but only ever scored together with the two-path
@@ -78,9 +78,9 @@
    plus the f24/want arm placement (src/nearmiss.txt). */
 int bull_tick(short n)
 {
+    int d;                      /* first: 37 -> 33 (decomp-permuter, in place) */
     int m;
     unsigned want;
-    int d;
     int h;
     short k;
     int go;

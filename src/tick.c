@@ -183,8 +183,9 @@ int player_crash_tick(short n)
         bodies[n].vx -= fixmul(bodies[n].vx, 0x2666);
         bodies[n].vy -= fixmul(bodies[n].vy, 0x2666);
         bodies[n].z = 0;
+        h = n;                  /* 112 -> 106 (decomp-permuter, in place): h is dead after the steering block */
         if (abs(bodies[n].vz) > 0x10000)
-            bodies[n].vz = -fixmul(0x4ccc, bodies[n].vz);
+            bodies[h].vz = -fixmul(0x4ccc, bodies[n].vz);
         else
             bodies[n].vz = 0;
     }
