@@ -170,9 +170,12 @@ int player_tick(short n)
             t = steer_tbl[vv][h];
             if (t != -1) {
                 h = stats[bodies[n].stats].heading;
-                h = turn_tbl[t & m][h] & m;
+                /* the mask as its own statement, both turns: 48 -> 34 (decomp-permuter, in place) */
+                h = turn_tbl[t & m][h];
+                h = h & m;
                 stats[bodies[n].stats].heading = h;
-                h = turn_tbl[t & m][h] & m;
+                h = turn_tbl[t & m][h];
+                h = h & m;
                 stats[bodies[n].stats].heading = h;
             }
             if (!v55fe0 || bodies[n].speed > stats[bodies[n].stats].top_speed) {
