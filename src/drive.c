@@ -63,7 +63,7 @@ int player_tick(short n)
     short k;
     struct stats *st;
     unsigned f, want;
-    int vv, hz, m, t, d, go, h, g;
+    int t, vv, hz, m, d, go, h, g;  /* t first: 34 -> 30 (decomp-permuter, in place) */
 
     want = 0;
     key_forward = 0;
