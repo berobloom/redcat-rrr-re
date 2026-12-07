@@ -18,7 +18,7 @@
    and the racer-contact test, whose bump sound is play_fx(13, |speed| / 65536 * 10). Boost limit
    0x1c0000, puffs of kind damage, crash2 when damage or fuel runs out.
 
-   differs: 48 rows (was 208 -> 172 -> 133 -> 50), 2247 of the game's 2258 bytes, nmrefs refs all the
+   differs: 37 rows since 2026-12-07 (the comparison-times-0 index in the play_fx distance, a stand-in; was 208 -> 172 -> 133 -> 50 -> 48), 2258 bytes = the game's size (was 2247), nmrefs refs all the
    same. 2026-11-28: the waypoint sum's SECOND abs() is mirrored in the game, `abs((waypoint2[
    waypoint_index2].y >> 16) - (bodies[2].y >> 16))` - 50 -> 48 rows and 2246 -> 2247 B (that mirror
    was recorded on 2026-11-26/27 as costing rows, but only ever scored together with the two-path
@@ -154,8 +154,12 @@ int bull_tick(short n)
                 if (v55ff8) {
                     if (bodies[n].speed < stats[bodies[n].stats].top_speed) {
                         if (bodies[n].speed < 0x20000)
+                            /* 48 -> 37 (decomp-permuter, in place): NOT the original's C but a stand-in - an
+                               index that is a comparison times 0 (`(n > 0) * 0` scores the same) is folded only
+                               after the access is named as indexed; n * 0, 0 & n, -> and & forms, a ternary
+                               abs and a block boundary at any of the 128 statement positions all stay at 48 */
                             play_fx(6, abs((bodies[n].x >> 16) - (bodies[0].x >> 16))
-                                       + abs((bodies[n].y >> 16) - (bodies[0].y >> 16)));
+                                       + abs((bodies[n].y >> 16) - (bodies[(bodies[n].speed > -0x40000) * 0].y >> 16)));
                         v71918++;
                         bodies[n].speed += d;
                         if (v71918 > 3) {

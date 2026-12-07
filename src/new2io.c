@@ -57,6 +57,7 @@ void MB_EXTRA_FAST_SCREEN_UPDATE(short dy, short dx)
         do {
             draw_tile(map[((tile_y + row) * map_w + (tile_x + col)) * 6], px, py);
             col++;
+            ox = -cx;           /* 32 -> 29 (decomp-permuter, in place): dead, ox is set again before every read */
             px += 32;
         } while (col <= view_tiles_w);
         row++;
