@@ -447,7 +447,7 @@ initializer order 55, ww clamp block first 68. Nothing below 51, so the C stays.
    `a1 disp32` and `mov edx,[@]` the 6-byte `8b 15 disp32`, so ours is 1876 bytes and its `ret` sits
    at 0x1ab7d where the game's is at 0x1ab7e - LIKELY all six rows go with that one pair.
    (line added 2026-11-28 for QUEUE Q6; history in QUEUE.md Q5 and the differs note in its src file)
-21 0x130f8 muis_tick  OPEN 2026-12-06: 24 -> 21 rows by decomp-permuter (`(bodies[n].z >> 3) >> 13` in the objects[n].y line; .work/perm/muis_tick). Was: ON2: 2026-11-28 (later) 6 variants (yflip, yflip_nocast, yfa_first, yshort_first,
+16 0x130f8 muis_tick  OPEN 2026-12-07: 21 -> 16 by an in-place permuter run (`want = 3;` after the speed boost in the want case-3 arm, a no-op store; .work/perm/muis_tick.3). 2026-12-06: 24 -> 21 rows by decomp-permuter (`(bodies[n].z >> 3) >> 13` in the objects[n].y line; .work/perm/muis_tick). Was: ON2: 2026-11-28 (later) 6 variants (yflip, yflip_nocast, yfa_first, yshort_first,
 ytemp_h, ytemp_d), best 24 rows (control; yflip_nocast also 24): the tail's `sub` direction is
 reachable by writing the y line reversed as `(bodies[n].z >> 16) - (bodies[n].y >> 16)` but that
 ties at 24 and still does not buy the game's `movsx edx,dx`, and a `-=` temp in the dead `h` costs 89
@@ -762,3 +762,6 @@ OPEN 0x2e555 show_active_buttons  OPEN 2026-11-30 (QUEUE Q7 group 4, src/lib/rcb
   64-bit mask) is 6 standalone but 33 in rrr.c (rejected) - WRONG: whole and in place it is 0, camera_follow's
   MATCH (its entry). In-place batch (2026-12-07, wcperm compiling in the module, 4,000-12,000 tries each): bull_crash_tick 3,
   camera_ease_to 3, dropped2_tick 2, muis_crash_tick 6 - no candidate below the base for any of them.
+  Second in-place batch: muis_tick 21 -> 16 (applied); bull_tick 48 -> 43 only by `crash2 = 1;` before the
+  final return (sets the crash flag every tick: rejected; it imitates the game's tail, which jumps into the
+  crash block's epilogue), follower_tick 9 and left_of 8 nothing below the base.
