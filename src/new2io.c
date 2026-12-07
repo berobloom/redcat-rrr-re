@@ -92,7 +92,8 @@ void MB_EXTRA_FAST_SCREEN_UPDATE(short dy, short dx)
             hh = sprites[n].h;
         else
             hh = scroll_y + (view_tiles_h + 1) * 40 - sprites[n].y;
-        if ((view_tiles_w + 1) * 32 + scroll_x > sprites[n].x + sprites[n].w)
+        /* 41 -> 32 (decomp-permuter, in place): scroll_x first here, while the ww line below keeps it last */
+        if (scroll_x + (view_tiles_w + 1) * 32 > sprites[n].x + sprites[n].w)
             ww = sprites[n].w;
         else
             ww = (view_tiles_w + 1) * 32 + scroll_x - sprites[n].x;

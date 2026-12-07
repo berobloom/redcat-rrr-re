@@ -61,6 +61,7 @@
 int player_tick(short n)
 {
     short k;
+    struct stats *st;
     unsigned f, want;
     int vv, hz, m, t, d, go, h, g;
 
@@ -183,7 +184,8 @@ int player_tick(short n)
     }
     if (!finished0) {
         bodies[n].vx = fixmul(bodies[n].speed, cos_tbl[stats[bodies[n].stats].heading]);
-        bodies[n].vy = fixmul(bodies[n].speed, sin_tbl[stats[bodies[n].stats].heading]);
+        st = stats;             /* 53 -> 48 (decomp-permuter, in place): the vy line reads stats through a pointer */
+        bodies[n].vy = fixmul(bodies[n].speed, sin_tbl[st[bodies[n].stats].heading]);
     } else {
         bodies[n].vx = 0;
         bodies[n].vy = 0;

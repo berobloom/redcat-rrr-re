@@ -18,7 +18,7 @@
    by how fast the body is rising or falling (0x20/0x40 climbing, 0x60/0x80 falling) instead of a
    frame from the heading. The boost limit is 0x1a0000, not Snitch's wreck 0x170000.
 
-   differs: 16 rows since 2026-12-07 (z >> 3 >> 13, then want = 3 in its own case-3 arm; was 24 -> 21), 2036 of 2037 bytes. The frame map already equals the game's (`stackmap.py`: frame
+   differs: 15 rows since 2026-12-07 (z >> 3 >> 13, want = 3 in its own case-3 arm, m = 0x1f after the v56020 turn; was 24 -> 21 -> 16), 2036 of 2037 bytes. The frame map already equals the game's (`stackmap.py`: frame
    0xc, slots [esp], [esp+4], [esp+8], no hole); 14 of the 24 rows are homes and the other 10 sit at
    four sites - the heading test (the game's `mov ebx,edx; sub ebx,[eax+@]` at 0x1327b), play_fx's
    first abs (0x13446), the index chain of the turn_tbl store (0x13266-0x1329a) and the tail's y
@@ -146,9 +146,11 @@ int muis_tick(short n)
                 if (v56024)
                     stats[bodies[n].stats].heading =
                         (stats[bodies[n].stats].heading + 1) & m;
-                if (v56020)
+                if (v56020) {
                     stats[bodies[n].stats].heading =
                         (stats[bodies[n].stats].heading + m) & m;
+                    m = 0x1f;           /* 16 -> 15 (decomp-permuter, in place): m is 0x1f already */
+                }
             }
         }
     } else if (wait4)

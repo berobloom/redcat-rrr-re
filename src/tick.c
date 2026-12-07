@@ -216,6 +216,7 @@ int player_crash_tick(short n)
     objects[n].frame = stats[bodies[n].stats].heading + 0x16;
     k = animset[objects[n].anim].steps[objects[n].frame].frame;
     objects[n].x = (bodies[n].x >> 16) - frames[k].f8 - 16;
-    objects[n].y = (short)((bodies[n].y >> 16) - (bodies[n].z >> 16)) - frames[k].fa;
+    /* 113 -> 112 (decomp-permuter, in place): z >> 16 as two shifts, the same value */
+    objects[n].y = (short)((bodies[n].y >> 16) - ((bodies[n].z >> 9) >> 7)) - frames[k].fa;
     return 0;
 }
