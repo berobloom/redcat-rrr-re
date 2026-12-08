@@ -67,36 +67,57 @@ def func_text(src, func):
     return src[m.start():i]
 
 
-def typedef_names():
-    h = open(os.path.join(ROOT, 'src', 'rrr.h')).read()
-    names = set(re.findall(r'typedef\s[^;{]*?\b(\w+)\s*;', h))
-    names |= set(re.findall(r'\}\s*(\w+)\s*;', h))
+RRR_H = os.path.join(ROOT, 'src', 'rrr.h')
+CLIB_TYPES = {'FILE', 'size_t', 'fpos_t', 'time_t', 'clock_t', 'div_t', 'ldiv_t', 'va_list', 'wchar_t'}
+WATCOM_WORDS = re.compile(r'\b(?:__interrupt|__far|__near|__huge|__pascal|__cdecl|__loadds|__saveregs|_Packed|__export)\b\s*')
+
+
+def decl_texts(src_text=None, func=None):
+    """where the declarations come from: rrr.h, and for a module that declares its own globals and types (the
+    src/lib/ ones), that module's text before FUNC"""
+    texts = [open(RRR_H).read()]
+    if src_text is not None and func is not None:
+        m = re.search(r'^[A-Za-z_][^\n;]*\b%s\s*\([^;{]*\)\s*\{' % re.escape(func), src_text, re.M)
+        texts.append(src_text[:m.start()] if m else src_text)
+    return texts
+
+
+def typedef_names(texts=None):
+    names = set(CLIB_TYPES)
+    for h in texts or decl_texts():
+        names |= set(re.findall(r'typedef\s[^;{]*?\b(\w+)\s*;', h))
+        names |= set(re.findall(r'\}\s*(\w+)\s*;', h))
     return names
 
 
-def externs(idents):
-    """rrr.h's plain one-line `extern TYPE a, b[N], *c;` statements that declare a name the function uses,
-    so the permuter knows the globals' types (it fails on names it cannot type). rrr.h is included again when
-    a candidate is compiled; the repeated declarations are the same, which C allows."""
+def externs(idents, texts=None):
+    """the plain one-line declarations `[extern|static] TYPE a, b[N], *c [= init];` (rrr.h's, and a module's own
+    top-level ones) that declare a name the function uses, as `extern TYPE ...;` lines, so the permuter knows the
+    globals' types (it fails on names it cannot type). Only the permuter reads them: cc compiles the module
+    (or rrr.h) itself."""
     out = []
-    for line in open(os.path.join(ROOT, 'src', 'rrr.h')):
-        line = line.split('/*')[0].split('//')[0].strip()
-        m = re.match(r'extern\s+((?:(?:unsigned|signed|short|long|char|int|struct\s+\w+)\s+)+)([^;()]+);$', line)
-        if not m:
-            continue
-        names = [re.sub(r'[\s*]|\[.*', '', n) for n in m.group(2).split(',')]
-        if idents & set(names):
-            out.append(line)
+    for h in texts or decl_texts():
+        for line in h.splitlines():
+            if line[:1].isspace():
+                continue
+            line = WATCOM_WORDS.sub('', line.split('/*')[0].split('//')[0]).strip()
+            m = re.match(r'(?:extern\s+|static\s+)?((?:(?:unsigned|signed|short|long|char|int|volatile|const|struct\s+\w+)\s+)+)([^;(){}]+);$', line)
+            if not m:
+                continue
+            parts = [re.split(r'=', n)[0].strip() for n in m.group(2).split(',')]
+            names = [re.sub(r'[\s*]|\[.*', '', n) for n in parts]
+            if idents & set(names):
+                out.append('extern %s%s;' % (m.group(1), ', '.join(parts)))
     return out
 
 
 STRUCT = re.compile(r'^struct\s+(\w+)\s*\{.*?^\};', re.M | re.S)
 
 
-def structs(text):
-    """rrr.h's `struct T { ... };` definitions for the struct tags TEXT names, and the tags those name, in
-    rrr.h's order (the permuter needs a struct's fields to type a member access)"""
-    h = open(os.path.join(ROOT, 'src', 'rrr.h')).read()
+def structs(text, texts=None):
+    """the `struct T { ... };` definitions (rrr.h's, a module's own) for the struct tags TEXT names, and the tags
+    those name, in their order (the permuter needs a struct's fields to type a member access)"""
+    h = '\n'.join(texts or decl_texts())
     defs = {m.group(1): m for m in STRUCT.finditer(h)}
     want, todo = set(), set(re.findall(r'\bstruct\s+(\w+)', text))
     while todo:
@@ -126,12 +147,15 @@ def setup(a):
         os.makedirs(os.path.join(d, 'module'))
         module = os.path.join(d, 'module', os.path.basename(a.src))
         shutil.copyfile(a.src, module)
-    used = set(re.findall(r'\b\w+\b', body)) & typedef_names()
+    texts = decl_texts(src, a.func)
+    used = set(re.findall(r'\b\w+\b', body)) & typedef_names(texts)
     stubs = ''.join('typedef int %s;\n' % t for t in sorted(used))
-    ext = externs(set(re.findall(r'\b\w+\b', body)))
-    stubs += ''.join(st + '\n' for st in structs(body + '\n'.join(ext)))
+    ext = externs(set(re.findall(r'\b\w+\b', body)), texts)
+    stubs += ''.join(WATCOM_WORDS.sub('', st) + '\n' for st in structs(body + '\n'.join(ext), texts))
     stubs += ''.join(e + '\n' for e in ext)
-    open(os.path.join(d, 'base.c'), 'w').write(stubs + body + '\n')
+    # pycparser does not know Watcom's keywords: base.c goes without them, and cc puts a candidate's body back
+    # under the module's own signature
+    open(os.path.join(d, 'base.c'), 'w').write(stubs + WATCOM_WORDS.sub('', body) + '\n')
     hdr = bytearray(52)
     hdr[0:4] = b'\x7fELF'
     hdr[4], hdr[5], hdr[6] = 1, 1, 1
@@ -207,9 +231,10 @@ def cc(a):
     work = tempfile.mkdtemp(prefix='wcperm.', dir=os.path.join(ROOT, '.work', 'perm'))
     if getattr(a, 'module', None):
         mod_text = open(a.module).read()
-        old = func_text(mod_text, a.func)
+        old, new = func_text(mod_text, a.func), func_text(text, a.func)
+        new = old[:old.index('{')] + new[new.index('{'):]      # the body only: the signature stays as written
         path = os.path.join(work, os.path.basename(a.module))
-        open(path, 'w').write(mod_text.replace(old, func_text(text, a.func), 1))
+        open(path, 'w').write(mod_text.replace(old, new, 1))
     else:
         text = STRUCT.sub('', text)          # rrr.h defines them; base.c repeats them only for the permuter
         text = '\n'.join(l for l in text.splitlines() if not l.startswith('typedef '))
