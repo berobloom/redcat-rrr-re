@@ -2106,3 +2106,19 @@ one entry each. No line numbers or local names for any C function, game or libra
   `test ax,ax`). mod_read_song 0x3be8d-0x3bea3 then uses 31 voices when `mode <= 0` or the tag is
   known, 15 when it is not. So RRR plays 4-channel ProTracker/FastTracker-style modules and treats an
   untagged header as the 15-invoice variant.
+
+## Toolchain: WCC's scoreboard - store-to-load forwarding, and the same-base stomp
+
+- CONFIRMED (Open Watcom `bld/cg/c/sc*.c` + probe `.work/pi/iofwd`, 2026-12-09, init_objects
+  0x148db's MATCH, open question 35): WCC 10.x scoreboards registers against memory. After
+  `x.f = v;`, `ScoreMove`/`ScoreAssign` record "this register holds this cell", and a later read
+  of the same cell is replaced by that register (`TryRegOp`/`ScoreEqual`): a `x.f > 0` test right
+  after the store compiles to `test reg,reg`, not the game-shaped `cmp [mem],0`.
+- CONFIRMED, the lever: ANY store to the same base symbol after it, in SOURCE order, frees every
+  scoreboard entry for that base (`ScoreStomp`/`ScoreKillInfo`, scinfo.c - the base symbol match
+  alone frees the entry, overlap is not checked), even when the scheduler later moves that store
+  elsewhere in the bytes. init_objects matched with `stats[b].f24 = 0;` written after the damage
+  store it tests: the test reloads from memory and every store still lands where the game has it.
+- CONFIRMED, what does NOT kill the forwarding: a store to a different base, a volatile field
+  (10.5 forwards it anyway), labels, `do { } while (0);`, `if (0) {}`, self-stores. What does:
+  a call (`MemChanged`) and the same-base store above.
