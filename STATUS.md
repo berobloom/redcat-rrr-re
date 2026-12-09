@@ -18,6 +18,39 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
+0. **2026-12-09 (evening): the instrumented Open Watcom build - where it stands.** Goal (open
+   question 36): see WCC's register allocator's decisions instead of guessing spellings. Done:
+   - `.work/owgit` = clone of open-watcom/open-watcom-v2 master (OW 2.0 beta), full history
+     fetched. It BUILDS on this host (`OWTOOLS=GCC ./build.sh`; the build always dies at the end
+     on `bld/browser/nt386` - a docs step wanting DOSBox - everything needed is built before
+     that). Working compiler: `.work/owgit/bld/cc/386/linuxx64/binbuild/wcc386.exe`, run it as
+     `WATCOM=.work/owgit/fakeinst wcc386.exe -bt=dos -3r -s -ox -i=$PWD/.work/owgit/bld/hdr/dos/h`
+     (fakeinst/h -> bld/hdr/dos/h; the -i is needed for <dos.h> & co). Local patches to make it
+     build: `build/mif/local.mif` (drop -Werror=implicit-function-declaration), `coffimpl.c`
+     (+ctype.h), and see below.
+   - FIDELITY MEASURED, and it is not a proxy: `.work/owtest.sh` compiles all 49 src modules with
+     it and scores with objmatch: **79 of the 476 MATCH, 0 WRONG**. `left_of` comes out
+     byte-identical to 10.6 and follower_tick's head tie reproduces exactly, but follower_tick
+     overall drifts 68 rows (2.0 emits `imul reg,reg,const` and `cmp mem,imm` where 10.6 does
+     mov/shl/add and movsx/cmp). So its dumps model 2.0, not the game's compiler - usable only
+     where a function's 2.0 output is verified equal to 10.6's, and every conclusion still goes
+     through the real 10.6 (vbatch).
+   - Era hunt closed: the repo's first commit (6b9cb44389, 2002-05-15, worktree at `.work/ow2002`)
+     IS the 10.6 era, but that tree has no Linux bootstrap (no posmake; only NT makefiles) -
+     building it is a swamp. Tags start 2020-09. Dropped.
+   - The instrumentation itself: `bld/cg/c/regalloc.c` patched - GiveBestReg dumps each candidate
+     (register, TooGreedy verdict, CountRegMoves saves, in-GivenRegisters) and the chosen one;
+     AssignConflicts dumps the sorted conflict graph with savings (DumpConflicts, dumpconf.c).
+     REBUILD IS BLOCKED one step away: the dump objects only link in `debug 2` builds, so
+     `bld/cg/mif/target.mif` was patched to link `$(cg_dump_objs)` always - which then fails on
+     `bld/cg/c/dumpsc.c:79` (bit-rot: `struct score_info` has no member `index_reg`; CI never
+     compiles the dump files). NEXT SESSION: fix dumpsc.c's one member reference or drop
+     `dumpsc.obj` from `cg_dump_objs` in `bld/cg/mif/cg.mif`, re-run `./build.sh` (~10 min), then
+     run the patched wcc386 on `.work/scratch/follower_tick/build/S2.C` (the standalone
+     follower_tick whose head tie 2.0 reproduces) and read the dumps: which conflict the short
+     parameter's conversion is, why ESI beats EAX on CountRegMoves there, and what the game's
+     `cwde` shape would take. Then design spellings and verify on the real 10.6 with vbatch.
+
 0. **2026-12-09: init_objects 0x148db MATCH - baseline 475 -> 476.** The 2-row MUIS tie was a
    basic-block boundary (`do { } while (0);` after objects[4].period, decomp-permuter) and the 10
    fixup WRONGs the player block's field order: damage stores last, with `stats[b].f24 = 0;` after

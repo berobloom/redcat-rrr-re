@@ -630,6 +630,16 @@
     dmpinc.h says the Dump* routines are for the OW debugger, there is no wcc switch or env var).
     left_of's permuter floor re-confirmed the same day: its one 7-row find is a dangling label plus
     a float round-trip WCC folds back to integer ops (nearmiss.txt), still the mirror.
+  - 2026-12-09 (evening), the instrumented-build attempt, so far: Open Watcom v2 master builds on
+    this host and compiles `-bt=dos -3r -s -ox` (how: STATUS.md "the instrumented Open Watcom
+    build"), but its codegen is NOT a 10.6 proxy - of the 476 matched functions it reproduces 79
+    (0 WRONG; `.work/owtest.sh`). It does reproduce `left_of` byte-identically and follower_tick's
+    head tie, and it confirms the tie is not a 10.6 quirk: 2.0 also cannot reach the game's `cwde`
+    shape from our spelling. follower_tick overall drifts 68 rows on 2.0's newer patterns
+    (`imul reg,reg,const`, `cmp mem,imm`). The 2002 first commit is the right era but has no Linux
+    bootstrap. regalloc.c is patched to dump GiveBestReg's candidates (saves/greed/inGiven) and the
+    sorted conflict graph; the rebuild waits on one bit-rotted dump file (dumpsc.c). Until that is
+    run, the tie class stays open exactly as above.
 
 37. **RESOLVED (2026-11-28): no second tree; the overnight model invented the text.** Three
     overnight passes on 2026-11-28 reported files no commit here holds (a `src/physics.c` with
