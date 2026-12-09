@@ -132,12 +132,9 @@ def align_all(near):
 
 
 def logo_png():
-    """RedCat on his rocket kart, the menu's Start! button (docs/media/menu.jpg), as PNG."""
-    import io
-    from PIL import Image
-    buf = io.BytesIO()
-    Image.open(os.path.join(ROOT, 'docs', 'media', 'menu.jpg')).convert('RGB').crop((85, 205, 285, 375)).save(buf, 'PNG')
-    return base64.b64encode(buf.getvalue()).decode()
+    """RedCat on his rocket kart (docs/media/redcat.png), transparent RGBA."""
+    with open(os.path.join(ROOT, 'docs', 'media', 'redcat.png'), 'rb') as f:
+        return base64.b64encode(f.read()).decode()
 
 
 def write_html(path, allf, sub_of, order, al, head, notes):
