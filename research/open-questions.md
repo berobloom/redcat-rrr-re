@@ -616,6 +616,21 @@
     loads 49, x 43) - as in `camera_ease_to` 0x13a78 next door, where the same split axis costs 37/35/61 on
     a 15-row floor (18 spellings, .work/pi/gc2/v.py, v2.py).
 
+  - 2026-12-09, the allocator's mechanism itself, read from the Open Watcom source that is now
+    checked out (`../wacky-re/.work/owsrc/bld/cg/c/` - regalloc.c, regsave.c, regtree.c, scinfo.c):
+    conflicts are processed in descending "savings" (regsave.c CalcSavings - use counts weighted by
+    block loop depth); for each, GiveBestReg picks the candidate register that appears in the most
+    `MOV Rn=>Rn` (full credit) or `OP Rn,x=>Rn` / `OP x,Rn=>Rn` (half credit) instructions of the
+    conflict's range (CountRegMoves), rejecting ones TooGreedy says would starve an instruction's
+    reserved register classes; exact ties go to a register already given this pass
+    (`HW_Subset(GivenRegisters, reg)`). So the source-controllable inputs are the IR's shape (which
+    moves exist to count) and the use counts - not statement order alone, which explains why ~60
+    reorderings of left_of 0x1401d all tie: every ordering has the same move multiset. Seeing the
+    actual conflict graph needs the interactive code-generator debugger (dumpio.c writes cgdump.tmp;
+    dmpinc.h says the Dump* routines are for the OW debugger, there is no wcc switch or env var).
+    left_of's permuter floor re-confirmed the same day: its one 7-row find is a dangling label plus
+    a float round-trip WCC folds back to integer ops (nearmiss.txt), still the mirror.
+
 37. **RESOLVED (2026-11-28): no second tree; the overnight model invented the text.** Three
     overnight passes on 2026-11-28 reported files no commit here holds (a `src/physics.c` with
     `update_speed` and baseline 145; a `src/collide.c` with `entity_intersects_muis` 0x147080 and an
