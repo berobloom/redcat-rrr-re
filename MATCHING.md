@@ -203,6 +203,14 @@ Levers seen so far (add to this list when one produces a MATCH):
   spellings (`tools/wc/sweeps/cos_sin_init_frames.py`, table in `reverse-engineering/analysis/
 cos_sin_init_frames.txt`, 2026-11-27).
 
+- **Scoreboard stomp: a same-base store defeats store-to-load forwarding.** WCC 10.x scoreboards
+  registers against memory (OW `bld/cg/c/sc*.c`): after `x.f = v;` a later read of `x.f` is replaced
+  by `v`'s register (`test reg,reg` instead of the game's `cmp [mem],0`). Any store to the SAME base
+  symbol after it, in source order, frees the scoreboard entry (scinfo.c ScoreStomp/ScoreKillInfo)
+  even if the scheduler later moves that store elsewhere in the bytes - init_objects 0x148db matched
+  with `stats[b].f24 = 0;` written after the damage store it tests (2026-12-09, open question 35).
+  A call kills the entry too; a different-base store, volatile, labels and do-while do not.
+
 - **Option sweep as a diagnostic.** Compile the module under other option sets and see which one
   turns a near miss into a MATCH. The option itself is almost never the answer: the game's and the
   libraries' modules are all plain `-ox` (2026-12-05 sweep of 34 option sets over dma6.c, sndbuf.c,

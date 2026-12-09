@@ -18,6 +18,13 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
+0. **2026-12-09: init_objects 0x148db MATCH - baseline 475 -> 476.** The 2-row MUIS tie was a
+   basic-block boundary (`do { } while (0);` after objects[4].period, decomp-permuter) and the 10
+   fixup WRONGs the player block's field order: damage stores last, with `stats[b].f24 = 0;` after
+   it - a same-base store kills WCC's scoreboard entry (scinfo.c ScoreStomp) so the damage test
+   reloads from memory as the game does (open question 35 RESOLVED, MATCHING.md "Scoreboard
+   stomp"). Mutations: no f24 line = 1620 B, no do-while = 2 rows.
+
 0. **2026-12-05 (night): the newly named library functions are all written - baseline 344 -> 466,
    DATA 13678 -> 21917.** The list below is done, one commit a module: easy.c fast_snd_init, rcobj.c,
    rcimgret.c, fileio.c (WINLIB and the new SOUNDLIB sfileio.c), mouse.c, rctools.c (29),

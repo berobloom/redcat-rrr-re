@@ -400,7 +400,7 @@
     src/ keeps the 50-row `return 0;` text. On that text, mirroring only the waypoint abs() gives 48,
     but that text is tuned to the wrong tail, so it was not taken.
 
-35. **Open: why WCC 10.x keeps init_objects' MUIS heading store early (the function's last 2 rows).**
+35. **RESOLVED (2026-12-09): why WCC 10.x keeps init_objects' MUIS heading store early (the function's last 2 rows) - and the player block's damage-test reload.**
     2026-11-27, reverse-engineering/tools/wc/simsched.py and schedfit.py, probes in
     .work/scratch/sched.
     - CONFIRMED: `-oeilmr -s` compiles init_objects to exactly `-ox`'s bytes, and `-oeilm -s` (no
@@ -528,6 +528,20 @@
       The game's store order there is drops, top_speed, f24, fuel, boosts, f10, f14, vx, rockets,
       vy, damage, vz (0x14b2f-0x14bb0). 100 of 240 orders tried (.work/pi/split/pl2.py, pl2.out):
       best 4 WRONG (damage after f14 or vy); damage after rockets loses the reload (1630 bytes).
+    - 2026-12-09 RESOLVED, MATCH (src/init.c, baseline 476). The MUIS rows: `do { } while (0);`
+      after objects[4].period = 1 is a basic-block boundary the scheduler honours (decomp-permuter,
+      .work/perm/init_objects). The 10 WRONG fixups and the 1630-byte wall: the player block needs
+      damage stored last (the fixup order), but damage last forwards the store into the test.
+      CAUSE OF THE FORWARDING, CONFIRMED from Open Watcom and probe (.work/pi/iofwd): WCC 10.x
+      scoreboards registers against memory (bld/cg/c/sc*.c) - ScoreMove/ScoreAssign record "this
+      register holds this cell" for every store, TryRegOp replaces a later load of that cell with
+      the register, and ScoreStomp/ScoreKillInfo (scinfo.c) frees EVERY entry whose base symbol
+      matches on any store to that base. So a store to the same base after the damage store kills
+      the entry in source order, before the scheduler moves things back: `stats[b].f24 = 0;`
+      after the damage store gives the game's reload `cmp [eax+0x28],0` AND the game's store
+      order at once. A call kills it too (MemChanged); a different-base store, volatile fields,
+      labels and do-while do not. Which store the original wrote after damage is unknown (f24 = 0
+      is a stand-in, SPECULATIVE).
 
 36. **Open: which register WCC 10.x picks for a shared `[base + index]` address is decided by the
    statement that FOLLOWS it (spawn_dropped_object 0x18759, 7 of its 8 rows).** 2026-11-29,

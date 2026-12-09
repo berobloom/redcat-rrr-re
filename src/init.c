@@ -29,42 +29,33 @@
  * per-map table (0x57b18) indexed by map_no. get_obj_2_pos_direction gets EAX = body number,
  * EDX/EBX = the target x/y (open question 30).
  *
- * The player's stats block is written drops, top_speed, f24, fuel, DAMAGE, boosts, f10, vx, f14,
- * vy, rockets, vz: damage stored right after fuel (not last) is what makes Watcom emit the game's
- * `cmp [stats+0x28],0` reload instead of reusing the value it just stored, and it lands our length
- * on the game's 1635 bytes with every address aligned (16 rows -> 7).
+ * The player's stats block is written drops, top_speed, fuel, boosts, f10, vx, f14, vy, rockets,
+ * vz, DAMAGE, f24 (finding 2 below): the game's bytes load and store the fields in that order,
+ * and the scoreboard stomp from the trailing f24 store is what makes the damage test reload.
  *
  * The player's fuel is computed into `i` (the loop counter, dead by then) BEFORE the drops store:
  * that puts the `rrrio.fuel << 16` product in EBX and the boosts load after it, as in the game
  * (7 rows -> 2, .work/probe/io2, 2026-11-26). Computing it into a holder right before the fuel
  * store, or inline, keeps the product in EDX.
  *
- * differs (2 rows, 1635 = 1635 bytes, addresses aligned from +0 to the end):
- *   +1169 the MUIS heading store: the game floats it past the racer_top_speeds[] load (0x14dad),
- *        ours stores right after the index (0x14d8c); registers are the game's. BULL, identical
- *        text apart from the constants, matches. A holder for MUIS's result floats the store but
- *        flips BULL's registers (8 rows); holders for both its result and its index give the
- *        right slot and BULL right, but copy the call result before the index load (2 rows, the
- *        `mov ebx,eax` / `mov edx,[bodies+..]` pair swapped). Swept 2026-11-26: 720 store orders
- *        of each block, result/index holders over i/a/b/f in every combination (~700 files,
- *        .work/probe/io4-io9), 5040 store orders with both holders (io7), holder types and
- *        declaration orders (io8), chained and pointer forms (ioa): none below 2.
- *        2026-11-27 (.work/scratch/io), none below 2 either:
- *        - a holder for the top-speed value as well as the result, with the statements in the
- *          game's literal order (f24, damage, top load, heading, vx, top store);
- *        - a holder in BULL alone (BULL's bytes do not change);
- *        - casts on either call result;
- *        - separate variables for the loops and the fuel value;
- *        - 1,500 random orders of the 30 independent statements between MUIS's call and the
- *          final loop, the follower blocks included.
- *        Any result holder in MUIS (i or a new variable) puts MUIS's store in the game's slot.
- *        Then BULL (no holder) takes the result in EBX with the index loaded first, and its
- *        store sinks two places. That is exactly the game's MUIS pattern, in the wrong block. So
- *        the store's slot follows from how WCC allocates the result temporary across the
- *        function, not from statement order (STRONGLY SUPPORTED: no statement order moved it).
- *        2026-11-27, the scheduler route (research/open-questions.md 35): the slot depends on the
- *        code after the block, and a model of Watcom's scheduler (tools/wc/simsched.py) gives
- *        the game's MUIS order from our unscheduled code, where real 10.5/10.6 do not.
+ * MATCH 2026-12-09 (2 rows -> 0, then the 10 fixup WRONGs with it). Two findings:
+ *   1. `do { } while (0);` between objects[4].period and the muis_tick callback is a real
+ *      basic-block boundary for the scheduler and floats MUIS's heading store past the
+ *      racer_top_speeds[] load, the game's slot (decomp-permuter, .work/perm/init_objects).
+ *   2. The player block's field order is the game's only with damage stored LAST, but damage
+ *      last alone forwards the store into the `damage > 0` test (WCC's scoreboard, sc*.c:
+ *      ScoreMove/ScoreAssign record the register holding each cell, TryRegOp replaces the
+ *      test's load with it - 1630 B). What stops the forwarding is a store to the SAME BASE
+ *      after the damage store in source order: ScoreKillInfo/ScoreStomp (scinfo.c) frees every
+ *      entry whose base symbol matches, so `stats[b].f24 = 0;` after the damage store kills
+ *      the entry even though the scheduler puts f24 back at 0x14b4c in the bytes. The test
+ *      then reloads from memory, the game's `cmp [eax+0x28],0`. CONFIRMED by probe
+ *      (.work/pi/iofwd v17: a same-base store after the damage store forces the reload;
+ *      a call, a different-base store, volatile, labels and do-while do not). The original
+ *      source may have had another statement there; f24 = 0 last is a stand-in whose bytes
+ *      are indistinguishable (SPECULATIVE which store the game wrote).
+ *   Mutations: delete the f24 line = 1620 B (the test forwards, differs at +596); delete the
+ *   do-while = 1635 B, 2 rows at +1201 (MUIS). History of the 2-row hunt: nearmiss.txt.
  * -------------------------------------------------------------------------------------------- */
 
 void init_objects(void)
@@ -144,9 +135,7 @@ void init_objects(void)
     i = rrrio.fuel << 0x10;
     stats[bodies[0].stats].drops = 0;
     stats[bodies[0].stats].top_speed = 0x100000;
-    stats[bodies[0].stats].f24 = 0;
     stats[bodies[0].stats].fuel = i;
-    stats[bodies[0].stats].damage = rrrio.damage;
     stats[bodies[0].stats].boosts = rrrio.boosts;
     stats[bodies[0].stats].f10 = rrrio.f18;
     bodies[0].vx = 0;
@@ -154,7 +143,9 @@ void init_objects(void)
     bodies[0].vy = 0;
     stats[bodies[0].stats].rockets = rrrio.rockets;
     bodies[0].vz = 0;
-    if (!(stats[bodies[0].stats].damage > 0 && stats[bodies[0].stats].fuel > 0))
+    stats[bodies[0].stats].damage = rrrio.damage;
+    stats[bodies[0].stats].f24 = 0;
+    if (stats[bodies[0].stats].damage <= 0 || stats[bodies[0].stats].fuel <= 0)
         crash0 = 1;
     objects[2].anim = 0;
     objects[2].frame = 0;
@@ -180,6 +171,7 @@ void init_objects(void)
     objects[4].anim = 1;
     objects[4].frame = 0;
     objects[4].period = 1;
+    do { } while (0);
     objects[4].callback = (void (*)(void))muis_tick;
     bodies[4].z = 0;
     bodies[4].speed = 0;
