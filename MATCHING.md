@@ -419,6 +419,11 @@ cos_sin_init_frames.txt`, 2026-11-27).
   remaining rows are instructions, not registers, and the text has to change shape. left_of
   0x1401d (2026-12-10): floor 6 over 816 orders, caused by an in-place `imul` that the game does
   as copy + `imul`.
+  Faster, where Open Watcom 2.0 compiles the function like 10.5 (check first; true for left_of,
+  false for most): `reverse-engineering/tools/ow/owsweep.py BODIES.py` forces every order of a
+  shape's first 8 conflicts in the instrumented OW build (~5 ms a compile, 40,320 orders in ~25 s)
+  and reports orders that give the game's bytes exactly. With OWDUMPBLK=1 the same compiler prints
+  the IR, so each tN is its instruction. Patch and rebuild steps: tools/ow/owgit-instrument.patch.
 
 - **Switch on the field, not on a copy of it.** `f = stats[...].f24; switch (f)` and
   `switch (stats[...].f24)` are the same compares, but the local is one more allocation candidate

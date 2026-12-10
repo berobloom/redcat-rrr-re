@@ -29,6 +29,10 @@ Short: where the project stands, and what is next. History is in git; no diary.
    allocation order that matches (floor 6, then 4 in ten separated-product basins), ~180
    spellings and a 13,540-iteration permuter run stay at 8. What's left is the game's
    copy-then-imul (`mov eax,esi; imul eax,ebx`); src/nearmiss.txt has the full list.
+   Later the same day the allocator was traced in the instrumented OW 2.0 (now with an IR dump and
+   a forced-order switch, tools/ow/): 29 shapes x 40,320 orders, no exact hit, so it is the IR,
+   not the order. NEXT for left_of: a shape that keeps EAX busy while `y3 - y2` is live; the
+   reasoning is in its nearmiss entry. tools/ow/owsweep.py makes each guess a 25 s test.
 
 0. **2026-12-09 (evening): the instrumented Open Watcom build - where it stands.** Goal (open
    question 36): see WCC's register allocator's decisions instead of guessing spellings. Done:

@@ -571,6 +571,10 @@
      line alone is inert, and the switch's 8 rows were never the right basin. The SPECULATIVE line
      above is withdrawn for this function. Whether the other functions listed here are ties on their
      game-control-flow spelling is still open. Run regswap there first.
+   - left_of 0x1401d, 2026-12-10: NOT a tie. No allocation order reaches the game's code, not in
+     10.5 (regorder.py) and not in the OW 2.0 model for 29 source shapes x 40,320 orders
+     (tools/ow/owsweep.py). The game's registers need EAX busy while `y3 - y2` is live (else it
+     takes EAX and the product folds into it), and no shape tried gives that. Open: which C does.
    - Same tie class, 2026-11-28: camera_follow 0x138ed (35 spellings, floor 19) is ONE decision - the
      game homes the `tx` temporary at [esp+8] (frame 0xc, store 0x13966, reload 0x13996) which frees
      ESI for `ty` (its `lea eax,[esi+edx]` 0x13991), and every row including its epilogue pair follows

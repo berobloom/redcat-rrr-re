@@ -248,6 +248,19 @@
    K&R definitions (3 parameter-declaration orders) 8, K&R + `x1 = (..) * (..)` 14. decomp-permuter
    from the h_ret basin (.work/perm/left_of.4, 13,540 iterations, 1 h, in module): nothing below 8.
    Floor stays 8; what is left is the copy-then-imul, and no shape tried makes WCC emit it.
+   Allocator traced, 2026-12-10 (later), with the instrumented OW 2.0 (byte-identical to 10.5 on
+   left_of; patch reverse-engineering/tools/ow/owgit-instrument.patch). IR of the h_ret text
+   (OWDUMPBLK=1): t10 = x3 - x2 (150), x1 -= x3 in place (170), t11 = y3 - y2 (180), t12 = x1 * t11
+   (190), t13 = y1 - t12 (200). Sorted list y1 7, x1 5, y2 3, x2 3, t14 3, then temps at 2. A temp
+   with no move savings takes the first free candidate (EAX). Order y1, t10, t12, t11, x1 reproduces
+   the game's first nine instructions, but t11 then takes EAX too and the product folds into it;
+   the game needs EAX busy during t11's life, and in this IR nothing is. CONFIRMED in the model:
+   owsweep.py (reverse-engineering/tools/ow/) tried every order of the first 8 register candidates
+   after y1 (40,320 each; 362,880 = all 9 for h_ret) on 29 shapes (left_of_bodies.py there: x1-diff
+   first, named dx/dy/d/e, reused parameters, single expressions, unsigned/long conversions, a/b
+   holders): no order of any of them gives the game's bytes. Positive control: our own bytes come
+   back EXACT under all 24 orders tried. So the game's IR differs from every shape tried, in some
+   way that keeps EAX occupied while y3 - y2 is live and after x3 - x2 dies. Floor stays 8.
    SKIP (re-confirmed 2026-12-09): the permuter's one sub-floor find
    (.work/perm/left_of.2/output-130-1, 7 rows) re-counted IN MODULE with the whole candidate
    (src/rrr.c, check.sh + fndiff): 7 rows, 43 B, still the same ESI/EAX mirror - WCC folded the

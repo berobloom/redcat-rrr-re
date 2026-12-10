@@ -1,0 +1,207 @@
+diff --git a/bld/cg/c/dumpsc.c b/bld/cg/c/dumpsc.c
+index c928298e29..014ba61c5c 100644
+--- a/bld/cg/c/dumpsc.c
++++ b/bld/cg/c/dumpsc.c
+@@ -76,7 +76,7 @@ static  void    DumpScList( score_list *curr )
+         }
+         DumpLong( curr->info.offset );
+         DumpChar( '[' );
+-        DumpRegName( ScoreList[curr->info.index_reg]->reg );
++        DumpRegName( ScoreList[curr->info.reg_index]->reg );
+         DumpChar( ']' );
+         break;
+     case SC_N_INITIAL:
+diff --git a/bld/cg/c/regalloc.c b/bld/cg/c/regalloc.c
+index 90c1857729..f13ced7121 100644
+--- a/bld/cg/c/regalloc.c
++++ b/bld/cg/c/regalloc.c
+@@ -31,6 +31,8 @@
+ 
+ 
+ #include "_cgstd.h"
++#include <stdlib.h>
++#include <string.h>
+ #include "coderep.h"
+ #include "zoiks.h"
+ #include "data.h"
+@@ -43,6 +45,11 @@
+ #include "cgsrtlst.h"
+ #include "rgtbl.h"
+ #include "expand.h"
++/* PI 2026-12-09: allocator dumps for the RRR near-miss work (throwaway build) */
++#include "dumpio.h"
++#include "dumpins.h"
++#include "dumpconf.h"
++#include "dumpblk.h"
+ #include "insutil.h"
+ #include "insdead.h"
+ #include "optab.h"
+@@ -935,6 +942,11 @@ static hw_reg_set   GiveBestReg( conflict_node *conf, reg_tree *tree,
+     happened.
+ */
+ {
++    DumpLiteral( "REGALLOC givebest: " );
++    DumpOperand( conf->name );
++    DumpLiteral( " size=" );
++    DumpInt( (int)conf->name->n.size );
++    DumpNL();
+     hw_reg_set  reg;
+     hw_reg_set  best;
+     int         best_saves;
+@@ -989,8 +1001,17 @@ static hw_reg_set   GiveBestReg( conflict_node *conf, reg_tree *tree,
+             if( !HW_Ovlap( reg, conf->with.regs )
+               && !HW_Ovlap( reg, except ) ) {
+                 greed = TooGreedy( conf, reg, tree->temp );
++                DumpLiteral( "  cand " );
++                DumpRegSet( reg );
++                DumpLiteral( " greed=" );
++                DumpInt( (int)greed );
+                 if( greed == MB_FALSE ) {
+                     saves = CountRegMoves( conf, reg, conf->tree, 3 );
++                    DumpLiteral( " saves=" );
++                    DumpInt( saves );
++                    DumpLiteral( " inGiven=" );
++                    DumpInt( (int)HW_Subset( GivenRegisters, reg ) );
++                    DumpNL();
+                     if( ( saves > best_saves )
+                      || ( saves == best_saves
+                        && HW_Subset( GivenRegisters, reg )
+@@ -998,12 +1019,19 @@ static hw_reg_set   GiveBestReg( conflict_node *conf, reg_tree *tree,
+                         best = reg;
+                         best_saves = saves;
+                     }
++                } else {
++                    DumpNL();
+                 }
+                 if( greed != MB_TRUE ) {
+                     all_true = false;
+                 }
+             }
+         }
++        DumpLiteral( "  -> chosen " );
++        DumpRegSet( best );
++        DumpLiteral( " best_saves=" );
++        DumpInt( best_saves );
++        DumpNL();
+         if( all_true ) {
+             HW_CAsgn( given, HW_EMPTY );
+         } else if( HW_CEqual( best, HW_EMPTY ) ) {
+@@ -1208,6 +1236,49 @@ static  void    SortConflicts( void )
+ */
+ {
+     ConfList = SortList( ConfList, offsetof( conflict_node, next_conflict ), ConfBefore );
++    /* RRR instrumentation: OWORDER="i,j,k,..." moves the sorted list's entries i, j, k (0-based)
++       to the front in that order, the rest following in sorted order. Applied to the first sort
++       of each function only when OWORDER_FIRST is unset or the list length equals OWORDER_N. */
++    {
++        char            *env = getenv( "OWORDER" );
++        char            *nenv = getenv( "OWORDER_N" );
++        conflict_node   *arr[256];
++        conflict_node   *out[256];
++        char            used[256];
++        conflict_node   *c;
++        int             n, k, m, idx;
++        char            *p;
++
++        if( env != NULL && *env != '\0' ) {
++            n = 0;
++            for( c = ConfList; c != NULL && n < 256; c = c->next_conflict )
++                arr[n++] = c;
++            if( nenv == NULL || atoi( nenv ) == n ) {
++                memset( used, 0, sizeof( used ) );
++                m = 0;
++                for( p = env; *p != '\0'; ) {
++                    idx = (int)strtol( p, &p, 10 );
++                    if( idx >= 0 && idx < n && !used[idx] ) {
++                        used[idx] = 1;
++                        out[m++] = arr[idx];
++                    }
++                    if( *p == ',' )
++                        p++;
++                    else if( *p != '\0' )
++                        break;
++                }
++                for( k = 0; k < n; k++ )
++                    if( !used[k] )
++                        out[m++] = arr[k];
++                for( k = 0; k + 1 < m; k++ )
++                    out[k]->next_conflict = out[k + 1];
++                if( m > 0 ) {
++                    out[m - 1]->next_conflict = NULL;
++                    ConfList = out[0];
++                }
++            }
++        }
++    }
+ }
+ 
+ 
+@@ -1243,7 +1314,15 @@ static  enum allocation_state    AssignConflicts( void )
+     }
+     ConstSavings();
+ 
++    if( getenv( "OWDUMPBLK" ) != NULL ) {
++        DumpLiteral( "REGALLOC instructions:" );
++        DumpNL();
++        DumpBlk();
++    }
+     SortConflicts();
++    DumpLiteral( "REGALLOC sorted conflicts:" );
++    DumpNL();
++    DumpConflicts();
+     state = ALLOC_BITS;
+     conf = ConfList;
+     if( conf == NULL )
+diff --git a/bld/cg/mif/target.mif b/bld/cg/mif/target.mif
+index cc3234b6c2..974af2909a 100644
+--- a/bld/cg/mif/target.mif
++++ b/bld/cg/mif/target.mif
+@@ -25,9 +25,8 @@ all : $(pre_obj_deps) cg$(target_cpu).lib $(cg_target_host_name).lib .SYMBOLIC
+ 
+ !include $(cg_dir)/mif/rules.mif
+ 
+-!ifeq debug 2
++# PI 2026-12-09: always link the dump objects (regalloc.c instrumentation)
+ debug_objs = $(cg_dump_objs)
+-!endif
+ 
+ libtarg_objs = $(target_objs) $(mem_objs) $(cg_client_objs) $(debug_objs)
+ libtarg_name = cg$(target_cpu)
+diff --git a/bld/orl/coff/c/coffimpl.c b/bld/orl/coff/c/coffimpl.c
+index 41563cf898..1d2b80f45e 100644
+--- a/bld/orl/coff/c/coffimpl.c
++++ b/bld/orl/coff/c/coffimpl.c
+@@ -43,6 +43,7 @@
+ #include "implcoff.h"
+ 
+ #include "clibext.h"
++#include <ctype.h>
+ 
+ 
+ /*
+diff --git a/build/mif/local.mif b/build/mif/local.mif
+index e0eba5205f..ab142017a2 100644
+--- a/build/mif/local.mif
++++ b/build/mif/local.mif
+@@ -665,7 +665,7 @@ cppflags_x64    = $(common_cppflags_x64) $(common_cppflags_$(host_os)x64)
+ cppflags_arm    = $(common_cppflags_arm) $(common_cppflags_$(host_os)arm)
+ cppflags_a64    = $(common_cppflags_a64) $(common_cppflags_$(host_os)a64)
+ 
+-c_flags   = -std=gnu99 -Werror=implicit-function-declaration
++c_flags   = -std=gnu99 -Wno-implicit-function-declaration -Wno-error=implicit-function-declaration
+ cxx_flags = -std=c++98
+ 
+ cflags_gen  = $(common_cflags) $(target_cflags_$(bld_cpu)) $(common_flags) $(common_cflags_exe) -o $@
+@@ -872,3 +872,12 @@ echo_aslink : .PROCEDURE .EXPLICIT
+     @echo bld_as $^&.obj
+     @echo bld_link $^&.tmp
+ !endif
++
++# echoapi.c: its prototypes live behind #ifdef DEVBUILD in echoapi.h, so a release
++# build (-DNDEBUG, no DEVBUILD) gets 19 W131 "no prototype" warnings from -px, and
++# -we (warnings_cause_bad_exit) then exits 1 without writing echoapi.obj.
++# Silence W131 for this one file (numeric message id; -wcd=W131 does not parse).
++# Only for the Watcom-compiled targets; the GCC/CLANG host builds don't know -wcd.
++!ifdef __WATCOM_TOOLS__
++extra_c_flags_f_echoapi = -wcd=131
++!endif

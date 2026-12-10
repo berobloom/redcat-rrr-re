@@ -566,6 +566,13 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   (operand order of a LATER statement). The "dispatch construct decides the register" reading
   above is true but incomplete: the chain's choice is a tie, not a cost. [generic: MATCHING.md
   "Run regswap on the spelling with the game's control flow"]
+- **Ask "can ANY register order match?" before sweeping spellings.** A near miss that looks like a
+  register mirror is either a tie (some allocation order of the same IR matches: change savings or
+  creation order) or a different IR (no order matches: change the shape). Force the orders inside
+  the compiler and check (10.5 emulator: regswap.py, regorder.py; much faster where the open-source
+  descendant compiles the function identically: tools/ow/owsweep.py). Always run a positive control
+  (target = your own bytes, every order must hit) so that "0 exact" means something. spawn_dropped_object
+  was the first case (one exchange, MATCH), left_of the second (no order of 29 shapes). [generic]
 - **The droppedN_tick damage block's load register (open question 25):** the game loads
   `bodies[2].stats` into EAX, ours into EDX, and no spelling or compiler option moves it (30+ tried).
   It is worth 8 functions, so it is worth a fresh idea, not another 30 spellings - see the note in
