@@ -363,6 +363,11 @@
    loop-weighted use or a different conflict count before it. 11 animset/frames spellings on both bases
    (animset + i, k/x/t index holders, a = animset; a += i, inline, f = &frames[k] pointers,
    int k, statement order): none below 4/7 (scratch ft/b10.py, b11.py, b12.py).
+   Also no: the matched siblings' tail (drive.c/bull.c/crashbull.c: `(short)(bodies[n].x >> 16) -
+   frames[k].f8 - 16`, `(short)((y >> 16) - (z >> 16)) - frames[k].fa`), 16 combinations with/without
+   the a/x holders: 7 at best, 17-38 otherwise; stats/body holders for the frame = 32 test
+   (`s = &stats[bodies[t].stats]`, `stats + i`, `i = bodies[t].stats`, `b = &bodies[t]`,
+   `t = bodies[t].stats`, before the test or before `anim = 4`): 27-69 (scratch ft/b13.py, b14.py).
    Was: SKIP (re-confirmed 2026-12-09, 25 more spellings, .work/pi/ft3/v3-v5.py
    via vbatch): the two new levers do not reach it - `do { } while (0);` at every plausible spot
    (head, after the call, after the sprites/anim stores, braced inside either arm: all 9 or worse)
