@@ -419,7 +419,17 @@ reach. ON: 2026-11-29 20 variants (argint, framecast, framensu, testzero,
   the emulated wcc386 (tools/wc/wcperm.py, ~21,000 iterations): `t = (map_w - vw) << 5;` right after vw is set, the
   clamp's identical assignment kept (early only 58, a separate mx local 54, after vh 62). It gives the tie order
   regswap.py forced (t15 x - (vw << 4) before t33 vh * 20). The 3 left: vy's sign in EAX where the game has EBX,
-  0x13ab8..0x13ac5. Was: 15 0x13a78 camera_ease_to  ON2: 2026-11-28 18 variants (ushorts, tint, regvw, mullead, txparens, txsplit,
+  0x13ab8..0x13ac5.
+  2026-12-10: the 3 rows are NOT a register order. regswap.py --all-pairs (1082 exchanges, both sorts)
+  best 3, and all 2117 single moves of sort 1 (47 conflicts) floor 3 (scratch cam/rs.out, mv.out).
+  So it is IR: the game coalesces the `?:` merge temp R with the `* 80` result (setg al; movzx EBX,al;
+  mov eax,ebx; shl eax,2; add ebx,eax), ours keeps R in EAX and copies it to EBX (movzx eax,al;
+  mov ebx,eax; shl eax,2; add ebx,eax). 45 spellings, all in module (scratch cam/b1-b4.py), none
+  below 3: operand orders of the vy term and of ty's sum, nested ?:, `vy != 0`, `vy >= 0 ? ..`,
+  `*5 << 4` (25), `<< 4) * 5` (3), casts (int)/(short)/80L/(short)80 (3-29), -80/80 folded into the
+  ?: (39, 57), a sign holder `s` (42, 68), vy/vx/y reused as holders (28-77), if/else sign forms
+  (62-77), `t = (map_h - vh) * 40` copies at three places (21-41), declaration orders (3-33).
+  Was: 15 0x13a78 camera_ease_to  ON2: 2026-11-28 18 variants (ushorts, tint, regvw, mullead, txparens, txsplit,
 txlast, vhshift, vhsplit, clampsSwap, clampopX, mapmul, vwload, vhload, headswap, nested, txshort,
 bothload), best 15 rows (control; regvw, mullead, txparens, vhsplit, mapmul, headswap, nested and
 txshort also 15), OPEN: round 2 adds nothing, the three EAX/EBX mirrors stay WCC's. New negative
