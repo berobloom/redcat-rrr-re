@@ -433,6 +433,18 @@ cos_sin_init_frames.txt`, 2026-11-27).
   result did not (2026-12-10). The route that found it: regorder/owsweep (is there an order at
   all?) -> constraints common to every hitting order -> the savings they need -> spellings.
 
+- **A dead store moves a computation earlier.** WCC's CSE runs before dead stores are removed. When
+  `v = expr;` is followed by a reassignment of v before expr's next use, CSE (cse.c ProcessExpr,
+  RESULT_DIES) computes expr into a fresh temp at the dead store and reuses that temp later, and only
+  then does the store go away. So `t = n << 4;` just before `t = check_object_nr(n - 1, ...)` puts the
+  objects[n] index's `shl` before the call, which the game does (follower_tick 0x167aa, 2026-12-10;
+  `cwde; mov esi,eax; dec eax; shl esi,4; call`). Signs that you need it: the game computes something
+  before a call that our IR only computes after it, and no allocation order (regorder, random orders)
+  gives the game's instructions. A dead pointer `o = &objects[n];` does NOT work: it is removed before
+  CSE because nothing reassigns it. To find such shapes, generate candidates and let
+  `tools/ow/owprefix.py` count, per shape, the random OW orders whose head matches a regex (milliseconds
+  a compile, so a thousand shapes take minutes). Then confirm the hits in 10.5.
+
 - **Switch on the field, not on a copy of it.** `f = stats[...].f24; switch (f)` and
   `switch (stats[...].f24)` are the same compares, but the local is one more allocation candidate
   and it moves registers all over the function: `muis_crash_tick` 0x1a42a went 23 -> 6 rows on

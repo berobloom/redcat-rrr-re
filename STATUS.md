@@ -18,6 +18,14 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
+0. **2026-12-10 (night): follower_tick 0x167aa 9 -> 7 rows, and the 7 are one register tie.** Head
+   solved with a dead store `t = n << 4;` before the call (CSE keeps its shl, so n << 4 is computed
+   before the call as in the game; MATCHING.md "A dead store moves a computation earlier"). Found by
+   generating 1350 head shapes and counting random OW orders per shape (tools/ow/owprefix.py). The
+   permuter then found the animset/x holders (17 -> 7). regswap: exchanging sort-1 conflicts 41 and
+   53 (savings 2 each) gives 0 rows. NEXT: a spelling that flips that tie (25 single rewrites hold 7;
+   permuter run .work/perm/follower_tick.7 from 7). Open question 28.
+
 0. **2026-12-10 (evening): left_of 0x1401d MATCH - baseline 477 -> 478.** `d` (= x3 - x2) reused for the
    result: savings 4 > x1's 3. Found with forced allocation orders in the instrumented OW 2.0
    (tools/ow/owsweep.py, now sampling instead of truncating) and a natural-compile sweep of

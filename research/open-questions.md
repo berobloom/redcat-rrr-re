@@ -194,7 +194,15 @@
     the game, and ours share none either once main is byte-identical), and the
     string-block test alone does not earn a file split - keep a split only when
     a row count or a jmp target changes.
-28. **Open: follower_tick 0x167aa's last 9 rows are two register choices.**
+28. **Partly RESOLVED 2026-12-10: follower_tick 0x167aa is 7 rows, one register tie.** (a) below is
+    solved and was not a register choice. The game's IR computes n << 4 before the call, so the
+    extended n can sit in EAX and die at `dec eax`. CONFIRMED source for it: a dead store
+    `t = n << 4;` before `t = check_object_nr(...)`, whose `shl` CSE keeps for objects[n]
+    (MATCHING.md "A dead store moves a computation earlier"; no allocation order of the old text gives
+    it: 5330 moves + 1500 random orders in the 10.5 emulator). With permuter holders for the animset
+    lookup and the x sum, 7 rows remain, and regswap exchanges two savings-2 conflicts (41<->53) to
+    0 rows: (b) and the animset mirror are one tie of creation order. OPEN: the spelling that flips it.
+    What follows is the reading that stood until then.
     (a) the game turns the short parameter into an int where it sits -
     `cwde`, then `mov esi,eax` for the objects index and `dec eax` for the
     check_object_nr argument, all before the call - we sign-extend into the

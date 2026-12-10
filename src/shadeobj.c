@@ -10,47 +10,26 @@
 
 /* ---- 0x167aa -------------------------------------------------------------------------------- */
 
-/* differs: 9 rows, two Watcom choices, nothing else:
-   (1) the game sign-extends the short parameter in place - `cwde`, then `mov esi,eax` + `dec eax`
-       and its `shl esi,4` before the call; we do `movsx esi,ax` + `lea eax,[esi-1]` and shl after;
-   (2) the `frame = 32` store indexes with EDX and keeps objects in EAX, we mirror.
-   41 -> 13 rows came from the damage/fuel test: the game's fall-through arm is the 32 store, so it
-   wrote the negated-and form `!(damage > 0 && fuel > 0)`; `damage <= 0 || fuel <= 0` costs 30 rows
-   more and `if (damage > 0 && fuel > 0) <heading> else <32>` 20. The last 4 rows are the module
-   split (its own epilogue, header above). Then nothing pays: k/t/param
-   types (int, long, unsigned, char, unsigned short), every declaration order, `frame = 0x20` /
-   `(short)32` / braces / `| 0`, `heading` cast spellings, `t = n - 1` as two statements,
-   (int)/(short)/L/`n + -1`/`--n` in the check_object_nr call, an extra local, and the mode, period,
-   anim and bodies-copy statements moved - ~60 variants, each compiled alone in .work/probe/ft2.
-   2026-11-29 (.work/pi/ft/v.py, v2.py, 20 vbatch variants in-module): argint, framecast, framensu,
-   testzero, statsholder, objptr, pixel, framesub, paramcopy, paramhead, hex32, cast32, hexmask,
-   modecast, periodcast, argsub, nlocal, tnocall, bodiesFirst, kdeclblock - none below 9, and
-   argint, framecast, testzero, hex32, cast32, hexmask, modecast, argsub, tnocall all hold 9.
-   (framensu, framesub and the first testzero scored 63 because my edit text dropped the `else` arm -
-   invalid probes, not evidence.) New,
-   CONFIRMED (side-by-side dump .work/pi/lo/dump.py on .work/src/SHADEOBJ.OBJ): (a) a named int copy
-   of the short parameter does NOT buy the game's in-place extension - `int m = n;` then `m - 1` and
-   `objects[m]` is 24 rows (paramcopy, paramhead; `register int m` 24); (b) the `frame = 32` store's
-   instruction is byte-identical (`mov word ptr [edx+eax+0xa],0x20` 0x16896 game / 0x16899 ours), so
-   its 3 rows are only which of EAX/EDX holds the re-derived `n << 4` and which holds `objects` - no
-   RHS spelling (32, 0x20, (short)32), guard spelling (`0 < damage && 0 < fuel`) or index cast
-   moves it; (c) both sides keep `n << 4` in EBX live into the else arm and reuse it there
-   (`mov [ebx+eax+0xa],dx` 0x168b0 game, 0x168b3 ours) - the then arm re-derives it. Row 9 is the
-   head's 2-byte length gap (game `cwde`+`mov esi,eax`+`dec eax` = 4 B, ours `movsx esi,ax`+
-   `lea eax,[esi-1]` = 6 B), which leaves the game's `push edx` at 0x16945 without a partner - that
-   push is NOT a missing statement, 0x16945 is `free_object_tick` (rrr_names.txt line 40) and the
-   game's `ret` sits at 0x16944.
-   2026-11-28 round 2 (.work/pi/adr/v2.py, v3.py, 9 in-module vbatch variants): kr (old-style
-   `int follower_tick(n) short n;`) and oframe (`(&objects[n])->frame`) hold 9; krint (old-style
-   `int n;`) 66, oframeh (a `struct body *b` in the else arm plus `(&objects[n])`) 80, modefirst
-   (the mode store before the call) 32, andmask (`heading % 32`) 38, hstore (an `int h` holder in
-   the else arm) 49; krhstore 49; modefirstof did not compile (E1081). So K&R parameter promotion
-   is not the route to the game's in-place `cwde` either - floor 9 rows. */
+/* differs: 7 rows (2026-12-10; was 9), and regswap.py says they are ONE register tie: exchanging
+   conflicts 41 and 53 of sort 1 (both savings 2) gives 0 rows, length and all. Left are the
+   `frame = 32` store's EAX/EDX mirror, the animset lookup's EAX/ESI mirror and the boundary push row.
+   The head is the game's now: `t = n << 4;` is a dead store (t is the call's result one line on),
+   but CSE (cse.c ProcessExpr, RESULT_DIES) has already moved its `shl` into a temp that the later
+   objects[n] index reuses, so n << 4 is computed before the call (`cwde; mov esi,eax; dec eax;
+   shl esi,4`). Without it the extended n lives across the call and no allocation order gives the
+   game's head (5330 moves, 1500 random orders). The `a`/`x` holders came from decomp-permuter and
+   only pay together (both 7; `a` alone 36, `x` alone 19, `t = n << 4` alone 17).
+   41 -> 13 rows came earlier from the damage/fuel test: the game's fall-through arm is the 32 store,
+   so it wrote the negated-and form `!(damage > 0 && fuel > 0)` (30 rows more as `<= 0 ||`). The
+   module split (its own epilogue, header above) took 4 more. The full record is in src/nearmiss.txt. */
 int follower_tick(short n)
 {
     short k;
     int t;
+    int x;
+    struct animset *a;
 
+    t = n << 4;
 #line 16 "shadeobj.c"
     t = check_object_nr(n - 1, "shadeobj.c", __LINE__);
     sprites[objects[n].sprite].mode = 6;
@@ -67,8 +46,10 @@ int follower_tick(short n)
         objects[n].frame = 32;
     else
         objects[n].frame = stats[bodies[t].stats].heading & 31;
-    k = animset[objects[n].anim].steps[objects[n].frame].frame;
-    objects[n].x = (bodies[n].x >> 16) - frames[k].f8 - 16;
+    a = &animset[objects[n].anim];
+    k = a->steps[objects[n].frame].frame;
+    x = (bodies[n].x >> 16) - frames[k].f8;
+    objects[n].x = x - 16;
     objects[n].y = (bodies[n].y >> 16) - (bodies[n].z >> 16) - frames[k].fa;
     return 0;
 }

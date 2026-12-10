@@ -315,7 +315,42 @@
    halves are independent and each spelling reaches only one: the switch keeps the game's registers
    and pays Watcom's range tree, every if-chain lands the game's two tests and pays the mirrored
    period store - see the differs note in src/heap.c. SKIP: the game is an if/else-if chain keeping n*16 in EAX and objects in EDX per arm; our switch has the game's registers but Watcom's compare tree and a recomputed n<<4 in default (8 rows, 306 vs 301 B), every if-shape has the game's tree but mirrors the registers (11 rows, 299 B). 2026-11-26: ~150 more (types, alloc spelling, switch/if hybrids, n copies, .work/probe/sd1-sd4) - see the differs note in src/heap.c
-9 0x167aa follower_tick  SKIP (re-confirmed 2026-12-09, 25 more spellings, .work/pi/ft3/v3-v5.py
+7 0x167aa follower_tick  2026-12-10: 9 -> 7, and the 7 are ONE savings-2 tie (regswap: sort 1 41<->53 -> 0 rows).
+   Head: `t = n << 4;` before the call (dead store, CSE keeps its shl); tail: permuter holders
+   `a = &animset[objects[n].anim]; k = a->steps[...].frame; x = (bodies[n].x >> 16) - frames[k].f8;
+   objects[n].x = x - 16;` (each alone worse). 25 single same-code rewrites (operand orders, 0x20,
+   pointer forms, declaration orders, statement swaps) all stay at 7 (scratch b8.py). How it got here:
+   CONFIRMED by regswap.py --all-pairs (2722 exchanges, 10.5 emulator): the rows
+   ARE register order. Sort 1 (74 conflicts) exchange 4<->52 (savings 10 and 2; any of ~44 exchanges
+   with 52) gives 6 rows: the `frame = 32` store's EAX/EDX mirror goes away and only the head is left.
+   The head is a register choice too: game `cwde` = movsx eax,ax, i.e. the extended n is a temp in
+   EAX, copied to ESI for n<<4 and decremented in place for the call argument; ours gives that temp
+   ESI. That temp lives across the call in our IR, and the head is NOT an order: 5330 moves on top of
+   4<->52, all 5040 orders of sort 2, and 1500 random full orders of sort 1 (10.5 emulator) never give
+   `cwde`. Our IR is cnv n->t6, sub t6,1, call, shl t6,4 (OW 2.0 OWDUMPBLK); for the game's head
+   t6 must die before the call, so the game's IR copies the extended n into a second temp first.
+   How C gets that copy (OW random orders over 1423 generated head shapes): CSE (cse.c ProcessExpr, RESULT_DIES) splits `cnv n -> V` into a temp plus a
+   copy when V is a variable redefined before the next `(int)n`. 9 shapes hit, all of that kind:
+   `int m; m = n; t = check_object_nr((m = n - 1), ...)` (and `m = t = n`). In 10.5 in module the
+   first is 19 rows naturally with the game's `cwde; mov esi,eax; dec eax`, and 6 after regswap
+   exchange 6<->27 (sort 1): left are `shl esi,4` after the call (game: before it), the frame = 32
+   EAX/EDX mirror, and the boundary push row. Shapes that do NOT give the copy under any of 1500-3000
+   orders: plain `int m = n` copies (objects[m]), `t = n; t = check_object_nr(t - 1 ...)`, dead
+   `o = &objects[n]` before the call (removed before CSE), a pointer `o` (loads objects before the call).
+   The shift before the call is IR too (4000 OW orders of that shape: always `cwde`, never the shl
+   before the call; the hoist is not the scheduler): the game's IR computes n << 4 before the call.
+   CONFIRMED how: a dead store of n << 4 into a variable that is reassigned before the objects use.
+   CSE (RESULT_DIES) then keeps `shl` into a temp that the later objects[n] index reuses, and the
+   dead store goes later. ONE added line does it: `t = n << 4;` (or `t = n * 16;`) just before
+   `t = check_object_nr(n - 1, ...)` - t is the call's own result, so it is reassigned at once. In
+   10.5 in module that is 17 rows naturally with the game's whole head (cwde; mov esi,eax; dec eax;
+   shl esi,4; call), 13 after exchange 12<->52; the 13 are one mirror after the if/else join (n<<4
+   re-derived into ESI, frames temp EBX; game EBX/ESI). `t = n * sizeof(struct object)` does not
+   work (unsigned, 36), `k = n << 4` (short k) changes nothing (9). OW sweep: 405 of 1350 generated
+   shapes with a reassigned n<<4 holder give the head under random orders
+   (tools/ow/owprefix.py + tools/ow/follower_tick_head_bodies.py). With the head fixed, a 1.5 h
+   permuter run (.work/perm/follower_tick.6) found the a/x holders: 17 -> 7.
+   Was: SKIP (re-confirmed 2026-12-09, 25 more spellings, .work/pi/ft3/v3-v5.py
    via vbatch): the two new levers do not reach it - `do { } while (0);` at every plausible spot
    (head, after the call, after the sprites/anim stores, braced inside either arm: all 9 or worse)
    and `#pragma aux check_object_nr modify ...` on the callee (9, 9, 27 - inert here, unlike the

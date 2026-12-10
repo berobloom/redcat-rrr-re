@@ -580,7 +580,7 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   `bodies[2].stats` into EAX, ours into EDX, and no spelling or compiler option moves it (30+ tried).
   It is worth 8 functions, so it is worth a fresh idea, not another 30 spellings - see the note in
   src/shadeobj2.c before starting.
-- **follower_tick 0x167aa's last 9 rows:** two Watcom choices, the short parameter's sign extension
+- **follower_tick 0x167aa (was 9 rows):** two Watcom choices, the short parameter's sign extension
   (`cwde` + `mov esi,eax` + `dec eax` in the game, `movsx` + `lea` in ours) and an EAX/EDX swap in the
   `frame = 32` store; ~60 variants stop there (.work/probe/ft2). 2026-11-29 (20 more, .work/pi/ft/):
   the mirror is not a typing question - the store's own instruction is already byte-identical
@@ -589,6 +589,15 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   in the other object callbacks: the two-part test written as `!(damage > 0 && fuel > 0)` (30 rows
   better than `damage <= 0 || fuel <= 0`), and follower_tick alone in its own file so its epilogue
   stops merging into smoke_tick's (4 rows).
+  2026-12-10: 9 -> 7, and the head is solved. The `cwde` was never a sign-extension question: it is
+  the extended n in EAX, dying before the call, which needs n << 4 computed BEFORE the call - and the
+  C does that with a dead store, `t = n << 4;` (MATCHING.md "A dead store moves a computation
+  earlier"). The 7 left are one savings-2 tie (regswap 41<->53 -> 0).
+- **[generic] "No order gives it" means change the IR, and then ask what IR the game's bytes need.**
+  When forced allocation orders cannot produce an instruction sequence, write down the IR it implies
+  (here: the shift's input dies before the call, so the shift is before the call), then generate
+  source shapes and count which ones allow that sequence under random orders (OW owprefix.py, ms a
+  compile). follower_tick's head fell to this in an afternoon after ~110 hand spellings over 3 weeks.
 - **hit_test 0x1430e's last 5 rows (71 -> 5):** only two swapped stack slots - the game has h at
   [esp+0x10] and x1 at [esp+0x14] (0x14371 `mov [esp+0x10],eax`, 0x1440b `mov [esp+0x14],ebx`), ours
   the other way; every other byte of the 550 matches. What
