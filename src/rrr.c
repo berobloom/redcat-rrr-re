@@ -344,6 +344,12 @@ void merge_tbl_init(void)
    y1 or both accumulators into locals, mixing compound and plain assignment in either arm,
    `y1 -= x1; return y1 > 0;` and short parameters all leave the same ESI/EAX mirror. CONFIRMED
    (in-module): nothing in this 8-line body moves which of EAX/ESI holds x1 - open question 36. */
+/* 2026-12-10: NOT a register tie. tools/wc/regorder.py: no allocation order of this text matches
+   (816 orders, floor 6: our in-place `imul eax,ebx` vs the game's `mov eax,esi; imul eax,ebx`).
+   Separating the product (`x1 -= x3; return y1 - x1 * (y3 - y2) > 0;` and ~180 more spellings,
+   K&R, casts, holders, racer.c placement) gets the game's first half under some orders but always
+   folds the product into an operand's register: floor 4 by order, 8 by spelling. Permuter 13,540
+   iterations from that basin: none below 8. Details in src/nearmiss.txt. */
 int left_of(int x1, int y1, int x2, int y2, int x3, int y3)
 {
     y1 -= y3;

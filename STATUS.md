@@ -25,6 +25,10 @@ Short: where the project stands, and what is next. History is in git; no diary.
    Mutation: y back to `fixmul(...) + bodies[racer].y` = 11 rows. Lever in MATCHING.md. NEXT for
    the other near misses: regswap --all-pairs on the spelling with the game's control flow, then
    sweep commutative reorders across the whole function if a tie shows.
+   left_of 0x1401d took that route the same day and it is NOT a tie: regorder.py (new) finds no
+   allocation order that matches (floor 6, then 4 in ten separated-product basins), ~180
+   spellings and a 13,540-iteration permuter run stay at 8. What's left is the game's
+   copy-then-imul (`mov eax,esi; imul eax,ebx`); src/nearmiss.txt has the full list.
 
 0. **2026-12-09 (evening): the instrumented Open Watcom build - where it stands.** Goal (open
    question 36): see WCC's register allocator's decisions instead of guessing spellings. Done:

@@ -245,6 +245,9 @@
    Reading of the game's code that fits every row (SPECULATIVE): x1 itself stays in EAX, the
    `mov esi,eax` is a copy of x1 for `x1 - x3` hoisted by the scheduler, and the product is written
    back into x1 - but every `x1 = (x1 - x3) * (y3 - y2)` spelling (lo3.py) lets that temp share EAX.
+   K&R definitions (3 parameter-declaration orders) 8, K&R + `x1 = (..) * (..)` 14. decomp-permuter
+   from the h_ret basin (.work/perm/left_of.4, 13,540 iterations, 1 h, in module): nothing below 8.
+   Floor stays 8; what is left is the copy-then-imul, and no shape tried makes WCC emit it.
    SKIP (re-confirmed 2026-12-09): the permuter's one sub-floor find
    (.work/perm/left_of.2/output-130-1, 7 rows) re-counted IN MODULE with the whole candidate
    (src/rrr.c, check.sh + fndiff): 7 rows, 43 B, still the same ESI/EAX mirror - WCC folded the
