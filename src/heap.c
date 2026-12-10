@@ -295,41 +295,12 @@ int fire_rocket(int racer)
 
 /* ---- 0x18759 -------------------------------------------------------------------------------- */
 
-/* differs: 8 rows (306 vs the game's 301 bytes). The game's code is an if/else-if chain (`cmp edx,2;
-   jne`, then `test edx,edx; jne`) that keeps n * 16 in EAX through all three arms and loads the
-   objects pointer into EDX in each; this switch gives the game's registers but Watcom's compare
-   tree (`test edx,edx; jbe` first) and a default arm that recomputes n << 4. Every if-shaped
-   spelling (if/else-if, !kind, braces, nested, goto, switch-then-if, if-then-switch) gives the
-   game's tree at 299 bytes but mirrors the registers (n * 16 copied to ECX, objects into EAX): 11
-   rows. 2026-11-26, all >= 8: int/unsigned/long n, long kind, `if ((n = get_free_object()) == -1)`
-   (128, .work/probe/sd2), six switch orders and hybrids (sd3), a second copy of n in the arms and
-   the period store moved (sd4). Earlier: (*(objects + n)) and if/else-if 11 rows, a struct object
-   pointer local, a short kind and a second n copy worse.
-   2026-11-29 (.work/pi/spawn/v.py..v4.py, 31 variants scored, floor 7 rows): ifchain, ifkind,
-   ifelsSwitch, sw0first, swdefirst, ifcmpne, swDefIf, swDefIf0, sw2d0, sw0d2, swd02, swucast,
-   swnobreak, ifsw2, swcase4, sw2d0u, sw2d0cast, ifsw2sw, sw2case0only, ifk3, ifshort, ifchain_full,
-   ifchain_nohi, sw2d0_dfl, sw2d0_regn, chain_u, chain_reg, sw0DefIf, sw2def2, chain_else_if_neg,
-   sw2d0_sw0. Best 7 = switch with the arms written case 2 / default / case 0 (sw2d0; also 7 with
-   `(unsigned)kind` or `register int n`), 1 row off the current text so NOT applied. CONFIRMED the
-   two halves are independent (side-by-side dump: .work/pi/spawn/one.py): the switch keeps the
-   game's period-store pair (`mov ecx,[@]` 0x1876f, `shl eax,4` 0x18775, `mov ,1` 0x18778) and the
-   game's arm stores (`mov edx,[@]` + `mov [edx+eax+0xc]`), and only the tree is Watcom's range tree
-   (`test edx,edx` + `jbe` 0x1877e, `cmp edx,2` + `jne` 0x18782) where the game tests for equality
-   (`cmp edx,2` + `jne` 0x1877e, `test edx,edx` + `jne` 0x18793); every if-chain lands the game's
-   two tests at 0x1877f/0x18793 but pays the period store as `mov ecx,eax` + `mov eax,[@]` +
-   `shl ecx,4` and three arms `mov eax,[@]` + `mov [ecx+eax+0xc]` - so WCC's choice of which
-   register holds n<<4 and which holds the objects base at 0x1876f IS decided by the dispatch
-   construct that follows it (same statements, switch vs if, first difference 6 instructions
-   earlier). Which arm recomputes n<<4 is set by the arm order: case 2 / default / case 0 puts the
-   5-byte `mov eax,edi` + `shl eax,4` (0x18797, 0x1879f) where difflib aligns best (8 -> 7 rows).
-   2026-11-28 round 2 (.work/pi/sd2/v.py, v2.py: 8 variants scored - 5 on src/heap.c, control 8, and
-   3 on a sw2d0 base, control 7; none below 7): the arm order case 2 / default / case 0 (sw2d0, 7),
-   the same with default's `break` dropped (sw2d0_nobreak, 7) and the same switching on a local
-   `k = kind` (klocal2, 7); `if (kind == 2)` in front of a `switch (kind)` holding only
-   `default:` and `case 0:` 12, `default: if (kind == 0) .. else ..` inside the switch 11 (11 with
-   `!kind` too), the period store moved after a full if-chain 12, `switch ((short)kind)` 8.
-   CONFIRMED again: the equality tree comes only with the mirrored registers - the hybrid keeps the
-   switch's registers in its first arm and pays the mirror in the other two. */
+/* An if/else-if chain (the game's `cmp edx,2; jne` then `test edx,edx; jne`). With it, which of
+   n << 4 and the objects pointer gets EAX at the period store is a savings-5 register tie (regswap:
+   exchanging the two gives 0 rows), and the tie follows the temporaries' creation order: writing the
+   y line as `bodies[racer].y + fixmul(...)` (the x line too, for symmetry; x alone is inert) puts
+   n << 4 in EAX as the game does. `fixmul(...) + bodies[racer].y` is 11 rows; a `switch` gets the
+   registers but Watcom's range tree (8). 2026-12-10. */
 int spawn_dropped_object(int racer, int kind)
 {
     int n;
@@ -338,22 +309,17 @@ int spawn_dropped_object(int racer, int kind)
     if (n == -1)
         return -1;
     objects[n].period = 1;
-    switch (kind) {
-    case 2:
+    if (kind == 2)
         objects[n].callback = (void (*)(void))dropped2_tick;
-        break;
-    case 0:
+    else if (kind == 0)
         objects[n].callback = (void (*)(void))dropped0_tick;
-        break;
-    default:
+    else
         objects[n].callback = (void (*)(void))dropped4_tick;
-        break;
-    }
     objects[n].anim = 16;
     objects[n].frame = stats[bodies[racer].stats].heading;
     bodies[n].stats = stats[bodies[racer].stats].heading;
-    bodies[n].x = fixmul(0x190000, cos_tbl[bodies[n].stats]) + bodies[racer].x;
-    bodies[n].y = fixmul(0x190000, sin_tbl[bodies[n].stats]) + bodies[racer].y;
+    bodies[n].x = bodies[racer].x + fixmul(0x190000, cos_tbl[bodies[n].stats]);
+    bodies[n].y = bodies[racer].y + fixmul(0x190000, sin_tbl[bodies[n].stats]);
     bodies[n].z = 0x280000;
     bodies[n].speed = 0x190000;
     bodies[n].f24 = 150;

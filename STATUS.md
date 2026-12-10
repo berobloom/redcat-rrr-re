@@ -18,6 +18,14 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
+0. **2026-12-10: spawn_dropped_object 0x18759 MATCH - baseline 476 -> 477 (134 of 147).** The
+   if/else-if chain (11 rows) was ONE savings-5 register tie: regswap --all-pairs on the chain
+   (not the switch, where it had said "not ties") gave 0 rows for t6/t5. The tie flips on
+   `bodies[n].y = bodies[racer].y + fixmul(...)`, a commutative reorder of a later line.
+   Mutation: y back to `fixmul(...) + bodies[racer].y` = 11 rows. Lever in MATCHING.md. NEXT for
+   the other near misses: regswap --all-pairs on the spelling with the game's control flow, then
+   sweep commutative reorders across the whole function if a tie shows.
+
 0. **2026-12-09 (evening): the instrumented Open Watcom build - where it stands.** Goal (open
    question 36): see WCC's register allocator's decisions instead of guessing spellings. Done:
    - `.work/owgit` = clone of open-watcom/open-watcom-v2 master (OW 2.0 beta), full history

@@ -561,6 +561,11 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   statements, `switch` gives `mov ecx,[objects]` + `shl eax,4`, an `if` chain gives `mov ecx,eax` +
   `mov eax,[objects]` + `shl ecx,4` - and both carry that choice into all three arm stores. Do not
   chase these 7 with more chain spellings; open question 36.
+  RESOLVED 2026-12-10, MATCH: the if-chain's 11 rows were ONE register tie (regswap --all-pairs on
+  the chain, t6/t5 savings 5), flipped by writing `bodies[n].y = bodies[racer].y + fixmul(...)`
+  (operand order of a LATER statement). The "dispatch construct decides the register" reading
+  above is true but incomplete: the chain's choice is a tie, not a cost. [generic: MATCHING.md
+  "Run regswap on the spelling with the game's control flow"]
 - **The droppedN_tick damage block's load register (open question 25):** the game loads
   `bodies[2].stats` into EAX, ours into EDX, and no spelling or compiler option moves it (30+ tried).
   It is worth 8 functions, so it is worth a fresh idea, not another 30 spellings - see the note in

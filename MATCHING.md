@@ -405,6 +405,16 @@ cos_sin_init_frames.txt`, 2026-11-27).
   f24 chain: 46 -> 40 rows (2026-11-26). Spotting it needs the game's listing, not fndiff: fndiff
   only shows the missing `jmp`.
 
+- **Run regswap on the spelling with the game's control flow, not only on the closest one.**
+  `spawn_dropped_object` 0x18759 sat at 8 rows as a `switch` (right registers, Watcom's range tree)
+  and 11 as an if/else-if chain (the game's tree, n << 4 and the objects pointer in swapped
+  registers). regswap on the switch said 8 -> 8, "not tie order", and 70+ spellings followed. On the
+  chain, `regswap.py --all-pairs` found that exchanging one savings-5 tie (sort 1, t6/t5) gives
+  0 rows. A tie follows temporary creation order, which any statement can move, not only the one
+  with the wrong registers. Here it was the commutative operand order of a later line:
+  `bodies[n].y = bodies[racer].y + fixmul(...)` (2026-12-10, MATCH). Once regswap names a tie,
+  sweep cheap same-code rewrites across the whole function: operand order of `+`, `==`, `!x`.
+
 - **Switch on the field, not on a copy of it.** `f = stats[...].f24; switch (f)` and
   `switch (stats[...].f24)` are the same compares, but the local is one more allocation candidate
   and it moves registers all over the function: `muis_crash_tick` 0x1a42a went 23 -> 6 rows on

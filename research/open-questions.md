@@ -562,6 +562,15 @@
      tie as left_of 0x1401d, muis_crash_tick 0x1a42a, follower_tick 0x167aa and draw_view 0x11526.
      What would settle it is a model of WCC's register allocator (not its scheduler), which we do not
      have; simsched.py models only the scheduler and cannot see this.
+   - RESOLVED for spawn_dropped_object, 2026-12-10 (MATCH, baseline 477): CONFIRMED the chain's
+     register choice is a tie in WCC 10.5's register sort, not a cost. regswap.py --all-pairs on
+     the chain (826 single exchanges) gives 0 rows for sort-1 t6 <-> t5 (both savings 5, input
+     positions 41/40; the listings make them the period store's objects load and n << 4). The
+     source lever is creation order: `bodies[n].y = bodies[racer].y + fixmul(...)` instead of
+     `fixmul(...) + bodies[racer].y` (same instructions, other temporary numbering). Swapping the x
+     line alone is inert, and the switch's 8 rows were never the right basin. The SPECULATIVE line
+     above is withdrawn for this function. Whether the other functions listed here are ties on their
+     game-control-flow spelling is still open. Run regswap there first.
    - Same tie class, 2026-11-28: camera_follow 0x138ed (35 spellings, floor 19) is ONE decision - the
      game homes the `tx` temporary at [esp+8] (frame 0xc, store 0x13966, reload 0x13996) which frees
      ESI for `ty` (its `lea eax,[esi+edx]` 0x13991), and every row including its epilogue pair follows
