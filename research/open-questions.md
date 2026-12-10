@@ -575,6 +575,10 @@
      10.5 (regorder.py) and not in the OW 2.0 model for 29 source shapes x 40,320 orders
      (tools/ow/owsweep.py). The game's registers need EAX busy while `y3 - y2` is live (else it
      takes EAX and the product folds into it), and no shape tried gives that. Open: which C does.
+     RESOLVED later that day, MATCH: the sweep that said "no order" was flawed (it pinned the first
+     conflict and truncated at 8). Fixed, it found the IR (x3 - x2 and y3 - y2 in variables before the
+     products), the needed order (d before x1 before f) and so the needed savings; reusing d for the
+     result supplies them (src/rrr.c note, MATCHING.md "Reuse a variable to raise its savings").
    - Same tie class, 2026-11-28: camera_follow 0x138ed (35 spellings, floor 19) is ONE decision - the
      game homes the `tx` temporary at [esp+8] (frame 0xc, store 0x13966, reload 0x13996) which frees
      ESI for `ty` (its `lea eax,[esi+edx]` 0x13991), and every row including its epilogue pair follows

@@ -24,6 +24,7 @@ conflict tN can be matched to its instruction; the allocator always prints the s
 GiveBestReg decision (candidate, TooGreedy, CountRegMoves saves, in-GivenRegisters).
 """
 import itertools
+import random
 import os
 import re
 import runpy
@@ -36,11 +37,14 @@ OW = os.path.join(ROOT, '.work', 'owgit')
 CC = os.path.join(OW, 'bld/cc/386/linuxx64/binbuild/wcc386.exe')
 DIS = os.path.join(OW, 'bld/ndisasm/linux386/wdis.exe')
 W = os.path.join(ROOT, '.work', 'pi', 'owsweep')
+SAMPLES = 40320
 
 
 def compile_bytes(src, order, n, k):
     env = dict(os.environ, WATCOM=os.path.join(OW, 'fakeinst'),
                OWORDER=','.join(map(str, order)) if order else '', OWORDER_N=str(n))
+    if not order:
+        env['OWDUMPBLK'] = '1'   # the IR dump only for the base compile: it slows every compile ~8x
     obj = os.path.join(W, 'o%d.obj' % k)
     r = subprocess.run([CC, '-bt=dos', '-3r', '-s', '-ox', '-fo=' + obj, src], env=env, capture_output=True, text=True)
     out = subprocess.run([DIS, obj], capture_output=True, text=True).stdout
@@ -62,14 +66,34 @@ def sweep(name, text, game, k_max):
     names = re.findall(r'^[0-9A-F]+ (\S+) id ', sect, re.M)
     sav = [int(x) for x in re.findall(r'Savings (\d+)', sect)]
     n = len(names)
-    cand = [i for i in range(1, n) if sav[i] > 0][:k_max]
-    rest = [i for i in range(1, n) if i not in cand]
-    orders = [[0] + list(p) + rest for p in itertools.permutations(cand)]
+    starts = [int(x) for x in re.findall(r'Instruction (\d+) to Instruction', sect)]
+    ir = dump.split('REGALLOC instructions:')[1].split('REGALLOC sorted')[0] if 'REGALLOC instructions:' in dump else ''
+    ifs = [int(x) for x in re.findall(r'\(\s*(\d+)\):\s+if ', ir)]
+    tail = min(ifs) if ifs else 10 ** 9
+    # every conflict that can get a register, except the ones born at or after the first compare
+    # (the return's setg/movzx chain), which only follow the others
+    cand = [i for i in range(n) if sav[i] > 0 and starts[i] < tail]
+    rest = [i for i in range(n) if i not in cand]
+    if len(cand) <= k_max:
+        orders = [list(p) + rest for p in itertools.permutations(cand)]
+        how = 'all'
+    else:
+        # 2026-12-10: never truncate the candidate list - de3's x product was the 9th candidate and
+        # had to precede x1, so a truncated list reported 0 hits for a shape with 27,489 of 362,880.
+        # Sample full orders instead (hits are a few percent of orders when a shape works at all).
+        rng = random.Random(1)
+        seen = set()
+        while len(seen) < SAMPLES:
+            p = cand[:]
+            rng.shuffle(p)
+            seen.add(tuple(p))
+        orders = [list(p) + rest for p in sorted(seen)]
+        how = 'sampled'
     with Pool(8) as P:
         res = P.map(job, [(src, o, n, k, game) for k, o in enumerate(orders)], chunksize=32)
     hits = [o for m, o in res if m]
-    print('%-16s conflicts=%-3d orders=%-6d exact=%-5d unforced=%s %s' % (
-        name, n, len(orders), len(hits), 'EXACT' if code == game else '-',
+    print('%-16s conflicts=%-3d cand=%-3d orders=%-6d (%s) exact=%-5d unforced=%s %s' % (
+        name, n, len(cand), len(orders), how, len(hits), 'EXACT' if code == game else '-',
         ' '.join(names[i] for i in hits[0]) if hits else ''), flush=True)
 
 

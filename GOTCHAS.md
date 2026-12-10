@@ -572,7 +572,10 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
   the compiler and check (10.5 emulator: regswap.py, regorder.py; much faster where the open-source
   descendant compiles the function identically: tools/ow/owsweep.py). Always run a positive control
   (target = your own bytes, every order must hit) so that "0 exact" means something. spawn_dropped_object
-  was the first case (one exchange, MATCH), left_of the second (no order of 29 shapes). [generic]
+  was the first case (one exchange, MATCH). left_of the second: first "no order of 29 shapes" -
+  WRONG, the sweep kept the first conflict first and truncated at 8 candidates; fixed, de3 had 27,489
+  hitting orders, and the match came from reusing a variable for the result. Never truncate or pin a
+  search space silently; print what was searched. [generic]
 - **The droppedN_tick damage block's load register (open question 25):** the game loads
   `bodies[2].stats` into EAX, ours into EDX, and no spelling or compiler option moves it (30+ tried).
   It is worth 8 functions, so it is worth a fresh idea, not another 30 spellings - see the note in

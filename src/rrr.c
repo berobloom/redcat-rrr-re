@@ -318,45 +318,25 @@ void merge_tbl_init(void)
 
 /* ---- 0x1401d -------------------------------------------------------------------------------- */
 
-/* SKIP: 8 rows, one register mirror. Both sides compute (y1-y3)*(x3-x2) in EDX and
-   (x1-x3)*(y3-y2) in EAX and return their difference with setg; the game saves x1 in ESI at entry
-   (`mov esi,eax`) and uses EAX for the x3 - x2 temp, ours keeps x1 in EAX and uses ESI for the
-   temp. 4 bytes shorter. Tried: one expression in four operand orders, a, b locals, if/return,
-   > between the products, compound assignments on y1 and x1 (this one), a copy t = x1, the two
-   halves swapped, longhand instead of compound, `y1 > x1`, temporaries for the two products.
-   2026-11-29 (.work/pi/left_of/v.py, v2.py, 21 variants scored serially, none below 8; eleven tie
-   at 8 with our same 41 bytes): `int t = x1;`/`int t; t = x1;` used for the second product, the
-   first product in a local, the second in a local, four locals for the four differences, one
-   return expression, `(y1 - y3) * (x3 - x2) - (x1 - x3) * (y3 - y2) > 0` 22, `y1 > x1` after two
-   plain products 11, `0 < y1 - x1`, parenthesised longhand, `register int x1` on the first
-   parameter, the multiplication operands flipped in each product, x3 and y3 held in locals, the
-   subtractions flipped (`x1 = x3 - x1; x1 *= y2 - y3;`) 10, and the four statements in three
-   interleavings - `x1 -= x3;` second (8, same bytes), third (14) and last (14). What the mirror
-   costs, byte for byte (.work/pi/lo/dump.py): the game moves x1 out of its home register at entry
-   (`mov esi,eax` 0x1401e) and moves it back for the second multiply (`mov eax,esi` 0x14037), where
-   we keep x1 in EAX and give ESI to the x3 temp; that is the whole 4-byte gap. CONFIRMED on our own
-   compile: the 3rd parameter sits in EBX and the 4th in ECX here (first product reads EBX, second
-   ECX) - the same as the game's, so the C's parameter mapping is the game's.
-   2026-11-28 round 2 (.work/pi/lo2/v.py, 10 variants scored, control 8, none below 8; auxExact,
-   copyY1, copyBoth, mixPlainY, diffAssign, shortParams and copyX1Use2nd tie at 8 with the same 41
-   bytes; mixPlainX 9; auxEsi 11, plainBothCmp 11; a `static left_of` is not scorable): a
-   `#pragma aux left_of modify [esi]` or `modify exact [eax ebx ecx edx]` on left_of itself, copying
-   y1 or both accumulators into locals, mixing compound and plain assignment in either arm,
-   `y1 -= x1; return y1 > 0;` and short parameters all leave the same ESI/EAX mirror. CONFIRMED
-   (in-module): nothing in this 8-line body moves which of EAX/ESI holds x1 - open question 36. */
-/* 2026-12-10: NOT a register tie. tools/wc/regorder.py: no allocation order of this text matches
-   (816 orders, floor 6: our in-place `imul eax,ebx` vs the game's `mov eax,esi; imul eax,ebx`).
-   Separating the product (`x1 -= x3; return y1 - x1 * (y3 - y2) > 0;` and ~180 more spellings,
-   K&R, casts, holders, racer.c placement) gets the game's first half under some orders but always
-   folds the product into an operand's register: floor 4 by order, 8 by spelling. Permuter 13,540
-   iterations from that basin: none below 8. Details in src/nearmiss.txt. */
+/* Byte-identical 2026-12-10. The sign of the cross product (p1 - p3) x (p3 - p2). What it needed:
+   x3 - x2 and y3 - y2 in variables computed before the products, x1 - x3 in its own variable, and
+   d REUSED for the result. The reuse is what matters: it gives d four references (savings 4) where
+   x1 has three, so WCC's register sort hands d EAX before x1, x1 goes to ESI (`mov esi,eax` at
+   entry) and the second product is copied (`mov eax,esi; imul eax,ebx`) - the 8 rows this function
+   sat at since 2026-11-23. Mutations: no reuse (`return y1 * d - f * e > 0;`) 10 rows, the result in
+   y1 instead 10, `x1 -= x3` instead of f 12.
+   Found by forcing WCC's allocation order (tools/wc/regorder.py, tools/ow/owsweep.py) until the
+   IR and the order were known, then sweeping spellings for the savings (src/nearmiss.txt). */
 int left_of(int x1, int y1, int x2, int y2, int x3, int y3)
 {
+    int d, e, f;
+
+    d = x3 - x2;
+    e = y3 - y2;
     y1 -= y3;
-    y1 *= x3 - x2;
-    x1 -= x3;
-    x1 *= y3 - y2;
-    return y1 - x1 > 0;
+    f = x1 - x3;
+    d = y1 * d - f * e;
+    return d > 0;
 }
 
 /* ---- 0x1467c -------------------------------------------------------------------------------- */

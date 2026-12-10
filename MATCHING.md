@@ -425,6 +425,14 @@ cos_sin_init_frames.txt`, 2026-11-27).
   and reports orders that give the game's bytes exactly. With OWDUMPBLK=1 the same compiler prints
   the IR, so each tN is its instruction. Patch and rebuild steps: tools/ow/owgit-instrument.patch.
 
+- **Reuse a variable to raise its savings.** When the forced-order search shows a conflict must be
+  allocated before one with more references (left_of 0x1401d: `x3 - x2` before x1), statement order
+  cannot help - WCC sorts by savings (about one per use and one per definition, more next to a hard
+  register). Reusing the variable for a later value adds references without adding instructions:
+  `d = x3 - x2; ... d = y1 * d - f * e; return d > 0;` matched where 250 spellings with a fresh
+  result did not (2026-12-10). The route that found it: regorder/owsweep (is there an order at
+  all?) -> constraints common to every hitting order -> the savings they need -> spellings.
+
 - **Switch on the field, not on a copy of it.** `f = stats[...].f24; switch (f)` and
   `switch (stats[...].f24)` are the same compares, but the local is one more allocation candidate
   and it moves registers all over the function: `muis_crash_tick` 0x1a42a went 23 -> 6 rows on
