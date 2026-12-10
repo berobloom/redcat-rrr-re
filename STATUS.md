@@ -41,15 +41,24 @@ Short: where the project stands, and what is next. History is in git; no diary.
    - The instrumentation itself: `bld/cg/c/regalloc.c` patched - GiveBestReg dumps each candidate
      (register, TooGreedy verdict, CountRegMoves saves, in-GivenRegisters) and the chosen one;
      AssignConflicts dumps the sorted conflict graph with savings (DumpConflicts, dumpconf.c).
-     REBUILD IS BLOCKED one step away: the dump objects only link in `debug 2` builds, so
-     `bld/cg/mif/target.mif` was patched to link `$(cg_dump_objs)` always - which then fails on
-     `bld/cg/c/dumpsc.c:79` (bit-rot: `struct score_info` has no member `index_reg`; CI never
-     compiles the dump files). NEXT SESSION: fix dumpsc.c's one member reference or drop
-     `dumpsc.obj` from `cg_dump_objs` in `bld/cg/mif/cg.mif`, re-run `./build.sh` (~10 min), then
-     run the patched wcc386 on `.work/scratch/follower_tick/build/S2.C` (the standalone
-     follower_tick whose head tie 2.0 reproduces) and read the dumps: which conflict the short
-     parameter's conversion is, why ESI beats EAX on CountRegMoves there, and what the game's
-     `cwde` shape would take. Then design spellings and verify on the real 10.6 with vbatch.
+   - **2026-12-09 (later): the rebuild is DONE and the dumps read.** Two blockers fixed: (1)
+     `bld/cg/c/dumpsc.c:79` - `struct score_info` renamed the member, `index_reg` -> `reg_index`
+     (scutil.c assigns `reg_name->r.reg_index = i` and `ScoreList[i]`, so the index is valid);
+     (2) a second, upstream blocker one step later: `bld/cg/c/echoapi.c` fails the release build -
+     its prototypes live behind `#ifdef DEVBUILD` in echoapi.h, so `-DNDEBUG` + `-px`
+     (Check_global_prototype) emits 19 W131 warnings and `-we` (warnings_cause_bad_exit,
+     ccmain.c) exits 1 without writing the obj. Fix in `build/mif/local.mif`:
+     `extra_c_flags_f_echoapi = -wcd=131` guarded by `!ifdef __WATCOM_TOOLS__` (the numeric id;
+     `-wcd=W131` does not parse, and the GCC host builds choke on the flag). After that
+     `./build.sh` runs to the usual final docs failure (wgml wants DOSBox) with everything built.
+     Dumps go to stdout; the compiler is `.work/owgit/bld/cc/386/linuxx64/binbuild/wcc386.exe`
+     (rebuilt 16:42). Caveat confirmed the hard way: on `muis_crash_tick` 0x1a42a the standalone
+     S.C compiles to 1685 B / 431 rows under 2.0 (vs 1876/6 under 10.6) - far outside the
+     "2.0 == 10.6" window, so for this function the dump only motivates hypotheses; the 10.6
+     vbatch/permuter verdicts stay the evidence. Two more permuter runs on it finished 2026-12-09
+     (~12,460 and ~10,550 iterations, .work/perm/muis_crash_tick.2/.3): nothing below the base 6,
+     so src/nearmiss.txt now records round 3 and calls 6 LIKELY the floor for this text.
+     NEXT: the follower_tick S2.C dump reading this item was for is still unwalked.
 
 0. **2026-12-09: init_objects 0x148db MATCH - baseline 475 -> 476.** The 2-row MUIS tie was a
    basic-block boundary (`do { } while (0);` after objects[4].period, decomp-permuter) and the 10

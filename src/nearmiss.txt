@@ -476,6 +476,14 @@ initializer order 55, ww clamp block first 68. Nothing below 51, so the C stays.
    row is that mirror's encoding length, not a missing byte: `mov eax,[@]` is the 5-byte moffs form
    `a1 disp32` and `mov edx,[@]` the 6-byte `8b 15 disp32`, so ours is 1876 bytes and its `ret` sits
    at 0x1ab7d where the game's is at 0x1ab7e - LIKELY all six rows go with that one pair.
+   Round 3, 2026-12-09: two decomp-permuter runs (wcperm.py, in-module compiles), ~12,460 and
+   ~10,550 iterations (.work/perm/muis_crash_tick, .2, .3; runs 2-3 kept no candidate at all,
+   rows.txt is `base 6`): nothing below 6. The instrumented OW 2.0 build (STATUS "Next 0") was
+   tried on it too and is NOT a faithful model here: the standalone S.C compiles to 1685 B /
+   431 rows under 2.0 (vs 1876/6 under 10.6), though 2.0 does land the game's EAX/EDX for the
+   arm naturally, and a minimal four-statement arm under 10.6 lands neither (EBX) - the pair is
+   whole-function pressure, as the deletion diagnostic already said. LIKELY 6 is the floor of
+   the source space for this text under 10.6.
    (line added 2026-11-28 for QUEUE Q6; history in QUEUE.md Q5 and the differs note in its src file)
 15 0x130f8 muis_tick  OPEN 2026-12-07: 16 -> 15 by `m = 0x1f;` after the v56020 turn (m is 0x1f already; .work/perm/muis_tick.4). 21 -> 16 by an in-place permuter run (`want = 3;` after the speed boost in the want case-3 arm, a no-op store; .work/perm/muis_tick.3). 2026-12-06: 24 -> 21 rows by decomp-permuter (`(bodies[n].z >> 3) >> 13` in the objects[n].y line; .work/perm/muis_tick). Was: ON2: 2026-11-28 (later) 6 variants (yflip, yflip_nocast, yfa_first, yshort_first,
 ytemp_h, ytemp_d), best 24 rows (control; yflip_nocast also 24): the tail's `sub` direction is
