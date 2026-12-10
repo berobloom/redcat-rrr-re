@@ -25,6 +25,11 @@ Short: where the project stands, and what is next. History is in git; no diary.
    permuter then found the animset/x holders (17 -> 7). regswap: exchanging sort-1 conflicts 41 and
    53 (savings 2 each) gives 0 rows. NEXT: a spelling that flips that tie (25 single rewrites hold 7;
    permuter run .work/perm/follower_tick.7 from 7). Open question 28.
+   Later: the tie is the `a = &animset[objects[n].anim]` index/base pair (temp t74 vs t56). The
+   2 h permuter run reached 4 rows only with a no-op `stats[bodies[t].stats].damage += 0;` in the
+   error branch (not committed: no-one writes that); at 4 rows every zero exchange moves that one
+   animset temp earlier in sort 1. NEXT: a natural spelling that gives that temp one more use or
+   moves it up the Shell sort (details in src/nearmiss.txt).
 
 0. **2026-12-10 (evening): left_of 0x1401d MATCH - baseline 477 -> 478.** `d` (= x3 - x2) reused for the
    result: savings 4 > x1's 3. Found with forced allocation orders in the instrumented OW 2.0

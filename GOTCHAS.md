@@ -115,6 +115,12 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
 
 ### Matching
 
+- **A permuter win made of no-op code (`x += 0;` in a branch, `t ^ 0`) means creation order, not
+  code.** It emits no bytes; it only renumbers temps, which moves ties in the unstable register
+  sort. Do not commit it. Name the tied conflict instead: `wccslots.py SRC --func F --regs` prints
+  each register sort with names and input positions, and a regswap.py exchange number maps to that
+  list. Then aim spellings at that one temp (follower_tick 2026-12-10: the tie was the
+  `&animset[objects[n].anim]` index/base pair). [generic] CONFIRMED (chat 2026-12-10)
 - **A `return` whose jump lands in another block's `xor eax,eax` can mean the function's LAST
   return is not a constant.** WCC sends an early `return 0` to the final `xor eax,eax` when it can
   share it. bull_tick's period return lands in the crash block (0x128af) because its end is

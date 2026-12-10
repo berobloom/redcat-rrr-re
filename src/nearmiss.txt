@@ -350,6 +350,19 @@
    shapes with a reassigned n<<4 holder give the head under random orders
    (tools/ow/owprefix.py + tools/ow/follower_tick_head_bodies.py). With the head fixed, a 1.5 h
    permuter run (.work/perm/follower_tick.6) found the a/x holders: 17 -> 7.
+   2026-12-10 later: the 7-row tie is conflicts t56 (in 41) and t74 (in 6) by wccslots.py --regs; t74
+   is a temp of `a = &animset[objects[n].anim]` (game: index ESI, animset base EAX; ours the reverse,
+   rows at 0x168c3-0x168cd). A 2 h permuter run from 7 (.work/perm/follower_tick.7, 29k iterations)
+   found ONE kind of improvement, 7 -> 4, and it is not code anyone writes: a no-op
+   `stats[bodies[t].stats].damage += 0;` (or `.fuel += 0`) braced into the `t < 0 || t > 5` error
+   branch. It emits no code; it only changes temp creation order. Bare reads (`stats[..].damage;`,
+   `bodies[t].stats;`) and `bodies[t].x += 0` / `bodies[t].stats += 0` do nothing or worse (7, 60).
+   With it the 4 rows are the same animset index/base mirror, now conflict t79 (savings 2, in 6) at sort
+   position 65; regswap --all-pairs (3102 exchanges): all 42 zero-row exchanges move t79 earlier
+   (any of positions 3-23 <-> 65). So: a match needs t79/t74 sorted earlier, i.e. one more
+   loop-weighted use or a different conflict count before it. 11 animset/frames spellings on both bases
+   (animset + i, k/x/t index holders, a = animset; a += i, inline, f = &frames[k] pointers,
+   int k, statement order): none below 4/7 (scratch ft/b10.py, b11.py, b12.py).
    Was: SKIP (re-confirmed 2026-12-09, 25 more spellings, .work/pi/ft3/v3-v5.py
    via vbatch): the two new levers do not reach it - `do { } while (0);` at every plausible spot
    (head, after the call, after the sprites/anim stores, braced inside either arm: all 9 or worse)
