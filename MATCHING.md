@@ -414,6 +414,11 @@ cos_sin_init_frames.txt`, 2026-11-27).
   with the wrong registers. Here it was the commutative operand order of a later line:
   `bodies[n].y = bodies[racer].y + fixmul(...)` (2026-12-10, MATCH). Once regswap names a tie,
   sweep cheap same-code rewrites across the whole function: operand order of `+`, `==`, `!x`.
+  When no single exchange reaches 0, `tools/wc/regorder.py SRC.c FUNC` tries every move of one
+  conflict and every order of the top six. If none of those ~800 orders reaches 0 either, the
+  remaining rows are instructions, not registers, and the text has to change shape. left_of
+  0x1401d (2026-12-10): floor 6 over 816 orders, caused by an in-place `imul` that the game does
+  as copy + `imul`.
 
 - **Switch on the field, not on a copy of it.** `f = stats[...].f24; switch (f)` and
   `switch (stats[...].f24)` are the same compares, but the local is one more allocation candidate
