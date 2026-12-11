@@ -643,7 +643,15 @@ both switch arm orders cost (49 want / 39 f24), the vz h-chain arm order 37, the
 156, `int k` 92 and `unsigned short k` 25 (so `short k`), the second play_fx abs mirrored 28, a
 heading local 127, a speed local 59, the top_speed test mirrored 46 (line added 2026-11-28 for QUEUE
 Q6; history in QUEUE.md Q5, src/muis.c))
-3 0x19c8c bull_crash_tick  OPEN 2026-12-06: 11 -> 3 by a third run (`bodies[n].vy = bodies[n].vy;` first in the want case-3 arm, a no-op store that leaves the size at 1949 B and moves the allocation; .work/perm/bull_crash_tick.3). 13 -> 11 by a second run (`f = 4;` after the ai_unstick test, `racer_bounce(n, f)`, and `int d` declared before h - the declaration alone 46, f alone 13; .work/perm/bull_crash_tick.2). 42 -> 13 rows, 1949 of 1950 B, by decomp-permuter (`(h = waypoint2[waypoint_index2].x) >> 16` in the distance test; h is next read after its get_obj_2_pos_direction store; .work/perm/bull_crash_tick). Was: ON2: 2026-11-28 15 variants (dlate, dinblock, dinline, wantisf, misint,
+3 0x19c8c bull_crash_tick  OPEN 2026-12-11: the 3 rows are ONE choice, the else guard (D below): game
+   `mov edx,[f24]; test edx,edx; ja` 0x19f82, ours `cmp dword [f24],0` (1 byte shorter; the other 2
+   rows are the epilogue shifted by that byte). Not a tie: regswap.py (tied pairs, 3 sorts of
+   239/31/1 conflicts, 5663 exchanges) floor 3. 25 spellings of the guard in module (scratch bct/b1.py,
+   b2.py), none below 3: `0 >= f24`, `(unsigned)` cast, `& 0xffffffff`, `+ 0`, `!(f24 > 0)`, `if
+   (f24 > 0) ; else`, `goto` past the block (all 3); `!f24`, `== 0`, `< 1`, `!= 0 ; else` (4); the
+   switch's `f` (65), `(f = f24) <= 0` / as its own statement (129), want as the holder (141), a
+   one-case switch (166).
+   2026-12-06: 11 -> 3 by a third run (`bodies[n].vy = bodies[n].vy;` first in the want case-3 arm, a no-op store that leaves the size at 1949 B and moves the allocation; .work/perm/bull_crash_tick.3). 13 -> 11 by a second run (`f = 4;` after the ai_unstick test, `racer_bounce(n, f)`, and `int d` declared before h - the declaration alone 46, f alone 13; .work/perm/bull_crash_tick.2). 42 -> 13 rows, 1949 of 1950 B, by decomp-permuter (`(h = waypoint2[waypoint_index2].x) >> 16` in the distance test; h is next read after its get_obj_2_pos_direction store; .work/perm/bull_crash_tick). Was: ON2: 2026-11-28 15 variants (dlate, dinblock, dinline, wantisf, misint,
 declrev, declk, mlit, guardswap, headswap, demail, v7local, fint, guardnot, wantint_demail), best 42
 rows (control; demail, fint, guardswap and wantint_demail also 42) - where d is materialised, want
 merged into f or signed, the tail declaration order, m inlined, the else guard merged with the v55ff8
