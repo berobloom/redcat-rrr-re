@@ -692,6 +692,15 @@
    whether a field is loaded into EDX before `test` or folded into `cmp [mem],0`.
    Plan (STATUS Next 0): find the routine in the 10.5 image, hook it in wccemu.py, log its picks
    for both functions, then force the game's pick; Rest 0 under the force = the C is complete.
+   **Answer 2026-12-11: NO for our build (CONFIRMED).** The paper's "LatePick" is Open Watcom's
+   load/store RISCifier, LdStAlloc / FindRegister in bld/cg/intel/c/x86ldstr.c (rover pointers
+   RoverByte/RoverWord/RoverDouble). In the 10.5 image (wccemu image offsets): LdStAlloc 0x6c81c
+   (zeroes the rovers 0x86774/0x86770/0x86778), FindRegister 0x6c4bf (the rover_ptr switch at
+   0x6c4d7-0x6c4f1). LdStAlloc returns at once when the OptForSize byte 0x8592d > 50 or the CPU
+   level (word 0x85920 & 0xf) < 4. Under `-bt=dos -3r -s -ox` the word is 0x23 (level 3): in a
+   compile of src/crashbull.c LdStAlloc ran once and returned, FindRegister ran 0 times. So with
+   -3r nothing is RISCified and no register comes from a rover: game `mov edx,[f24]; test edx,edx`
+   is a register-allocated value (muis_tick's `f`), not a RISCified compare.
 
 ## Does WINLIB mouse.c pass the mouse axes in the same order everywhere? (2026-11-30, mouse.c groundwork)
 

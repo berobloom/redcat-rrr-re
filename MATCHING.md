@@ -559,6 +559,15 @@ summary of the page's second half, not from the page text, so check them before 
   camera_ease_to: 3 or worse (52 variants, cam/b5.py). NOT tried yet: hooking LatePick in the
   10.5 emulator to see whether camera_ease_to's / bull_crash_tick's last rows are cursor picks.
 
+Built from this (2026-12-11): `reverse-engineering/tools/wc/givereg.py SRC FUNC [--force K=REG]
+[--try-all]` logs every GiveBestReg decision of FUNC (conflict, savings, each candidate register
+with its CountRegMoves saves and TooGreedy result, the register given) and can force decision K to
+another candidate, or try every alternative of every decision once. It is the paper's oracle for
+the register CHOICE; regswap.py/regorder.py remain the oracle for the ORDER. The paper's second
+chooser ("LatePick" = Open Watcom's LdStAlloc rover) is off under -3r (open question 38).
+camera_ease_to: none of its 199 single forces goes below 3 rows - with the 3082 order changes,
+this makes its 3 rows IR (the `?:` merge temp's coalescing), not allocation.
+
 Tried here from these: `volatile` on bull_crash_tick's f24 guard changes no byte (it stays
 `cmp [mem],0`). What worked instead was reading a sibling: see GOTCHAS "copy the sibling's
 spelling of the same idiom".

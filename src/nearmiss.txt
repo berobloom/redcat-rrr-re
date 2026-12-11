@@ -430,6 +430,7 @@ reach. ON: 2026-11-29 20 variants (argint, framecast, framensu, testzero,
   ?: (39, 57), a sign holder `s` (42, 68), vy/vx/y reused as holders (28-77), if/else sign forms
   (62-77), `t = (map_h - vh) * 40` copies at three places (21-41), declaration orders (3-33).
   A 2 h permuter run from 3 (.work/perm/camera_ease_to.5, 15,200 iterations) found nothing below 3.
+  givereg.py --try-all (199 single register-choice forces in GiveBestReg): none below 3.
   Was: 15 0x13a78 camera_ease_to  ON2: 2026-11-28 18 variants (ushorts, tint, regvw, mullead, txparens, txsplit,
 txlast, vhshift, vhsplit, clampsSwap, clampopX, mapmul, vwload, vhload, headswap, nested, txshort,
 bothload), best 15 rows (control; regvw, mullead, txparens, vhsplit, mapmul, headswap, nested and
