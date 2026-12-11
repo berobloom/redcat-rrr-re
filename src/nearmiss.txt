@@ -630,7 +630,9 @@ initializer order 55, ww clamp block first 68. Nothing below 51, so the C stays.
    direction + `movsx edx,dx` 0x138c6. Not ties: regswap.py (tied pairs, sorts 243/29, 5971
    exchanges) floor 15. In module (scratch mt/b1.py): every mix of `h - heading`, the two play_fx
    abs operands mirrored and a (short) y line is worse (B 19, b 20, both 24, A+C 73, C 91, A+b 94).
-   Running then: a 2 h permuter from the `h - heading` text (the game's test; 79 rows).
+   A 2 h permuter run from the `h - heading` text (the game's test; 98 rows in its module snapshot,
+   79 in vbatch) reached 55 (.work/perm/muis_tick.7, ~7,300 iterations; output-630-1), far above 15:
+   not applied. That basin needs several more runs to compete.
    2026-12-07: 16 -> 15 by `m = 0x1f;` after the v56020 turn (m is 0x1f already; .work/perm/muis_tick.4). 21 -> 16 by an in-place permuter run (`want = 3;` after the speed boost in the want case-3 arm, a no-op store; .work/perm/muis_tick.3). 2026-12-06: 24 -> 21 rows by decomp-permuter (`(bodies[n].z >> 3) >> 13` in the objects[n].y line; .work/perm/muis_tick). Was: ON2: 2026-11-28 (later) 6 variants (yflip, yflip_nocast, yfa_first, yshort_first,
 ytemp_h, ytemp_d), best 24 rows (control; yflip_nocast also 24): the tail's `sub` direction is
 reachable by writing the y line reversed as `(bodies[n].z >> 16) - (bodies[n].y >> 16)` but that
