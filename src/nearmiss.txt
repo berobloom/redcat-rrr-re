@@ -650,7 +650,8 @@ Q6; history in QUEUE.md Q5, src/muis.c))
    b2.py), none below 3: `0 >= f24`, `(unsigned)` cast, `& 0xffffffff`, `+ 0`, `!(f24 > 0)`, `if
    (f24 > 0) ; else`, `goto` past the block (all 3); `!f24`, `== 0`, `< 1`, `!= 0 ; else` (4); the
    switch's `f` (65), `(f = f24) <= 0` / as its own statement (129), want as the holder (141), a
-   one-case switch (166).
+   one-case switch (166). A 2 h permuter run from 3 (.work/perm/bull_crash_tick.7, 20218 iterations)
+   found nothing below 3.
    2026-12-06: 11 -> 3 by a third run (`bodies[n].vy = bodies[n].vy;` first in the want case-3 arm, a no-op store that leaves the size at 1949 B and moves the allocation; .work/perm/bull_crash_tick.3). 13 -> 11 by a second run (`f = 4;` after the ai_unstick test, `racer_bounce(n, f)`, and `int d` declared before h - the declaration alone 46, f alone 13; .work/perm/bull_crash_tick.2). 42 -> 13 rows, 1949 of 1950 B, by decomp-permuter (`(h = waypoint2[waypoint_index2].x) >> 16` in the distance test; h is next read after its get_obj_2_pos_direction store; .work/perm/bull_crash_tick). Was: ON2: 2026-11-28 15 variants (dlate, dinblock, dinline, wantisf, misint,
 declrev, declk, mlit, guardswap, headswap, demail, v7local, fint, guardnot, wantint_demail), best 42
 rows (control; demail, fint, guardswap and wantint_demail also 42) - where d is materialised, want
