@@ -18,7 +18,12 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
-0. **LATER (asked 2026-12-11): build a LatePick oracle for wcc386 10.5** (open question 38). The
+0. **DONE 2026-12-11, differently: no LatePick under -3r; `givereg.py` built instead.** The
+   paper's LatePick is LdStAlloc's rover (x86ldstr.c), and 10.5's LdStAlloc 0x6c81c returns at once
+   for CPU level 3 (CONFIRMED, open question 38). The register CHOICE per conflict is now visible and
+   forceable: reverse-engineering/tools/wc/givereg.py (GiveBestReg 0x61508, MATCHING.md section 9).
+   camera_ease_to: 199 single forces, none below 3. Original plan kept below for the record.
+   Was: **LATER (asked 2026-12-11): build a LatePick oracle for wcc386 10.5** (open question 38). The
    allocator work so far forces only ConfBefore (regorder.py, regswap.py); the 2026 Watcom 10.6
    paper (MATCHING.md section 9) has a second register chooser, a round-robin cursor in the load
    transformer, and its "Oracle" forces ConfBefore, TempAllocBefore AND ScheduleIns. Steps:
