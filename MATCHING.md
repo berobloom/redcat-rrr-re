@@ -535,6 +535,30 @@ summary of the page's second half, not from the page text, so check them before 
   (both projects); register-candidate scalars ignore declaration order (use order, type and loop
   weight move them); KKND patched Open Watcom to stop jump threading.
 
+- **"Layered Blind Rewriting"** (Werner Baumgarten, 2026, Zenodo DOI 10.5281/zenodo.24713348, v1.1;
+  toolkit 10.5281/zenodo.24355304, MIT, not downloaded): 100% of a 32-bit C++ DOS game with
+  Watcom 10.6 (-4r -oneatx -zp1 -s), and a v1.1 addendum on 10.5. Section 5 is the useful part:
+  - an "Oracle" that forces ConfBefore, TempAllocBefore AND ScheduleIns to the target's order in the
+    emulator - Rest 0 there proves the C is complete and only a tie is left (our regorder.py does
+    the ConfBefore part only);
+  - savings are loop-weighted (~1 per use at depth 0, ~20 at depth 1, ~400 at depth 2);
+  - code-free savings raisers ("dose, then place"): `{ short u_ = x; x = u_; }` (+2 at depth 0) and
+    a foreign value stored twice `i = r; i = r;` (+20), both removed before emission; lowering a
+    savings without code is impossible, so lift the neighbours instead;
+  - a SECOND register chooser, "LatePick": short-lived scratch registers come from a round-robin
+    cursor in the load transformer, not from AssignConflicts, so savings and order do nothing to
+    them; their lever is an extra cursor request merged away later (an if block duplicated into
+    two identical branches, `p += size ^ size`);
+  - "ghost variables": unused `volatile` locals change the symbol count N and so the Shell sort's
+    gaps, with zero code - in their 10.6 C++ build.
+  Tried here 2026-12-11 (all in module, 10.5 C): ghosts are INERT on follower_tick's tie (1-100
+  `volatile int` at the top or after the declarations, and int/short/char/unsigned at every
+  declaration position: all 7, 111 variants - scratch ft/b15.py, b16.py); live-range splits and
+  duplicate stores of t/x/k/a/n at every statement gap: 7 or worse (135 variants, ft/b17.py);
+  neutral picks (`vy += vy ^ vy`, `t += t ^ t`, ...) and duplicated identical branches in
+  camera_ease_to: 3 or worse (52 variants, cam/b5.py). NOT tried yet: hooking LatePick in the
+  10.5 emulator to see whether camera_ease_to's / bull_crash_tick's last rows are cursor picks.
+
 Tried here from these: `volatile` on bull_crash_tick's f24 guard changes no byte (it stays
 `cmp [mem],0`). What worked instead was reading a sibling: see GOTCHAS "copy the sibling's
 spelling of the same idiom".
