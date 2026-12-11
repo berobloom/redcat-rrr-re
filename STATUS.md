@@ -18,6 +18,25 @@ Short: where the project stands, and what is next. History is in git; no diary.
 
 ## Next
 
+0. **LATER (asked 2026-12-11): build a LatePick oracle for wcc386 10.5** (open question 38). The
+   allocator work so far forces only ConfBefore (regorder.py, regswap.py); the 2026 Watcom 10.6
+   paper (MATCHING.md section 9) has a second register chooser, a round-robin cursor in the load
+   transformer, and its "Oracle" forces ConfBefore, TempAllocBefore AND ScheduleIns. Steps:
+   1. Find the load transformer's register pick in Open Watcom's cg source (.work/owgit, bld/cg;
+      start from the code that picks a register for a folded/unfolded load and for `setcc`
+      results), then the same routine in the 10.5 image by its call pattern (as ConfBefore
+      0x619CF/0x61AA2 was found).
+   2. Add a hook to wccemu.py that logs every pick (function, instruction, width, register) and can
+      override the Nth pick, like regorder.py's order override; a tool `latepick.py SRC FUNC
+      [--force N=REG ...]` printing the log and fndiff rows.
+   3. Run it on camera_ease_to 0x13a78 (rows 0x13ab8-0x13ac5) and bull_crash_tick 0x19c8c (row
+      0x19f82). If forcing one pick gives 0 rows, try the paper's levers aimed at that pick: an if
+      block duplicated into two identical branches, a neutral `p += s ^ s`, placed before it.
+   4. Then try the same on the remaining ties nothing else reached (follower_tick, muis_tick,
+      the library ones in src/nearmiss.txt). Write the results down either way.
+   Also not yet looked at: the paper's MIT toolkit (Zenodo 10.5281/zenodo.24355304) - read before
+   running anything from it.
+
 0. **2026-12-10 (night): follower_tick 0x167aa 9 -> 7 rows, and the 7 are one register tie.** Head
    solved with a dead store `t = n << 4;` before the call (CSE keeps its shl, so n << 4 is computed
    before the call as in the game; MATCHING.md "A dead store moves a computation earlier"). Found by

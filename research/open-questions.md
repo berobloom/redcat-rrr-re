@@ -680,6 +680,19 @@
     text no `git log --all -S` can find is misreading its own context; it should discard that text
     and go on from HEAD.
 
+38. **Open (2026-12-11): are camera_ease_to's and bull_crash_tick's last rows picked by WCC's second
+   register chooser, not by the register sort?** Both are 3 rows that no exchange or single move
+   in ConfBefore's sorts reaches (camera_ease_to: 1082 exchanges + 2117 moves; bull_crash_tick: 5663
+   tied-pair exchanges), so regorder.py cannot force them. The "Layered Blind Rewriting" paper
+   (MATCHING.md section 9) describes a second chooser in Watcom 10.6, "LatePick": a round-robin
+   register cursor per operand width in the load transformer that assigns short-lived scratch
+   registers, untouched by savings or declaration order; its lever is an extra cursor request that
+   a later pass merges away. SPECULATIVE that 10.5 has the same and that it decides these rows:
+   camera_ease_to's is a `setg al; movzx` merge temp (game EBX, ours EAX) and bull_crash_tick's is
+   whether a field is loaded into EDX before `test` or folded into `cmp [mem],0`.
+   Plan (STATUS Next 0): find the routine in the 10.5 image, hook it in wccemu.py, log its picks
+   for both functions, then force the game's pick; Rest 0 under the force = the C is complete.
+
 ## Does WINLIB mouse.c pass the mouse axes in the same order everywhere? (2026-11-30, mouse.c groundwork)
 
 **PARTLY RESOLVED (2026-12-03, src/lib/mouse.c 7 of 7 MATCH).** 0x6040e is the column, CONFIRMED
