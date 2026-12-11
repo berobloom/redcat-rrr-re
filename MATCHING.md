@@ -569,6 +569,15 @@ camera_ease_to: none of its 199 single forces goes below 3 rows - with the 3082 
 this makes its 3 rows IR (the `?:` merge temp's coalescing), not allocation.
 follower_tick: decision 40=edx + 41=esi gives 0 rows (CONFIRMED the C is complete; the 7 rows are
 two register choices). Use `--force K=REG --try-all` to search a second force on top of a first.
+`reverse-engineering/tools/wc/savdiag.py SRC FUNC [--pairs]` (the toolkit's savdiag, rewritten for
+10.5): changes one conflict's savings by +-1/+-2 before the register sort and measures rows; with
+--pairs it combines improving singles. A 0 names the conflicts whose use count differs from the
+original. follower_tick: no single, but pure raises in pairs (t74 +1 and t57 +1) give 0.
+- **LEGO Island** (github.com/isledecomp/isle, MSVC 4.2, DLL at 100%; tool github.com/isledecomp/reprobit):
+  calls hidden compiler state "entropy" (declaration order, paths, object order) and searches
+  declaration-only "state carriers" before a function (`rbit discover grind`), each proven by a
+  clean build and given a cost. Tried here: unused file-level declarations do not move wcc386
+  10.5's register sort (follower_tick, 64 variants, all 7).
 
 Tried here from these: `volatile` on bull_crash_tick's f24 guard changes no byte (it stays
 `cmp [mem],0`). What worked instead was reading a sibling: see GOTCHAS "copy the sibling's

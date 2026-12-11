@@ -328,6 +328,15 @@
    the `objects[n].anim` index of `&animset[...]` (0x168c3-0x168ce). Both are unnamed temps, so the
    paper's code-free savings raisers (which work on named variables) cannot reach them directly;
    next: a spelling that makes t73 sort before t56, or gives t56 no EAX move to save.
+   savdiag.py (savings of one conflict +-1/+-2 before register sort 0, real compiler): no single
+   change reaches 0 (9 give 4); --pairs: 0 rows for many pairs, among them pure RAISES (the
+   direction code-free levers can do): t74 +1 with t57 +1 (or +2), t74 +1 with t19 +1, t74 +2 with
+   t57 +1 / t19 +1; also t73 -1 / t56 -1 / t55 -1 with one of those. Next: name t74, t57, t19
+   and find a code-free extra use of each.
+   File-level declarations are inert: 1-64 unused `extern int`, `extern void f(void)` prototypes
+   and forward `struct` declarations at the top of the file or just before the function all stay at
+   7 (64 variants, scratch ft/b18.py) - the LEGO Island "entropy" lever (reprobit) does not reach
+   wcc386 10.5's register sort.
    Head: `t = n << 4;` before the call (dead store, CSE keeps its shl); tail: permuter holders
    `a = &animset[objects[n].anim]; k = a->steps[...].frame; x = (bodies[n].x >> 16) - frames[k].f8;
    objects[n].x = x - 16;` (each alone worse). 25 single same-code rewrites (operand orders, 0x20,
