@@ -115,6 +115,13 @@ the game go in `research/discoveries.md`); delete an entry when it stops being t
 
 ### Matching
 
+- **When one instruction shape will not come, find the same idiom in a matched sibling and copy
+  its spelling, even if it costs 100 rows at first.** bull_crash_tick's guard `mov edx,[f24]; test
+  edx,edx; ja` (0x19f82) is byte for byte muis_tick's 0x13401, whose source is `f =
+  stats[..].f24; if (f <= 0)`; 31 spellings of the guard alone held 3 rows (cmp [mem],0), and the
+  sibling spelling scores 105-179 because the earlier permuter tweaks were tuned to the wrong
+  guard. The right content plus a fresh permuter run beats polishing the wrong one. [generic]
+  LIKELY (chat 2026-12-11)
 - **A permuter win made of no-op code (`x += 0;` in a branch, `t ^ 0`) means creation order, not
   code.** It emits no bytes; it only renumbers temps, which moves ties in the unstable register
   sort. Do not commit it. Name the tied conflict instead: `wccslots.py SRC --func F --regs` prints

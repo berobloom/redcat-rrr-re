@@ -508,3 +508,33 @@ code, not the name.
 - Davilex's libraries (`src/lib/`, QUEUE Q7), then REKEN, RRRMENU and INTRO.
 - A WLINK link that reproduces `RRR.EXE`'s layout: the all-blob link is byte-identical
   (`reverse-engineering/tools/link/link.sh`); what is left is linking real objects in place of the blobs.
+
+## 9. Other Watcom matching projects (read 2026-12-11)
+
+Other projects match DOS games built with Watcom; their notes are worth reading before a near miss
+is SKIPped. Read through a web fetch on 2026-12-11; items marked [summary] came from a model's
+summary of the page's second half, not from the page text, so check them before relying on them.
+
+- **Daggerfall** (github.com/brotchie/daggerfall-decomp, Watcom C32 10.0a, 100% matched):
+  docs/natural_c.md, docs/progress.md. They found the same unstable Shell sort for registers and
+  frame slots. Their last resort is a PATCHED compiler with `#pragma dagger reg/confwin/slots`
+  pins ("a hint to the compiler, not a change to the C") - not open to us, since we compile with
+  the real 10.5. They also note "`add eax,edx` versus OW's `add edx,eax` is register allocation and
+  has no C-level fix" and changing a destination to `short` adds a conflict and reorders the sort.
+  [summary] A tool (lift_all.py) flips "choice points" one at a time - commutative operand order:
+  Watcom evaluates the left operand first when its tree has at least as many nodes as the right.
+- **Theme Hospital** (github.com/matteo-pacini/theme-hospital-decomp, Watcom 10.5 C++,
+  docs/MATCHING.md): evaluation order follows tree size (a struct field or a cast is a bigger
+  tree), so a load "in the wrong order" may mean a field or a cast; commutative operand order sets
+  the destination register; `if (x)` vs `x != 0` on a u16 changes allocation across the whole
+  function; one register holding two values means one variable was reused; a `volatile` global
+  turns `mov r,[g-2]; sar r,16` into `movsx r,word [g]`. Functions they could not match are
+  assembly stand-ins, counted separately.
+- **X-COM: Apocalypse** (github.com/ayrtondenner/ReverseApoc, 10.6, docs/matching.md) and **KKND**
+  (github.com/Wyrelade/KKND-Decomp, COMPILER_ANALYSIS.md): 10.5 and 10.6 give identical code
+  (both projects); register-candidate scalars ignore declaration order (use order, type and loop
+  weight move them); KKND patched Open Watcom to stop jump threading.
+
+Tried here from these: `volatile` on bull_crash_tick's f24 guard changes no byte (it stays
+`cmp [mem],0`). What worked instead was reading a sibling: see GOTCHAS "copy the sibling's
+spelling of the same idiom".
