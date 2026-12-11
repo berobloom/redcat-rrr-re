@@ -21,7 +21,8 @@ Printed for FUNC: one line per GiveBestReg decision, in allocation order: confli
 candidate register as REG:saves (g = TooGreedy true, ? = maybe; * = already given in this function), and the
 register chosen. --force K=REG makes decision K (the number printed first) commit REG instead; REG must be one the
 conflict listed as a non-greedy candidate, else the force is refused. The object is then compared with fndiff.py.
---try-all compiles every alternative of every decision once (one force each) and lists the rows, best first.
+--try-all compiles every alternative of every decision once (one force each, on top of any --force given, so
+`--force K=REG --try-all` searches pairs) and lists the rows, best first.
 Rest 0 under a force = the C is complete and only that register choice differs (the "oracle" of the
 Layered Blind Rewriting paper, MATCHING.md section 9, for the choice rather than the order). Forces change the
 decisions after them, so a decision number is only meaningful for the unforced compile's list.
@@ -136,9 +137,9 @@ def rows(obj, func):
 
 
 def try_one(args):
-    src, fn, func, k, reg, work = args
+    src, fn, func, k, reg, work, base = args
     try:
-        p, obj = run(src, fn, [(k, reg)], work)
+        p, obj = run(src, fn, base + [(k, reg)], work)
     except SystemExit:
         return 9999, k, reg, 'compile failed'
     note = ''.join('refused' for f in p.forced if f[1] is None)
@@ -199,11 +200,11 @@ def main():
         from multiprocessing import Pool
         jobs = []
         for k, d in enumerate(f.get('give', [])):
-            if 'best' not in d:
+            if 'best' not in d or any(k == fk for fk, _ in force):
                 continue
             for c in d['cands']:
                 if c.get('greed') != 1 and c['reg'] != d['best']:
-                    jobs.append((a.src, fn, a.func, k, c['reg'], os.path.join(work, 't%d' % len(jobs))))
+                    jobs.append((a.src, fn, a.func, k, c['reg'], os.path.join(work, 't%d' % len(jobs)), force))
         print('try-all: %d forces' % len(jobs))
         with Pool(a.jobs) as P:
             res = sorted(P.map(try_one, jobs))

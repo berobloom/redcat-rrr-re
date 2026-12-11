@@ -316,6 +316,15 @@
    and pays Watcom's range tree, every if-chain lands the game's two tests and pays the mirrored
    period store - see the differs note in src/heap.c. SKIP: the game is an if/else-if chain keeping n*16 in EAX and objects in EDX per arm; our switch has the game's registers but Watcom's compare tree and a recomputed n<<4 in default (8 rows, 306 vs 301 B), every if-shape has the game's tree but mirrors the registers (11 rows, 299 B). 2026-11-26: ~150 more (types, alloc spelling, switch/if hybrids, n copies, .work/probe/sd1-sd4) - see the differs note in src/heap.c
 7 0x167aa follower_tick  2026-12-10: 9 -> 7, and the 7 are ONE savings-2 tie (regswap: sort 1 41<->53 -> 0 rows).
+   2026-12-11 givereg.py (GiveBestReg oracle): CONFIRMED the C is complete - the 7 rows are exactly
+   two register CHOICES: decision 40 (t56, savings 2, candidates eax:4 edx:0 ebx:0 esi:0 edi:0 ebp:0
+   -> ours EAX) and decision 41 (t73, savings 2, eax:2 esi:0 edi:0 ebp:0 -> ours EAX). Forcing
+   40=edx alone gives 4 rows (the animset index/base mirror, same state as the `+= 0` permuter hack),
+   41=esi alone 4, both together 0 rows. 276 single forces, 276 second forces on top of 40=edx. In
+   the game t56 does not take EAX although EAX scores 4 saved moves for it, so either EAX is already
+   taken when t56's turn comes (the order: regswap 41<->53 gives 0) or its CountRegMoves score is
+   lower; next: name t56/t73 in the IR and look for a spelling that takes EAX first or removes t56's
+   move with EAX.
    Head: `t = n << 4;` before the call (dead store, CSE keeps its shl); tail: permuter holders
    `a = &animset[objects[n].anim]; k = a->steps[...].frame; x = (bodies[n].x >> 16) - frames[k].f8;
    objects[n].x = x - 16;` (each alone worse). 25 single same-code rewrites (operand orders, 0x20,

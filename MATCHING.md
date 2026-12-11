@@ -567,6 +567,8 @@ the register CHOICE; regswap.py/regorder.py remain the oracle for the ORDER. The
 chooser ("LatePick" = Open Watcom's LdStAlloc rover) is off under -3r (open question 38).
 camera_ease_to: none of its 199 single forces goes below 3 rows - with the 3082 order changes,
 this makes its 3 rows IR (the `?:` merge temp's coalescing), not allocation.
+follower_tick: decision 40=edx + 41=esi gives 0 rows (CONFIRMED the C is complete; the 7 rows are
+two register choices). Use `--force K=REG --try-all` to search a second force on top of a first.
 
 Tried here from these: `volatile` on bull_crash_tick's f24 guard changes no byte (it stays
 `cmp [mem],0`). What worked instead was reading a sibling: see GOTCHAS "copy the sibling's
