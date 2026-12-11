@@ -323,8 +323,11 @@
    41=esi alone 4, both together 0 rows. 276 single forces, 276 second forces on top of 40=edx. In
    the game t56 does not take EAX although EAX scores 4 saved moves for it, so either EAX is already
    taken when t56's turn comes (the order: regswap 41<->53 gives 0) or its CountRegMoves score is
-   lower; next: name t56/t73 in the IR and look for a spelling that takes EAX first or removes t56's
-   move with EAX.
+   lower. Named by forcing one at a time: t56 is the `n << 4` index of the `objects[n].frame = 32`
+   arm (0x1688b: game `movsx edx,cx; mov eax,[objects]; shl edx,4`, ours EAX/EDX swapped) and t73
+   the `objects[n].anim` index of `&animset[...]` (0x168c3-0x168ce). Both are unnamed temps, so the
+   paper's code-free savings raisers (which work on named variables) cannot reach them directly;
+   next: a spelling that makes t73 sort before t56, or gives t56 no EAX move to save.
    Head: `t = n << 4;` before the call (dead store, CSE keeps its shl); tail: permuter holders
    `a = &animset[objects[n].anim]; k = a->steps[...].frame; x = (bodies[n].x >> 16) - frames[k].f8;
    objects[n].x = x - 16;` (each alone worse). 25 single same-code rewrites (operand orders, 0x20,
