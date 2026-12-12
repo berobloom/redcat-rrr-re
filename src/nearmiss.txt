@@ -351,6 +351,14 @@
    list: t, t11, t52, n - the function's first temps) or t33 removed. So: two extra temps, one
    in each of those regions, and no other change. Next: find which source change puts a temp
    at raw place 6-7 (dump raw lists of the 7-row variants above, see where their new temps land).
+   Done (scratch map/landing.py, map/score2.py): all 229 7-row variants (round trips, dead
+   assignments) keep exactly 73 conflicts - the optimizer removes them before the allocator, at
+   most a named local becomes a temp. 360 spellings of the animset/steps lines (an/fr/o/i holders,
+   animset + x, casts) x frame = 32 arm (casts, block locals, pointer) x top statement: casts and
+   every frame = 32 form leave the list untouched (identical code); only short holders `an`/`fr`
+   add a conflict (74) and they cost code (20-29 rows); removing the dead `t = n << 4;` costs 13.
+   So no spelling found yet adds a temp without code. t70 (savings 0, raw place 2) is inert even
+   at savings 40; t72 is the tail's movsx n (0x168b5).
    Head: `t = n << 4;` before the call (dead store, CSE keeps its shl); tail: permuter holders
    `a = &animset[objects[n].anim]; k = a->steps[...].frame; x = (bodies[n].x >> 16) - frames[k].f8;
    objects[n].x = x - 16;` (each alone worse). 25 single same-code rewrites (operand orders, 0x20,
