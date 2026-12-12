@@ -337,6 +337,20 @@
    and forward `struct` declarations at the top of the file or just before the function all stay at
    7 (64 variants, scratch ft/b18.py) - the LEGO Island "entropy" lever (reprobit) does not reach
    wcc386 10.5's register sort.
+   2026-12-12, more code-free tries, all >= 7: round trips `{ T u_ = v; v = u_; }` of n/k/t/x/a at
+   20 places (100 singles, 903 pairs/doubles: 765 x 7, 138 x 31); dead assignments to a/k/x/t
+   before their real one with 5-9 expressions each (343: 187 x 7, rest worse); duplicated
+   statements singly and in pairs (105: 19 x 7). The temps: t74 = the frame = 32 arm's movsx n
+   (0x1688b, game EDX); the animset index (0x168c3, game ESI) moves with t57 or t19; t101/t102
+   = the objects pointer load at 0x168ba.
+   ordplan.py (Shell sort model, CONFIRMED equal to the compiler's order here; model orders
+   forced in the real compiler): singles reach 4 (t73 -1, t74 +1, t57 +1, rm t101, rm t102, one
+   new conflict at raw place 5-7). Pairs (7682 orders, 257 zero): without any savings change,
+   ONE NEW low-savings conflict (0-2) at raw place 6-7 - between t74 and t79/a, i.e. made in the
+   animset / frame code - PLUS one more new conflict at raw place 67-73 (the end of the raw
+   list: t, t11, t52, n - the function's first temps) or t33 removed. So: two extra temps, one
+   in each of those regions, and no other change. Next: find which source change puts a temp
+   at raw place 6-7 (dump raw lists of the 7-row variants above, see where their new temps land).
    Head: `t = n << 4;` before the call (dead store, CSE keeps its shl); tail: permuter holders
    `a = &animset[objects[n].anim]; k = a->steps[...].frame; x = (bodies[n].x >> 16) - frames[k].f8;
    objects[n].x = x - 16;` (each alone worse). 25 single same-code rewrites (operand orders, 0x20,

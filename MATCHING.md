@@ -573,6 +573,12 @@ two register choices). Use `--force K=REG --try-all` to search a second force on
 10.5): changes one conflict's savings by +-1/+-2 before the register sort and measures rows; with
 --pairs it combines improving singles. A 0 names the conflicts whose use count differs from the
 original. follower_tick: no single, but pure raises in pairs (t74 +1 and t57 +1) give 0.
+`reverse-engineering/tools/wc/ordplan.py SRC FUNC WORKDIR [JOBS] [GOOD.txt]` goes one step further: a Python
+copy of the unstable Shell sort (checked against the compiler's own order first) turns each list edit - one temp
+fewer, one more conflict at raw place Q with savings S, savings +-d - into an order, and forces that order in the
+real compiler. It names edits the source can make (add or remove a temp) instead of savings changes only.
+follower_tick: one new low-savings conflict at raw place 6-7 plus one at 67-73 gives 0. [generic] A compiler
+crash in a pool worker (SystemExit) hangs multiprocessing's Pool.map forever: catch it in the worker.
 - **LEGO Island** (github.com/isledecomp/isle, MSVC 4.2, DLL at 100%; tool github.com/isledecomp/reprobit):
   calls hidden compiler state "entropy" (declaration order, paths, object order) and searches
   declaration-only "state carriers" before a function (`rbit discover grind`), each proven by a
